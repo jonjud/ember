@@ -696,7 +696,7 @@ void EditorApplication::ProcessEvents()
 
 void EditorApplication::Render()
 {
-    ApplyEditorTheme(m_themeKind);
+    ApplyEditorTheme(GetActiveThemePalette());
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
