@@ -329,7 +329,10 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
         {
             const auto sourceDocs = std::filesystem::current_path() / "docs";
             if (!m_knowledgeHub.Load(sourceDocs))
-                m_logger.Warning("Documentation", m_knowledgeHub.GetError());
+            {
+                m_documentationError = m_knowledgeHub.GetError();
+                m_logger.Warning("Documentation", m_documentationError);
+            }
         }
         else
         {
@@ -861,7 +864,11 @@ void EditorApplication::ProcessEvents()
             const ImGuiIO& io = ImGui::GetIO();
             if (!io.WantCaptureKeyboard && !io.WantTextInput)
             {
-                if (!m_isPlaying && (event.key.mod & SDL_KMOD_CTRL) != 0 &&
+                if (event.key.key == SDLK_F1)
+                {
+                    m_showDocumentationCenter = true;
+                }
+                else if (!m_isPlaying && (event.key.mod & SDL_KMOD_CTRL) != 0 &&
                     event.key.key == SDLK_A)
                 {
                     SelectAllEntities();
