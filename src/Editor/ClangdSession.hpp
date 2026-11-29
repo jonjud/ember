@@ -4,13 +4,15 @@
 #include <filesystem>
 #include <nlohmann/json.hpp>
 #include <string>
+#include <vector>
 namespace ember {
 class ClangdSession {
 public:
  enum class State { Stopped, Starting, Ready, Failed };
  ClangdSession()=default;~ClangdSession()=default;
  ClangdSession(const ClangdSession&)=delete;ClangdSession& operator=(const ClangdSession&)=delete;
- [[nodiscard]] bool Start(const std::filesystem::path& executable,const std::filesystem::path& projectRoot,const std::filesystem::path& compilationDatabasePath);
+ [[nodiscard]] bool Start(const std::filesystem::path& executable,const std::filesystem::path& projectRoot,const std::filesystem::path& compilationDatabasePath,
+     const std::vector<std::string>& extraArguments = {});
  [[nodiscard]] bool Pump();void Stop() noexcept;
  [[nodiscard]] State GetState()const noexcept{return m_state;}
  [[nodiscard]] bool HasDiagnostics()const noexcept{return m_hasDiagnostics;}
