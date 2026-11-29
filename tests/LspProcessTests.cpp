@@ -98,6 +98,12 @@ int RunFakeServer()
             const auto item = request.at("params").at("item");
             if (item.value("name", std::string{}) == "timeoutIncoming") continue;
             if (item.value("name", std::string{}) == "exitIncoming") return 0;
+            if (item.value("name", std::string{}) == "malformedIncoming")
+            {
+                std::cout << "Malformed-Header\\r\\n\\r\\n{}";
+                std::cout.flush();
+                continue;
+            }
             if (item.value("name", std::string{}) == "errorIncoming")
             {
                 outgoing = {
@@ -278,6 +284,16 @@ int main(int argc, char** argv)
     Check(session.AreIncomingCallsComplete() &&
         session.GetIncomingCallsError().find("exited unexpectedly") != std::string::npos,
         "completes pending incoming query with a process-exit error");
+
+    auto malformedItem = item;
+    malformedItem["name"] = "malformedIncoming";
+    Check(session.RequestIncomingCalls(malformedItem),
+        "starts an incoming query before the fake clangd sends a malformed LSP frame");
+    Check(pumpUntil([&] { return session.GetState() == ember::ClangdSession::State::Failed; }),
+        "fails the session when the LSP transport receives malformed framing");
+    Check(session.AreIncomingCallsComplete() &&
+        session.GetIncomingCallsError().find("Malformed LSP header field") != std::string::npos,
+        "completes the pending incoming query with the framing error");
 
     session.Stop();
     std::filesystem::remove_all(fixtureRoot, fixtureError);

@@ -342,3 +342,6 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 | 2026-11-30 | [Graph Canvas pan/zoom, `2acf41e`, CI run 46288251018](https://github.com/jonjud/ember/actions/runs/46288251018) | Success; Windows Debug and Release passed. Added cursor-anchored wheel zoom, middle-mouse pan, zoom buttons and Reset View. |
 
+
+
+| 2026-11-30 | Code Relationship Graph LSP framing regression | Added a fake-clangd scenario that sends a malformed LSP header while an incoming-call request is pending; verifies session failure and explicit completion of the pending query. Windows Debug + Release CI validation pending. |

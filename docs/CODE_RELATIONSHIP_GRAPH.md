@@ -160,7 +160,10 @@ pending, that query is also marked complete with an explicit process-exit
 error. Transport read failures and malformed LSP framing drain pending
 requests in the same way.
 
-The deterministic fake-server tests cover timeout and unexpected process
-exit. This is session regression coverage, not proof that a real clangd binary
-or its background index has been validated. Real-tool integration and
+The deterministic fake-server tests cover timeout, unexpected process exit and
+malformed LSP framing while a call-hierarchy request is pending. The malformed
+frame test verifies that the session fails and the outstanding query completes
+with the codec error rather than remaining pending until timeout. This is
+session regression coverage, not proof that a real clangd binary or its
+background index has been validated. Real-tool integration and
 indexing-progress verification remain open.

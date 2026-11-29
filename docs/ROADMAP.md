@@ -155,7 +155,7 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Add graph collapse controls and symbol filtering (Windows Debug + Release CI run 46291486740 passed).
 - [x] Isolate incoming/outgoing call-hierarchy query errors and preserve successful sibling results (Windows Debug + Release CI run 46292884852 passed).
 - [x] Add five-second request timeout, LSP cancellation notification and pending-request completion on unexpected clangd process exit (Windows Debug + Release CI run 46294619072 passed).
-- [ ] Complete pending requests on LSP transport read/framing failures; validate recovery and error reporting with regression tests.
+- [x] Complete pending requests on LSP transport read/framing failures; fake-server regression test verifies malformed-frame error propagation (Windows CI validation pending).
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
 
 ### EMBER Art Studio (planned)
