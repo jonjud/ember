@@ -21,12 +21,34 @@ std::string Lower(std::string value)
 }
 }
 
-bool KnowledgeHub::Load(const std::filesystem::path& docsRoot)
+bool KnowledgeHub::Load(const std::filesystem::path& docsRoot, std::string installedEngineVersion)
 {
     m_pages.clear();
     m_engineVersion.clear();
+    m_installedEngineVersion = std::move(installedEngineVersion);
+    m_versionWarning.clear();
     m_error.clear();
     m_root = docsRoot;
+
+    if (!m_installedEngineVersion.empty())
+    {
+        const bool safeVersion = std::all_of(m_installedEngineVersion.begin(),
+            m_installedEngineVersion.end(), [](unsigned char ch)
+            { return std::isdigit(ch) || ch == '.'; });
+        if (!safeVersion || m_installedEngineVersion.front() == '.' ||
+            m_installedEngineVersion.back() == '.' ||
+            m_installedEngineVersion.find("..") != std::string::npos)
+        {
+            m_error = "Installed Engine version is not a valid version identifier.";
+            return false;
+        }
+
+        const auto versionedRoot = docsRoot / "versions" / m_installedEngineVersion;
+        std::error_code versionPathError;
+        if (std::filesystem::is_regular_file(
+            versionedRoot / "knowledge-hub" / "catalog.json", versionPathError))
+            m_root = versionedRoot;
+    }
 
     std::ifstream input(m_root / "knowledge-hub" / "catalog.json", std::ios::binary);
     if (!input)
@@ -47,6 +69,10 @@ bool KnowledgeHub::Load(const std::filesystem::path& docsRoot)
             return false;
         }
         m_engineVersion = catalog["engine_version"].get<std::string>();
+        if (!m_installedEngineVersion.empty() && m_engineVersion != m_installedEngineVersion)
+            m_versionWarning = "Documentation is for EMBER " + m_engineVersion +
+                ", but this Editor runs EMBER " + m_installedEngineVersion +
+                ". A matching versioned catalog was not found; some instructions may differ.";
         std::set<std::string> ids;
         for (const auto& item : catalog["pages"])
         {

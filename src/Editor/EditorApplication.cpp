@@ -337,10 +337,10 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     {
         const std::filesystem::path documentationPath =
             std::filesystem::u8path(executableDirectory) / "documentation";
-        if (!m_knowledgeHub.Load(documentationPath))
+        if (!m_knowledgeHub.Load(documentationPath, EMBER_ENGINE_VERSION))
         {
             const auto sourceDocs = std::filesystem::current_path() / "docs";
-            if (!m_knowledgeHub.Load(sourceDocs))
+            if (!m_knowledgeHub.Load(sourceDocs, EMBER_ENGINE_VERSION))
             {
                 m_documentationError = m_knowledgeHub.GetError();
                 m_logger.Warning("Documentation", m_documentationError);
@@ -3829,8 +3829,15 @@ void EditorApplication::DrawDocumentationCenter()
     ImGui::SetNextWindowSize(ImVec2(1000.0F, 680.0F), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("EMBER Documentation Center", &m_showDocumentationCenter))
     {
-        ImGui::TextDisabled("Offline documentation · EMBER %s",
+        ImGui::TextDisabled("Offline documentation · Installed EMBER %s · Docs EMBER %s",
+            m_knowledgeHub.GetInstalledEngineVersion().empty() ? "unknown" : m_knowledgeHub.GetInstalledEngineVersion().c_str(),
             m_knowledgeHub.GetEngineVersion().empty() ? "version unavailable" : m_knowledgeHub.GetEngineVersion().c_str());
+        if (!m_knowledgeHub.GetVersionWarning().empty())
+        {
+            ImGui::PushStyleColor(ImGuiCol_Text, GetActiveThemePalette().warning);
+            ImGui::TextWrapped("%s", m_knowledgeHub.GetVersionWarning().c_str());
+            ImGui::PopStyleColor();
+        }
         ImGui::SetNextItemWidth(-1.0F);
         ImGui::InputTextWithHint("##DocumentationSearch", "Search guides, features, categories and tags...",
             m_documentationSearch.data(), m_documentationSearch.size());

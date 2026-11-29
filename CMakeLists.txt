@@ -215,6 +215,7 @@ add_executable(ember_editor
     src/Editor/EditorStudioBranding.cpp
 )
 target_include_directories(ember_editor PRIVATE src)
+target_compile_definitions(ember_editor PRIVATE EMBER_ENGINE_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ember_editor PRIVATE ember_engine ember_imgui SDL3::SDL3 SDL3_image::SDL3_image)
 
 add_custom_command(TARGET ember_editor POST_BUILD

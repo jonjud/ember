@@ -29,8 +29,10 @@ int main()
     }
 
     ember::KnowledgeHub hub;
-    Check(hub.Load(root), "loads a valid versioned documentation catalog");
+    Check(hub.Load(root, "0.1.0"), "loads a valid documentation catalog for the installed Engine version");
     Check(hub.GetPages().size() == 1, "exposes catalog page metadata");
+    Check(hub.MatchesInstalledVersion() && hub.GetInstalledEngineVersion() == "0.1.0",
+        "reports a matching installed and documentation version");
     Check(hub.GetPages()[0].section == "getting-started", "loads the navigation section");
     Check(hub.FindPageById("getting-started") == std::optional<std::size_t>{0},
         "resolves a stable documentation topic ID");
@@ -42,6 +44,25 @@ int main()
     Check(hub.ReadPage(0, content, error) && content.find("first project") != std::string::npos,
         "reads Markdown content from the documentation root");
     Check(!hub.ReadPage(4, content, error), "rejects out-of-range page indices");
+
+    const auto versionedRoot = root / "versions" / "0.1.0";
+    std::filesystem::create_directories(versionedRoot / "knowledge-hub");
+    std::filesystem::create_directories(versionedRoot / "guides");
+    {
+        std::ofstream catalog(versionedRoot / "knowledge-hub" / "catalog.json");
+        catalog << R"({"schema_version":1,"engine_version":"0.1.0","pages":[{"id":"versioned-guide","title":"Versioned Guide","path":"guides/versioned.md","category":"guide","section":"getting-started","summary":"Version-specific instructions","locale":"en","engine_version":"0.1.0","tags":["version"]}]})";
+        std::ofstream page(versionedRoot / "guides" / "versioned.md");
+        page << "# Versioned Guide\\n";
+    }
+    Check(hub.Load(root, "0.1.0") && hub.GetPages()[0].id == "versioned-guide",
+        "prefers the catalog matching the installed Engine version");
+    Check(hub.GetRoot() == versionedRoot, "resolves versioned documentation paths from the selected catalog root");
+    Check(hub.Load(root, "0.2.0") && !hub.MatchesInstalledVersion(),
+        "keeps fallback documentation available when no matching version exists");
+    Check(hub.GetVersionWarning().find("0.1.0") != std::string::npos &&
+        hub.GetVersionWarning().find("0.2.0") != std::string::npos,
+        "explains installed-versus-documentation version differences");
+    Check(!hub.Load(root, "../0.1.0"), "rejects unsafe installed-version path identifiers");
 
     {
         std::ofstream catalog(root / "knowledge-hub" / "catalog.json");

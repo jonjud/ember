@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `b419a25` — Markdown Renderer v1 |
-| Latest code HEAD | `b419a25963beb6aae8eb1a73799bf2a5bff448aa` — Markdown Renderer v1 |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46234817544) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for the workspace feature set |
-| Latest CI | [Run 46242823036](https://github.com/jonjud/ember/actions/runs/46242823036) — **Success**; Windows Debug + Release Configure/Build/Engine Tests passed |
+| Last code commit | `aa8b531` — stable documentation topic IDs and property Help |
+| Latest code HEAD | `aa8b5318b61fc3ea7e3258071939a0d0ac585783` — stable documentation topic IDs and property Help |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46247056234) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for stable documentation topics and property Help |
+| Latest CI | [Run 46247056234](https://github.com/jonjud/ember/actions/runs/46247056234) — **Success**; Windows Debug + Release Configure/Build/Engine Tests passed |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | Markdown Renderer v1; Windows CI run 46242823036 passed Debug + Release. |
-| Active milestone | Phase 7 Knowledge Hub: initial contextual Help menu and Component Inspector actions; property-level help and source/API cross-links remain. |
+| Last completed milestone | Stable documentation topic IDs, Inspector property Help and version-aware Documentation Center; latest CI run 46247056234 passed Debug + Release. |
+| Active milestone | Phase 7 Knowledge Hub: version-aware documentation selection and version mismatch warnings; next: source/API cross-links. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
