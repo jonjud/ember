@@ -1,5 +1,6 @@
 #include "Editor/LspMessageCodec.hpp"
 #include "Editor/LspProcess.hpp"
+#include "Editor/ClangdSession.hpp"
 
 #include <chrono>
 #include <filesystem>
