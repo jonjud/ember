@@ -21,6 +21,8 @@ public:
         m_entries.clear();
         m_cursor = 0;
         m_bytes = 0;
+        m_hasCleanCursor = false;
+        m_cleanCursor = 0;
         if (m_maxEntries == 0 || snapshot.size() > m_maxBytes) return;
         m_bytes = snapshot.size();
         m_entries.push_back(std::move(snapshot));
@@ -34,8 +36,14 @@ public:
             return !m_entries.empty();
         }
         if (snapshot == m_entries[m_cursor]) return false;
-        if (m_maxEntries == 0 || snapshot.size() > m_maxBytes) return false;
+        if (m_maxEntries == 0 || snapshot.size() > m_maxBytes)
+        {
+            m_hasCleanCursor = false;
+            return false;
+        }
 
+        if (m_hasCleanCursor && m_cleanCursor > m_cursor)
+            m_hasCleanCursor = false;
         while (m_entries.size() > m_cursor + 1)
         {
             m_bytes -= m_entries.back().size();
@@ -51,8 +59,32 @@ public:
             m_bytes -= m_entries.front().size();
             m_entries.pop_front();
             if (m_cursor > 0) --m_cursor;
+            if (m_hasCleanCursor)
+            {
+                if (m_cleanCursor == 0) m_hasCleanCursor = false;
+                else --m_cleanCursor;
+            }
         }
         return true;
+    }
+
+    // Mark the current history position clean only when it represents the
+    // exact snapshot that was successfully saved to disk.
+    [[nodiscard]] bool MarkClean(const std::string& snapshot) noexcept
+    {
+        if (m_entries.empty() || m_entries[m_cursor] != snapshot)
+        {
+            m_hasCleanCursor = false;
+            return false;
+        }
+        m_cleanCursor = m_cursor;
+        m_hasCleanCursor = true;
+        return true;
+    }
+
+    [[nodiscard]] bool IsClean() const noexcept
+    {
+        return m_hasCleanCursor && m_cursor == m_cleanCursor;
     }
 
     [[nodiscard]] bool CanUndo() const noexcept { return !m_entries.empty() && m_cursor > 0; }
@@ -85,5 +117,7 @@ private:
     std::size_t m_bytes = 0;
     std::size_t m_maxEntries = 100;
     std::size_t m_maxBytes = 16U * 1024U * 1024U;
+    std::size_t m_cleanCursor = 0;
+    bool m_hasCleanCursor = false;
 };
 } // namespace ember

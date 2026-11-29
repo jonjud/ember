@@ -51,6 +51,42 @@ int main()
     Check(byteLimited.Record("cc"), "Second small snapshot fits the byte budget");
     Check(byteLimited.GetBytesUsed() <= 4, "History stays within its byte budget");
 
+    ember::SceneUndoHistory cleanTracking(5, 64);
+    cleanTracking.Reset("saved-A");
+    Check(cleanTracking.MarkClean("saved-A"), "The current snapshot can be marked clean after saving");
+    Check(cleanTracking.IsClean(), "A saved history position is clean");
+    Check(cleanTracking.Record("edited-B"), "An edit after saving is recorded");
+    Check(!cleanTracking.IsClean(), "Editing moves history away from the saved position");
+    Check(*cleanTracking.Undo() == "saved-A", "Undo returns to the saved position");
+    Check(cleanTracking.IsClean(), "Undoing back to the saved position clears the dirty state");
+    Check(*cleanTracking.Redo() == "edited-B", "Redo reapplies the edit");
+    Check(!cleanTracking.IsClean(), "Redoing away from the saved position restores the dirty state");
+    Check(cleanTracking.MarkClean("edited-B"), "Saving the current edited snapshot moves the clean marker");
+    Check(cleanTracking.IsClean(), "The newly saved position is clean");
+    Check(*cleanTracking.Undo() == "saved-A", "Undo can move before the latest saved position");
+    Check(!cleanTracking.IsClean(), "Undo before the latest save is dirty");
+
+    ember::SceneUndoHistory branchedClean(5, 64);
+    branchedClean.Reset("A");
+    Check(branchedClean.Record("B"), "A branch test edit is recorded");
+    Check(branchedClean.MarkClean("B"), "The branch test position is marked clean");
+    Check(*branchedClean.Undo() == "A", "Undo moves before the clean branch position");
+    Check(branchedClean.Record("C"), "A new edit replaces the redo branch");
+    Check(!branchedClean.IsClean(), "Discarding a saved redo branch invalidates its clean marker");
+
+    ember::SceneUndoHistory evictedClean(2, 64);
+    evictedClean.Reset("A");
+    Check(evictedClean.MarkClean("A"), "An eviction test baseline is marked clean");
+    Check(evictedClean.Record("B"), "An eviction test edit is recorded");
+    Check(evictedClean.Record("C"), "A further edit evicts the clean baseline");
+    Check(!evictedClean.IsClean(), "Evicting the saved history position invalidates the clean marker");
+
+    ember::SceneUndoHistory unrecordedClean(5, 4);
+    unrecordedClean.Reset("A");
+    Check(unrecordedClean.MarkClean("A"), "An oversized-edit test baseline is marked clean");
+    Check(!unrecordedClean.Record("oversized"), "An edit exceeding the history budget is not recorded");
+    Check(!unrecordedClean.IsClean(), "An unrecorded edit cannot leave the previous state marked clean");
+
     ember::SceneUndoHistory disabled(0, 0);
     disabled.Reset("x");
     Check(disabled.GetEntryCount() == 0, "Zero-capacity history safely disables recording");

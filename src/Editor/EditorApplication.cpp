@@ -3418,6 +3418,17 @@ bool EditorApplication::SaveScene()
     std::string error;
     if (SceneSerializer::Save(m_scene, *resolvedPath, &error, &m_componentRegistry))
     {
+        std::string savedSnapshot;
+        std::string snapshotError;
+        if (SceneSerializer::SerializeToString(
+                m_scene, savedSnapshot, &snapshotError, &m_componentRegistry))
+        {
+            (void)m_sceneUndoHistory.MarkClean(savedSnapshot);
+        }
+        else
+        {
+            m_logger.Warning("Undo", "Could not mark saved Scene history position clean: " + snapshotError);
+        }
         m_sceneDirty = false;
         m_logger.Info("Scene", std::string("Saved scene: ") + PathToUtf8(m_currentScenePath));
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
@@ -3642,12 +3653,14 @@ void EditorApplication::MarkSceneDirty()
     if (SceneSerializer::SerializeToString(m_scene, snapshot, &error, &m_componentRegistry))
     {
         if (m_sceneUndoHistory.GetEntryCount() == 0)
-            m_sceneUndoHistory.Reset(std::move(snapshot));
+            m_sceneUndoHistory.Reset(snapshot);
         else
-            (void)m_sceneUndoHistory.Record(std::move(snapshot));
+            (void)m_sceneUndoHistory.Record(snapshot);
+        m_sceneDirty = !m_sceneUndoHistory.IsClean();
     }
     else
     {
+        m_sceneDirty = true;
         m_logger.Warning("Undo", "Could not record Scene history snapshot: " + error);
     }
 }
@@ -3659,7 +3672,9 @@ void EditorApplication::ResetSceneHistory()
     std::string error;
     if (SceneSerializer::SerializeToString(m_scene, snapshot, &error, &m_componentRegistry))
     {
-        m_sceneUndoHistory.Reset(std::move(snapshot));
+        m_sceneUndoHistory.Reset(snapshot);
+        if (!m_sceneDirty)
+            (void)m_sceneUndoHistory.MarkClean(snapshot);
     }
     else
     {
@@ -3687,7 +3702,7 @@ void EditorApplication::UndoScene()
     restored.SetLogger(&m_logger);
     m_scene = std::move(restored);
     PruneEntitySelection();
-    m_sceneDirty = true;
+    m_sceneDirty = !m_sceneUndoHistory.IsClean();
     std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Undo completed");
 }
 
@@ -3710,7 +3725,7 @@ void EditorApplication::RedoScene()
     restored.SetLogger(&m_logger);
     m_scene = std::move(restored);
     PruneEntitySelection();
-    m_sceneDirty = true;
+    m_sceneDirty = !m_sceneUndoHistory.IsClean();
     std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Redo completed");
 }
 
