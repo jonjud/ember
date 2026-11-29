@@ -22,6 +22,8 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <deque>
+#include <mutex>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -50,7 +52,17 @@ public:
     void Shutdown();
 
 private:
+    enum class DialogRequestType { OpenProject, ImportTheme, ExportTheme, ExportStudioBranding };
+    struct PendingDialogResult
+    {
+        DialogRequestType type = DialogRequestType::OpenProject;
+        std::string pathUtf8;
+        bool cancelled = true;
+    };
+
     void ProcessEvents();
+    void EnqueueDialogResult(DialogRequestType type, const char* selectedPath);
+    void ProcessPendingDialogResults();
     static void SDLCALL OpenProjectDialogCallback(void* userdata, const char* const* filelist, int filter);
     static void SDLCALL ImportThemeDialogCallback(void* userdata, const char* const* filelist, int filter);
     static void SDLCALL ExportThemeDialogCallback(void* userdata, const char* const* filelist, int filter);
@@ -135,6 +147,9 @@ private:
     std::optional<EditorColor> m_studioAccentColor;
     std::string m_studioBrandName;
     bool m_showStudioBrandingModal = false;
+    bool m_openStudioBrandingPopup = false;
+    std::mutex m_dialogResultMutex;
+    std::deque<PendingDialogResult> m_dialogResults;
     char m_studioBrandingName[65] = "My Studio";
     int m_studioBrandingTheme = 0;
     float m_studioBrandingAccent[4] = {0.22F, 0.55F, 0.92F, 1.0F};
