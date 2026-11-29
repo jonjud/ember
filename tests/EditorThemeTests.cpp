@@ -1,0 +1,78 @@
+#include "Editor/EditorTheme.hpp"
+
+#include <array>
+#include <cassert>
+#include <cmath>
+#include <iostream>
+
+namespace
+{
+float Linearize(float value)
+{
+    return value <= 0.04045F
+        ? value / 12.92F
+        : std::pow((value + 0.055F) / 1.055F, 2.4F);
+}
+
+float Luminance(const ember::EditorColor& color)
+{
+    return 0.2126F * Linearize(color.r) +
+        0.7152F * Linearize(color.g) +
+        0.0722F * Linearize(color.b);
+}
+
+float ContrastRatio(const ember::EditorColor& a, const ember::EditorColor& b)
+{
+    const float first = Luminance(a);
+    const float second = Luminance(b);
+    const float lighter = first > second ? first : second;
+    const float darker = first > second ? second : first;
+    return (lighter + 0.05F) / (darker + 0.05F);
+}
+
+bool IsValid(const ember::EditorColor& color)
+{
+    return color.r >= 0.0F && color.r <= 1.0F &&
+        color.g >= 0.0F && color.g <= 1.0F &&
+        color.b >= 0.0F && color.b <= 1.0F &&
+        color.a >= 0.0F && color.a <= 1.0F;
+}
+
+bool ValidatePalette(const ember::EditorThemePalette& p)
+{
+    const std::array colors{
+        p.text, p.textDisabled, p.windowBg, p.childBg, p.popupBg, p.border,
+        p.frameBg, p.frameHovered, p.frameActive, p.titleBg, p.titleActive,
+        p.menuBarBg, p.scrollbarBg, p.scrollbarGrab, p.scrollbarGrabHovered,
+        p.scrollbarGrabActive, p.checkMark, p.sliderGrab, p.sliderGrabActive,
+        p.button, p.buttonHovered, p.buttonActive, p.header, p.headerHovered,
+        p.headerActive, p.separator, p.resizeGrip, p.tab, p.tabHovered,
+        p.tabActive, p.selection, p.accent, p.canvasBackground, p.warning,
+        p.error, p.success, p.info, p.logDebug
+    };
+    for (const auto& color : colors)
+        if (!IsValid(color)) return false;
+    return ContrastRatio(p.text, p.windowBg) >= 4.5F &&
+        ContrastRatio(p.text, p.childBg) >= 4.5F;
+}
+}
+
+int main()
+{
+    const auto dark = ember::GetEditorThemePalette(ember::EditorThemeKind::Dark);
+    const auto light = ember::GetEditorThemePalette(ember::EditorThemeKind::Light);
+
+    assert(ValidatePalette(dark));
+    assert(ValidatePalette(light));
+    assert(dark.windowBg.r < dark.text.r);
+    assert(light.windowBg.r > light.text.r);
+    assert(dark.accent.r != light.accent.r ||
+        dark.accent.g != light.accent.g ||
+        dark.accent.b != light.accent.b);
+    assert(dark.warning.r > dark.warning.g);
+    assert(light.error.r > light.error.g);
+    assert(dark.success.g > dark.success.r);
+
+    std::cout << "Editor theme palette tests passed.\n";
+    return 0;
+}

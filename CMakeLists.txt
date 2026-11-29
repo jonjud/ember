@@ -232,6 +232,10 @@ add_custom_command(TARGET ember_runtime POST_BUILD
 )
 
 if(BUILD_TESTING)
+    add_executable(ember_editor_theme_tests tests/EditorThemeTests.cpp)
+    target_include_directories(ember_editor_theme_tests PRIVATE src)
+    add_test(NAME ember_editor_theme_tests COMMAND ember_editor_theme_tests)
+
     add_executable(ember_logging_tests
         tests/LoggingTests.cpp
         src/Engine/Core/Logger.cpp

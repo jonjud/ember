@@ -1,4 +1,5 @@
 #include "Editor/EditorApplication.hpp"
+#include "Editor/EditorTheme.hpp"
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
@@ -91,6 +92,59 @@ std::optional<std::filesystem::path> ResolveProjectScenePath(
     candidate.startupScene = scenePath;
     return ember::ProjectConfigurationStore::ResolveStartupScene(
         projectFilePath, candidate);
+}
+
+ImVec4 ToImVec4(const EditorColor& color)
+{
+    return ImVec4(color.r, color.g, color.b, color.a);
+}
+
+void ApplyEditorTheme(EditorThemeKind kind)
+{
+    const EditorThemePalette palette = GetEditorThemePalette(kind);
+    ImGuiStyle& style = ImGui::GetStyle();
+    ImVec4* colors = style.Colors;
+    colors[ImGuiCol_Text] = ToImVec4(palette.text);
+    colors[ImGuiCol_TextDisabled] = ToImVec4(palette.textDisabled);
+    colors[ImGuiCol_WindowBg] = ToImVec4(palette.windowBg);
+    colors[ImGuiCol_ChildBg] = ToImVec4(palette.childBg);
+    colors[ImGuiCol_PopupBg] = ToImVec4(palette.popupBg);
+    colors[ImGuiCol_Border] = ToImVec4(palette.border);
+    colors[ImGuiCol_FrameBg] = ToImVec4(palette.frameBg);
+    colors[ImGuiCol_FrameBgHovered] = ToImVec4(palette.frameHovered);
+    colors[ImGuiCol_FrameBgActive] = ToImVec4(palette.frameActive);
+    colors[ImGuiCol_TitleBg] = ToImVec4(palette.titleBg);
+    colors[ImGuiCol_TitleBgActive] = ToImVec4(palette.titleActive);
+    colors[ImGuiCol_MenuBarBg] = ToImVec4(palette.menuBarBg);
+    colors[ImGuiCol_ScrollbarBg] = ToImVec4(palette.scrollbarBg);
+    colors[ImGuiCol_ScrollbarGrab] = ToImVec4(palette.scrollbarGrab);
+    colors[ImGuiCol_ScrollbarGrabHovered] = ToImVec4(palette.scrollbarGrabHovered);
+    colors[ImGuiCol_ScrollbarGrabActive] = ToImVec4(palette.scrollbarGrabActive);
+    colors[ImGuiCol_CheckMark] = ToImVec4(palette.checkMark);
+    colors[ImGuiCol_SliderGrab] = ToImVec4(palette.sliderGrab);
+    colors[ImGuiCol_SliderGrabActive] = ToImVec4(palette.sliderGrabActive);
+    colors[ImGuiCol_Button] = ToImVec4(palette.button);
+    colors[ImGuiCol_ButtonHovered] = ToImVec4(palette.buttonHovered);
+    colors[ImGuiCol_ButtonActive] = ToImVec4(palette.buttonActive);
+    colors[ImGuiCol_Header] = ToImVec4(palette.header);
+    colors[ImGuiCol_HeaderHovered] = ToImVec4(palette.headerHovered);
+    colors[ImGuiCol_HeaderActive] = ToImVec4(palette.headerActive);
+    colors[ImGuiCol_Separator] = ToImVec4(palette.separator);
+    colors[ImGuiCol_ResizeGrip] = ToImVec4(palette.resizeGrip);
+    colors[ImGuiCol_Tab] = ToImVec4(palette.tab);
+    colors[ImGuiCol_TabHovered] = ToImVec4(palette.tabHovered);
+    colors[ImGuiCol_TabActive] = ToImVec4(palette.tabActive);
+    colors[ImGuiCol_NavHighlight] = ToImVec4(palette.accent);
+
+    style.WindowRounding = 6.0F;
+    style.ChildRounding = 5.0F;
+    style.FrameRounding = 4.0F;
+    style.PopupRounding = 5.0F;
+    style.ScrollbarRounding = 6.0F;
+    style.GrabRounding = 4.0F;
+    style.WindowBorderSize = 1.0F;
+    style.FrameBorderSize = 0.0F;
+    style.PopupBorderSize = 1.0F;
 }
 
 bool IsDefaultInputAction(std::string_view action)
@@ -207,7 +261,7 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ImGui::StyleColorsDark();
+    ApplyEditorTheme(m_themeKind);
     ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     if (!ImGui_ImplSDL3_InitForSDLRenderer(m_window, m_renderer))
@@ -550,6 +604,7 @@ void EditorApplication::ProcessEvents()
 
 void EditorApplication::Render()
 {
+    ApplyEditorTheme(m_themeKind);
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
@@ -580,7 +635,11 @@ void EditorApplication::Render()
     ImGui::End();
 
     ImGui::Render();
-    SDL_SetRenderDrawColor(m_renderer, 24, 27, 36, 255);
+    const EditorColor canvas = GetEditorThemePalette(m_themeKind).canvasBackground;
+    SDL_SetRenderDrawColor(m_renderer,
+        static_cast<Uint8>(canvas.r * 255.0F),
+        static_cast<Uint8>(canvas.g * 255.0F),
+        static_cast<Uint8>(canvas.b * 255.0F), 255);
     SDL_RenderClear(m_renderer);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), m_renderer);
     SDL_RenderPresent(m_renderer);
@@ -603,12 +662,12 @@ void EditorApplication::DrawExportWindowsModal()
     if (m_sceneDirty)
     {
         ImGui::Spacing();
-        ImGui::TextColored(ImVec4(1.0F, 0.72F, 0.25F, 1.0F),
+        ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).warning),
             "Save the current scene before exporting.");
     }
     if (m_isPlaying)
     {
-        ImGui::TextColored(ImVec4(1.0F, 0.72F, 0.25F, 1.0F),
+        ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).warning),
             "Stop Play Mode before exporting.");
     }
 
@@ -809,6 +868,15 @@ void EditorApplication::DrawMenuBar()
     {
         if (!m_isPlaying && ImGui::MenuItem("Play", "F5")) StartPlayMode();
         if (m_isPlaying && ImGui::MenuItem("Stop", "Shift+F5")) StopPlayMode();
+        ImGui::EndMenu();
+    }
+
+    if (ImGui::BeginMenu("Appearance"))
+    {
+        if (ImGui::MenuItem("Dark", nullptr, m_themeKind == EditorThemeKind::Dark))
+            m_themeKind = EditorThemeKind::Dark;
+        if (ImGui::MenuItem("Light", nullptr, m_themeKind == EditorThemeKind::Light))
+            m_themeKind = EditorThemeKind::Light;
         ImGui::EndMenu();
     }
 
@@ -1800,7 +1868,7 @@ void EditorApplication::DrawInputSettings()
         ImGui::TextDisabled("Play Mode keyboard actions");
         if (!m_rebindAction.empty())
         {
-            ImGui::TextColored(ImVec4(1.0F, 0.78F, 0.25F, 1.0F),
+            ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).warning),
                 "Press a key for %s (Esc to cancel)", m_rebindAction.c_str());
         }
 
@@ -2431,7 +2499,7 @@ void EditorApplication::DrawViewport()
         Scene& activeScene = GetActiveScene();
         if (m_isPlaying)
         {
-            ImGui::TextColored(ImVec4(0.35F, 0.9F, 0.55F, 1.0F),
+            ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).success),
                 "PLAY MODE - isolated scene preview | UI input active");
         }
         ImGui::TextDisabled("Middle-drag: pan | Wheel: zoom | Click: select");
@@ -3238,12 +3306,13 @@ void EditorApplication::DrawLogWindow()
 
                 ++visibleCount;
                 ImGui::PushID(static_cast<int>(index));
-                ImVec4 color(0.82F, 0.85F, 0.90F, 1.0F);
-                if (entry.level == LogLevel::Warning) color = ImVec4(1.0F, 0.78F, 0.30F, 1.0F);
+                const EditorThemePalette palette = GetEditorThemePalette(m_themeKind);
+                ImVec4 color = ToImVec4(palette.text);
+                if (entry.level == LogLevel::Warning) color = ToImVec4(palette.warning);
                 else if (entry.level == LogLevel::Error || entry.level == LogLevel::Critical)
-                    color = ImVec4(1.0F, 0.38F, 0.32F, 1.0F);
+                    color = ToImVec4(palette.error);
                 else if (entry.level == LogLevel::Debug || entry.level == LogLevel::Trace)
-                    color = ImVec4(0.58F, 0.64F, 0.72F, 1.0F);
+                    color = ToImVec4(palette.logDebug);
                 ImGui::TextColored(color, "[%llu] [%s] [%s]",
                     static_cast<unsigned long long>(entry.sequence), ToString(entry.level), entry.category.c_str());
                 ImGui::SameLine();
@@ -4077,12 +4146,12 @@ void EditorApplication::DrawScriptSourceEditor()
             {
                 if (m_scriptValidationSucceeded)
                 {
-                    ImGui::TextColored(ImVec4(0.35F, 0.85F, 0.45F, 1.0F),
+                    ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).success),
                         "Syntax valid — Lua source parsed successfully.");
                 }
                 else
                 {
-                    ImGui::TextColored(ImVec4(1.0F, 0.35F, 0.30F, 1.0F),
+                    ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).error),
                         "Syntax error at line %zu, column %zu",
                         m_scriptValidationLine, m_scriptValidationColumn);
                     ImGui::TextWrapped("%s", m_scriptValidationMessage.c_str());
@@ -4090,7 +4159,7 @@ void EditorApplication::DrawScriptSourceEditor()
             }
             if (m_scriptSourceDirty)
             {
-                ImGui::TextColored(ImVec4(1.0F, 0.75F, 0.25F, 1.0F),
+                ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).warning),
                     "Unsaved changes — save before opening another Script asset.");
                 if (ImGui::Button("Discard Changes"))
                 {

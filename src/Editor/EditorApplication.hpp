@@ -16,6 +16,7 @@
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
+#include "Editor/EditorTheme.hpp"
 
 #include <array>
 #include <cstddef>
@@ -120,6 +121,7 @@ private:
     std::unique_ptr<ScriptRuntime> m_scriptRuntime;
     UIInputRouter2D m_uiInputRouter;
     bool m_isPlaying = false;
+    EditorThemeKind m_themeKind = EditorThemeKind::Dark;
     bool m_sceneDirty = false;
     bool m_inspectorEditPending = false;
     SceneUndoHistory m_sceneUndoHistory;
