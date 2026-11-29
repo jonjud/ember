@@ -1052,25 +1052,19 @@ void EditorApplication::DrawInspector()
                 }
                 showMixed(positionMixed);
                 if (positionMixed) ImGui::SameLine();
-                if (ImGui::DragFloat2("Position", &position.x, 0.1F))
-                {
-                    applyAll([position](Entity& selected) { selected.GetTransform().position = position; });
-                    MarkSceneDirty();
-                }
+                const bool changed = ImGui::DragFloat2("Position", &position.x, 0.1F);
+                if (changed) applyAll([position](Entity& selected) { selected.GetTransform().position = position; });
+                TrackInspectorEdit(changed);
                 showMixed(scaleMixed);
                 if (scaleMixed) ImGui::SameLine();
-                if (ImGui::DragFloat2("Scale", &scale.x, 0.01F))
-                {
-                    applyAll([scale](Entity& selected) { selected.GetTransform().scale = scale; });
-                    MarkSceneDirty();
-                }
+                const bool changed = ImGui::DragFloat2("Scale", &scale.x, 0.01F);
+                if (changed) applyAll([scale](Entity& selected) { selected.GetTransform().scale = scale; });
+                TrackInspectorEdit(changed);
                 showMixed(rotationMixed);
                 if (rotationMixed) ImGui::SameLine();
-                if (ImGui::DragFloat("Rotation (rad)", &rotation, 0.01F))
-                {
-                    applyAll([rotation](Entity& selected) { selected.GetTransform().rotation = rotation; });
-                    MarkSceneDirty();
-                }
+                const bool changed = ImGui::DragFloat("Rotation (rad)", &rotation, 0.01F);
+                if (changed) applyAll([rotation](Entity& selected) { selected.GetTransform().rotation = rotation; });
+                TrackInspectorEdit(changed);
 
                 ImGui::SeparatorText("Movement");
                 bool movementEnabled = selectedEntities.front()->GetMovementComponent().enabled;
@@ -1093,13 +1087,11 @@ void EditorApplication::DrawInspector()
                 }
                 showMixed(movementSpeedMixed);
                 if (movementSpeedMixed) ImGui::SameLine();
-                if (ImGui::DragFloat("Movement speed", &movementSpeed, 1.0F, 0.0F, 2000.0F))
-                {
-                    applyAll([movementSpeed](Entity& selected) {
-                        selected.GetMovementComponent().speed = movementSpeed;
-                    });
-                    MarkSceneDirty();
-                }
+                const bool changed = ImGui::DragFloat("Movement speed", &movementSpeed, 1.0F, 0.0F, 2000.0F);
+                if (changed) applyAll([movementSpeed](Entity& selected) {
+                    selected.GetMovementComponent().speed = movementSpeed;
+                });
+                TrackInspectorEdit(changed);
 
                 ImGui::SeparatorText("Renderer");
                 bool visible = selectedEntities.front()->GetRenderComponent().visible;
@@ -1128,11 +1120,9 @@ void EditorApplication::DrawInspector()
                 }
                 showMixed(sizeMixed);
                 if (sizeMixed) ImGui::SameLine();
-                if (ImGui::DragFloat2("Size", &renderSize.x, 0.5F, 0.0F, 4096.0F))
-                {
-                    applyAll([renderSize](Entity& selected) { selected.GetRenderComponent().size = renderSize; });
-                    MarkSceneDirty();
-                }
+                const bool changed = ImGui::DragFloat2("Size", &renderSize.x, 0.5F, 0.0F, 4096.0F);
+                if (changed) applyAll([renderSize](Entity& selected) { selected.GetRenderComponent().size = renderSize; });
+                TrackInspectorEdit(changed);
                 showMixed(tintMixed);
                 if (tintMixed) ImGui::SameLine();
                 if (ImGui::InputInt4("Tint RGBA", tint))
@@ -1228,12 +1218,10 @@ void EditorApplication::DrawInspector()
                                     int editedValue = values.front().get<int>();
                                     showMixed(mixed);
                                     if (mixed) ImGui::SameLine();
-                                    if (ImGui::DragInt(property.displayName.c_str(), &editedValue))
-                                    {
-                                        if (editor::ApplyComponentPropertyAtomically(
-                                            matchingComponents, property, nlohmann::json(editedValue)))
-                                            MarkSceneDirty();
-                                    }
+                                    const bool changed = ImGui::DragInt(property.displayName.c_str(), &editedValue);
+                                    const bool applied = changed && editor::ApplyComponentPropertyAtomically(
+                                        matchingComponents, property, nlohmann::json(editedValue));
+                                    TrackInspectorEdit(applied);
                                     break;
                                 }
                                 case ComponentPropertyType::Float:
@@ -1241,12 +1229,10 @@ void EditorApplication::DrawInspector()
                                     float editedValue = values.front().get<float>();
                                     showMixed(mixed);
                                     if (mixed) ImGui::SameLine();
-                                    if (ImGui::DragFloat(property.displayName.c_str(), &editedValue, 0.05F))
-                                    {
-                                        if (editor::ApplyComponentPropertyAtomically(
-                                            matchingComponents, property, nlohmann::json(editedValue)))
-                                            MarkSceneDirty();
-                                    }
+                                    const bool changed = ImGui::DragFloat(property.displayName.c_str(), &editedValue, 0.05F);
+                                    const bool applied = changed && editor::ApplyComponentPropertyAtomically(
+                                        matchingComponents, property, nlohmann::json(editedValue));
+                                    TrackInspectorEdit(applied);
                                     break;
                                 }
                                 case ComponentPropertyType::String:
@@ -1331,13 +1317,11 @@ void EditorApplication::DrawInspector()
                                         values.front().at(0).get<float>(), values.front().at(1).get<float>()};
                                     showMixed(mixed);
                                     if (mixed) ImGui::SameLine();
-                                    if (ImGui::DragFloat2(property.displayName.c_str(), editedValue, 0.05F))
-                                    {
-                                        if (editor::ApplyComponentPropertyAtomically(
-                                            matchingComponents, property,
-                                            nlohmann::json::array({editedValue[0], editedValue[1]})))
-                                            MarkSceneDirty();
-                                    }
+                                    const bool changed = ImGui::DragFloat2(property.displayName.c_str(), editedValue, 0.05F);
+                                    const bool applied = changed && editor::ApplyComponentPropertyAtomically(
+                                        matchingComponents, property,
+                                        nlohmann::json::array({editedValue[0], editedValue[1]}));
+                                    TrackInspectorEdit(applied);
                                     break;
                                 }
                                 case ComponentPropertyType::Enumeration:
@@ -1426,19 +1410,19 @@ void EditorApplication::DrawInspector()
 
             ImGui::SeparatorText("Transform");
             auto& transform = entity->GetTransform();
-            if (ImGui::DragFloat2("Position", &transform.position.x, 0.1F)) MarkSceneDirty();
-            if (ImGui::DragFloat2("Scale", &transform.scale.x, 0.01F)) MarkSceneDirty();
-            if (ImGui::DragFloat("Rotation (rad)", &transform.rotation, 0.01F)) MarkSceneDirty();
+            TrackInspectorEdit(ImGui::DragFloat2("Position", &transform.position.x, 0.1F));
+            TrackInspectorEdit(ImGui::DragFloat2("Scale", &transform.scale.x, 0.01F));
+            TrackInspectorEdit(ImGui::DragFloat("Rotation (rad)", &transform.rotation, 0.01F));
 
             ImGui::SeparatorText("Movement");
             auto& movement = entity->GetMovementComponent();
             if (ImGui::Checkbox("Enable keyboard movement", &movement.enabled)) MarkSceneDirty();
-            if (ImGui::DragFloat("Movement speed", &movement.speed, 1.0F, 0.0F, 2000.0F)) MarkSceneDirty();
+            TrackInspectorEdit(ImGui::DragFloat("Movement speed", &movement.speed, 1.0F, 0.0F, 2000.0F));
 
             ImGui::SeparatorText("Renderer");
             auto& render = entity->GetRenderComponent();
             if (ImGui::Checkbox("Visible", &render.visible)) MarkSceneDirty();
-            if (ImGui::DragFloat2("Size", &render.size.x, 0.5F, 0.0F, 4096.0F)) MarkSceneDirty();
+            TrackInspectorEdit(ImGui::DragFloat2("Size", &render.size.x, 0.5F, 0.0F, 4096.0F));
             int color[4]{render.red, render.green, render.blue, render.alpha};
             if (ImGui::InputInt4("Tint RGBA", color))
             {
@@ -1476,17 +1460,17 @@ void EditorApplication::DrawInspector()
                             case ComponentPropertyType::Integer:
                             {
                                 int value = property.get(*component).get<int>();
-                                if (ImGui::DragInt(property.displayName.c_str(), &value) &&
-                                    property.set(*component, nlohmann::json(value)))
-                                    MarkSceneDirty();
+                                const bool changed = ImGui::DragInt(property.displayName.c_str(), &value);
+                                const bool applied = changed && property.set(*component, nlohmann::json(value));
+                                TrackInspectorEdit(applied);
                                 break;
                             }
                             case ComponentPropertyType::Float:
                             {
                                 float value = property.get(*component).get<float>();
-                                if (ImGui::DragFloat(property.displayName.c_str(), &value, 0.05F) &&
-                                    property.set(*component, nlohmann::json(value)))
-                                    MarkSceneDirty();
+                                const bool changed = ImGui::DragFloat(property.displayName.c_str(), &value, 0.05F);
+                                const bool applied = changed && property.set(*component, nlohmann::json(value));
+                                TrackInspectorEdit(applied);
                                 break;
                             }
                             case ComponentPropertyType::String:
@@ -1599,9 +1583,10 @@ void EditorApplication::DrawInspector()
                             {
                                 const auto current = property.get(*component);
                                 float value[2]{current.at(0).get<float>(), current.at(1).get<float>()};
-                                if (ImGui::DragFloat2(property.displayName.c_str(), value, 0.05F) &&
-                                    property.set(*component, nlohmann::json::array({value[0], value[1]})))
-                                    MarkSceneDirty();
+                                const bool changed = ImGui::DragFloat2(property.displayName.c_str(), value, 0.05F);
+                                const bool applied = changed && property.set(
+                                    *component, nlohmann::json::array({value[0], value[1]}));
+                                TrackInspectorEdit(applied);
                                 break;
                             }
                             case ComponentPropertyType::EntityReference:
@@ -1700,24 +1685,23 @@ void EditorApplication::DrawInspector()
                             static_cast<unsigned long long>(collider.id));
                         if (collider.shape == ColliderShape2D::Box)
                         {
-                            if (ImGui::DragFloat2("Half Extents", &collider.halfExtents.x,
-                                0.1F, 0.001F, 100000.0F)) MarkSceneDirty();
-                            if (ImGui::DragFloat("Rotation (rad)", &collider.rotation,
-                                0.01F)) MarkSceneDirty();
+                            TrackInspectorEdit(ImGui::DragFloat2("Half Extents", &collider.halfExtents.x,
+                                0.1F, 0.001F, 100000.0F));
+                            TrackInspectorEdit(ImGui::DragFloat("Rotation (rad)", &collider.rotation,
+                                0.01F));
                         }
                         else
                         {
-                            if (ImGui::DragFloat("Radius", &collider.radius,
-                                0.1F, 0.001F, 100000.0F)) MarkSceneDirty();
+                            TrackInspectorEdit(ImGui::DragFloat("Radius", &collider.radius,
+                                0.1F, 0.001F, 100000.0F));
                         }
-                        if (ImGui::DragFloat2("Offset", &collider.offset.x, 0.1F))
-                            MarkSceneDirty();
-                        if (ImGui::DragFloat("Density", &collider.density, 0.01F,
-                            0.0F, 100000.0F)) MarkSceneDirty();
-                        if (ImGui::DragFloat("Friction", &collider.friction, 0.01F,
-                            0.0F, 100000.0F)) MarkSceneDirty();
-                        if (ImGui::DragFloat("Restitution", &collider.restitution, 0.01F,
-                            0.0F, 100000.0F)) MarkSceneDirty();
+                        TrackInspectorEdit(ImGui::DragFloat2("Offset", &collider.offset.x, 0.1F));
+                        TrackInspectorEdit(ImGui::DragFloat("Density", &collider.density, 0.01F,
+                            0.0F, 100000.0F));
+                        TrackInspectorEdit(ImGui::DragFloat("Friction", &collider.friction, 0.01F,
+                            0.0F, 100000.0F));
+                        TrackInspectorEdit(ImGui::DragFloat("Restitution", &collider.restitution, 0.01F,
+                            0.0F, 100000.0F));
                         if (ImGui::Checkbox("Is Sensor", &collider.isSensor))
                             MarkSceneDirty();
 
@@ -3627,8 +3611,27 @@ void EditorApplication::CommitViewportTransformHistory()
     MarkSceneDirty();
 }
 
+void EditorApplication::TrackInspectorEdit(bool changed)
+{
+    if (m_isPlaying) return;
+    if (changed)
+    {
+        m_inspectorEditPending = true;
+        m_sceneDirty = true;
+    }
+    if (ImGui::IsItemDeactivatedAfterEdit() || (changed && !ImGui::IsItemActive()))
+    {
+        if (m_inspectorEditPending)
+        {
+            m_inspectorEditPending = false;
+            MarkSceneDirty();
+        }
+    }
+}
+
 void EditorApplication::MarkSceneDirty()
 {
+    m_inspectorEditPending = false;
     if (m_isPlaying) return;
     m_sceneDirty = true;
     std::string snapshot;
