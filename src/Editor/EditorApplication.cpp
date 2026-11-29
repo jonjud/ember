@@ -180,7 +180,13 @@ EditorThemePalette EditorApplication::GetActiveThemePalette() const
 {
     EditorThemePalette palette = m_customThemePalette ? *m_customThemePalette
         : GetEditorThemePalette(m_themeKind);
-    if (m_studioAccentColor) palette.accent = *m_studioAccentColor;
+    if (m_studioAccentColor)
+    {
+        palette.accent = *m_studioAccentColor;
+        palette.checkMark = *m_studioAccentColor;
+        palette.sliderGrab = *m_studioAccentColor;
+        palette.sliderGrabActive = *m_studioAccentColor;
+    }
     return palette;
 }
 

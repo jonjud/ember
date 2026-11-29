@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`b7553e1`](https://github.com/jonjud/ember/commit/b7553e166e52eead11e1b7c662f9bb928d6436c5) — persist imported custom themes |
-| Latest repository HEAD | `b7553e166e52eead11e1b7c662f9bb928d6436c5` — imported custom theme persistence |
+| Last code commit | [`32c7f93`](https://github.com/jonjud/ember/commit/32c7f93a16d76f6aa9825505bb983950aebcd3fa) — add studio branding configuration |
+| Latest repository HEAD | `32c7f93a16d76f6aa9825505bb983950aebcd3fa` — Editor-only studio branding configuration |
 | Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46229517980) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
-| Latest CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46229517980) — **Success**; latest code HEAD verified |
-| Latest documentation CI | Triggered by this status/roadmap refresh; pending |
-| Last completed milestone | Custom theme persistence: imported `.embertheme` is copied into the per-user Preferences directory and restored on Editor startup; missing/invalid stored themes safely fall back to Dark; CI run 46229517980 Debug + Release Success |
-| Active milestone | Studio themes and branding foundation — design and implement an Editor-only, versioned studio-branding configuration while preserving user theme overrides. |
+| Latest CI | Pending for studio branding commit `32c7f93` |
+| Latest documentation CI | Pending studio branding documentation refresh |
+| Last completed milestone | Studio branding foundation v1: optional versioned `ember-studio.json` configures studio identity, default theme and accent colors; user theme preference takes precedence; automated validation tests added. CI pending. |
+| Active milestone | Studio branding distribution and authoring workflow — provide templates and safe Editor-side creation/validation for studio branding files. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -250,7 +250,7 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 ---
 
-**Handoff:** Latest code HEAD is `b7553e166e52eead11e1b7c662f9bb928d6436c5`; EMBER Windows CI run `46229517980` passed both Debug and Release Configure/Build/Engine Tests. Theme System v1, built-in Dark/Light preference persistence, validated `.embertheme` import/export, and imported custom-theme persistence are complete. Imported themes are copied into the per-user Preferences directory and restored on startup; missing/invalid stored themes fall back to Dark. Next focus is the Editor-only Studio themes and branding foundation. Undo/Redo transaction batching and saved-position tracking, multi-selection, Parent/Child hierarchy and atomic multi-edit Inspector are implemented and automated-tested. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language; Lua remains an optional gameplay scripting backend. Continue on `develop`; do not merge to `main`.
+**Handoff:** Latest code HEAD is `32c7f93a16d76f6aa9825505bb983950aebcd3fa`; studio branding CI is pending. Theme System v1 and custom-theme persistence are complete (Windows CI run `46229517980`, Debug + Release). Studio branding v1 adds optional executable-adjacent `ember-studio.json` with schema version, brand name, default Dark/Light theme and RGBA accent; saved user theme choices take precedence. The config loader validates size/schema/name/theme/color and has automated tests. See `docs/STUDIO_BRANDING.md`. Next focus: a safe Editor-side authoring/validation workflow and packaging template. Keep branding Editor-only; do not couple it to `ember_engine` or `ember_runtime`. Undo/Redo transaction batching and saved-position tracking, multi-selection, Parent/Child hierarchy and atomic multi-edit Inspector are implemented and automated-tested. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language; Lua remains an optional gameplay scripting backend. Continue on `develop`; do not merge to `main`.
 
 | 2026-11-29 | [Multi-edit setter rollback, `9062fba`, CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) | Success; Debug and Release passed. Failed or throwing setters now trigger rollback including the component that failed after partial mutation. |
 

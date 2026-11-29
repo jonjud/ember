@@ -50,6 +50,11 @@ int main()
     Check(!ember::EditorStudioBrandingStore::Load(path, &error),
         "Empty studio brand name is rejected");
 
+    std::ofstream(path, std::ios::trunc)
+        << R"({"schema_version":1,"brand_name":"Bad","default_theme":"custom","accent_color":[0,0,0,1]})";
+    Check(!ember::EditorStudioBrandingStore::Load(path, &error),
+        "Unsupported studio default theme is rejected");
+
     std::ofstream(path, std::ios::trunc) << "{ broken";
     Check(!ember::EditorStudioBrandingStore::Load(path, &error),
         "Malformed studio branding JSON is rejected");
