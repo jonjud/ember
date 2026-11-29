@@ -16,7 +16,21 @@
         "engine",
         "overview"
       ],
-      "section": "getting-started"
+      "section": "getting-started",
+      "sources": [
+        {
+          "path": "src/Engine/Scene/Scene.hpp",
+          "symbol": "ember::Scene",
+          "kind": "declaration",
+          "line": 43
+        },
+        {
+          "path": "src/Engine/Scene/Scene.cpp",
+          "symbol": "ember::Scene::Start",
+          "kind": "implementation",
+          "line": 492
+        }
+      ]
     },
     {
       "id": "asset-import",
@@ -46,7 +60,21 @@
         "runtime",
         "components"
       ],
-      "section": "api-reference"
+      "section": "api-reference",
+      "sources": [
+        {
+          "path": "src/Engine/Audio/AudioEngine.hpp",
+          "symbol": "ember::AudioEngine",
+          "kind": "declaration",
+          "line": 24
+        },
+        {
+          "path": "src/Engine/Audio/AudioEngine.cpp",
+          "symbol": "AudioEngine::Initialize",
+          "kind": "implementation",
+          "line": 29
+        }
+      ]
     },
     {
       "id": "audio-verification",
@@ -134,7 +162,21 @@
         "2d",
         "reference"
       ],
-      "section": "api-reference"
+      "section": "api-reference",
+      "sources": [
+        {
+          "path": "src/Engine/Physics/PhysicsWorld.hpp",
+          "symbol": "ember::PhysicsWorld",
+          "kind": "declaration",
+          "line": 138
+        },
+        {
+          "path": "src/Engine/Physics/PhysicsWorld.cpp",
+          "symbol": "PhysicsWorld::CreateBody",
+          "kind": "implementation",
+          "line": 128
+        }
+      ]
     },
     {
       "id": "physics-verification",
@@ -193,7 +235,21 @@
         "lua",
         "cpp"
       ],
-      "section": "feature-guides"
+      "section": "feature-guides",
+      "sources": [
+        {
+          "path": "src/Engine/Scripting/ScriptRuntime.hpp",
+          "symbol": "ember::ScriptRuntime",
+          "kind": "declaration",
+          "line": 33
+        },
+        {
+          "path": "src/Engine/Scripting/LuaScriptRuntime.cpp",
+          "symbol": "LuaScriptRuntime::Initialize",
+          "kind": "implementation",
+          "line": 469
+        }
+      ]
     },
     {
       "id": "scripting-verification",

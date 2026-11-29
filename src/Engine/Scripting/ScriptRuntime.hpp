@@ -9,6 +9,7 @@
 
 namespace ember
 {
+// Documentation topic: scripting-design
 class Entity;
 
 // Opaque, engine-owned identity for one live backend script instance.

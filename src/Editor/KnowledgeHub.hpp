@@ -8,6 +8,14 @@
 
 namespace ember
 {
+struct DocumentationSourceLink
+{
+    std::string path;
+    std::string symbol;
+    std::string kind;
+    std::size_t line = 0;
+};
+
 struct DocumentationPage
 {
     std::string id;
@@ -19,6 +27,7 @@ struct DocumentationPage
     std::string locale;
     std::string engineVersion;
     std::vector<std::string> tags;
+    std::vector<DocumentationSourceLink> sources;
 };
 
 class KnowledgeHub
