@@ -1,0 +1,44 @@
+name: EMBER Windows CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows ${{ matrix.configuration }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # Cache downloaded source trees only. CMake build/subbuild directories
+      # contain generator-specific caches and must not cross runner images.
+      - name: Cache FetchContent source trees
+        uses: actions/cache@v5
+        with:
+          path: build/_deps/*-src
+          key: ${{ runner.os }}-fetchcontent-sources-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-fetchcontent-sources-
+
+      - name: Configure CMake
+        run: cmake -S . -B build -A x64
+
+      - name: Build EMBER
+        run: cmake --build build --config ${{ matrix.configuration }} --parallel
+
+      - name: Run engine tests
+        run: ctest --test-dir build -C ${{ matrix.configuration }} --verbose --output-on-failure --timeout 60
