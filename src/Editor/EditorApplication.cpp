@@ -1052,19 +1052,19 @@ void EditorApplication::DrawInspector()
                 }
                 showMixed(positionMixed);
                 if (positionMixed) ImGui::SameLine();
-                const bool changed = ImGui::DragFloat2("Position", &position.x, 0.1F);
-                if (changed) applyAll([position](Entity& selected) { selected.GetTransform().position = position; });
-                TrackInspectorEdit(changed);
+                const bool positionChanged = ImGui::DragFloat2("Position", &position.x, 0.1F);
+                if (positionChanged) applyAll([position](Entity& selected) { selected.GetTransform().position = position; });
+                TrackInspectorEdit(positionChanged);
                 showMixed(scaleMixed);
                 if (scaleMixed) ImGui::SameLine();
-                const bool changed = ImGui::DragFloat2("Scale", &scale.x, 0.01F);
-                if (changed) applyAll([scale](Entity& selected) { selected.GetTransform().scale = scale; });
-                TrackInspectorEdit(changed);
+                const bool scaleChanged = ImGui::DragFloat2("Scale", &scale.x, 0.01F);
+                if (scaleChanged) applyAll([scale](Entity& selected) { selected.GetTransform().scale = scale; });
+                TrackInspectorEdit(scaleChanged);
                 showMixed(rotationMixed);
                 if (rotationMixed) ImGui::SameLine();
-                const bool changed = ImGui::DragFloat("Rotation (rad)", &rotation, 0.01F);
-                if (changed) applyAll([rotation](Entity& selected) { selected.GetTransform().rotation = rotation; });
-                TrackInspectorEdit(changed);
+                const bool rotationChanged = ImGui::DragFloat("Rotation (rad)", &rotation, 0.01F);
+                if (rotationChanged) applyAll([rotation](Entity& selected) { selected.GetTransform().rotation = rotation; });
+                TrackInspectorEdit(rotationChanged);
 
                 ImGui::SeparatorText("Movement");
                 bool movementEnabled = selectedEntities.front()->GetMovementComponent().enabled;
@@ -1087,11 +1087,11 @@ void EditorApplication::DrawInspector()
                 }
                 showMixed(movementSpeedMixed);
                 if (movementSpeedMixed) ImGui::SameLine();
-                const bool changed = ImGui::DragFloat("Movement speed", &movementSpeed, 1.0F, 0.0F, 2000.0F);
-                if (changed) applyAll([movementSpeed](Entity& selected) {
+                const bool movementSpeedChanged = ImGui::DragFloat("Movement speed", &movementSpeed, 1.0F, 0.0F, 2000.0F);
+                if (movementSpeedChanged) applyAll([movementSpeed](Entity& selected) {
                     selected.GetMovementComponent().speed = movementSpeed;
                 });
-                TrackInspectorEdit(changed);
+                TrackInspectorEdit(movementSpeedChanged);
 
                 ImGui::SeparatorText("Renderer");
                 bool visible = selectedEntities.front()->GetRenderComponent().visible;
@@ -1120,9 +1120,9 @@ void EditorApplication::DrawInspector()
                 }
                 showMixed(sizeMixed);
                 if (sizeMixed) ImGui::SameLine();
-                const bool changed = ImGui::DragFloat2("Size", &renderSize.x, 0.5F, 0.0F, 4096.0F);
-                if (changed) applyAll([renderSize](Entity& selected) { selected.GetRenderComponent().size = renderSize; });
-                TrackInspectorEdit(changed);
+                const bool renderSizeChanged = ImGui::DragFloat2("Size", &renderSize.x, 0.5F, 0.0F, 4096.0F);
+                if (renderSizeChanged) applyAll([renderSize](Entity& selected) { selected.GetRenderComponent().size = renderSize; });
+                TrackInspectorEdit(renderSizeChanged);
                 showMixed(tintMixed);
                 if (tintMixed) ImGui::SameLine();
                 if (ImGui::InputInt4("Tint RGBA", tint))
