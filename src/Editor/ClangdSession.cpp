@@ -25,7 +25,7 @@ bool ReadSource(const std::filesystem::path& p,std::string& out,std::string& err
 bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath,const std::vector<std::string>& extraArguments){
  Stop();m_error.clear();m_codec.Reset();m_diagnostics=nlohmann::json::array();m_hasDiagnostics=false;m_nextRequestId=1;
  m_supportsCallHierarchy=false;m_callHierarchyComplete=false;m_incomingCallsComplete=false;m_outgoingCallsComplete=false;
- m_callHierarchyItems=nlohmann::json::array();m_incomingCalls=nlohmann::json::array();m_outgoingCalls=nlohmann::json::array();m_callHierarchyError.clear();m_pendingRequests.clear();
+ m_callHierarchyItems=nlohmann::json::array();m_incomingCalls=nlohmann::json::array();m_outgoingCalls=nlohmann::json::array();m_callHierarchyError.clear();m_incomingCallsError.clear();m_outgoingCallsError.clear();m_pendingRequests.clear();
  CompilationDatabase db;if(!db.Load(dbPath)){m_error=db.GetError();m_state=State::Failed;return false;}
  m_translationUnit=db.GetCommands().front().file;std::string source;if(!ReadSource(m_translationUnit,source,m_error)){m_state=State::Failed;return false;}
  auto dbDir=std::filesystem::absolute(dbPath.parent_path()).lexically_normal();auto project=std::filesystem::absolute(root).lexically_normal();
@@ -50,13 +50,17 @@ bool ClangdSession::RequestCallHierarchy(int line,int character){
 }
 bool ClangdSession::RequestIncomingCalls(const nlohmann::json& item){
  if(!item.is_object()||!item.contains("uri")||!item["uri"].is_string()||!item.contains("range")||!item.contains("selectionRange")){m_callHierarchyError="Incoming call query requires a valid CallHierarchyItem.";return false;}
- m_incomingCalls=nlohmann::json::array();m_incomingCallsComplete=false;m_callHierarchyError.clear();
- return SendCallHierarchyRequest(RequestKind::IncomingCalls,"callHierarchy/incomingCalls",{{"item",item}});
+ m_incomingCalls=nlohmann::json::array();m_incomingCallsComplete=false;m_incomingCallsError.clear();m_callHierarchyError.clear();
+ const bool sent=SendCallHierarchyRequest(RequestKind::IncomingCalls,"callHierarchy/incomingCalls",{{"item",item}});
+ if(!sent)m_incomingCallsError=m_callHierarchyError;
+ return sent;
 }
 bool ClangdSession::RequestOutgoingCalls(const nlohmann::json& item){
  if(!item.is_object()||!item.contains("uri")||!item["uri"].is_string()||!item.contains("range")||!item.contains("selectionRange")){m_callHierarchyError="Outgoing call query requires a valid CallHierarchyItem.";return false;}
- m_outgoingCalls=nlohmann::json::array();m_outgoingCallsComplete=false;m_callHierarchyError.clear();
- return SendCallHierarchyRequest(RequestKind::OutgoingCalls,"callHierarchy/outgoingCalls",{{"item",item}});
+ m_outgoingCalls=nlohmann::json::array();m_outgoingCallsComplete=false;m_outgoingCallsError.clear();m_callHierarchyError.clear();
+ const bool sent=SendCallHierarchyRequest(RequestKind::OutgoingCalls,"callHierarchy/outgoingCalls",{{"item",item}});
+ if(!sent)m_outgoingCallsError=m_callHierarchyError;
+ return sent;
 }
 void ClangdSession::HandleResponse(const nlohmann::json& msg){
  if(!msg.contains("id")||!msg["id"].is_number_integer())return;
@@ -73,13 +77,16 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
  const RequestKind kind=pending->second;m_pendingRequests.erase(pending);
  const bool failed=msg.contains("error");
  const nlohmann::json result=(!failed&&msg.contains("result"))?msg["result"]:nlohmann::json(nullptr);
- if(failed){m_callHierarchyError="clangd call hierarchy request failed: "+msg["error"].dump();}
+ const std::string responseError=failed?"clangd call hierarchy request failed: "+msg["error"].dump():std::string{};
  switch(kind){
  case RequestKind::PrepareCallHierarchy:
+  m_callHierarchyError=responseError;
   m_callHierarchyItems=result.is_array()?result:nlohmann::json::array();m_callHierarchyComplete=true;break;
  case RequestKind::IncomingCalls:
+  m_incomingCallsError=responseError;
   m_incomingCalls=result.is_array()?result:nlohmann::json::array();m_incomingCallsComplete=true;break;
  case RequestKind::OutgoingCalls:
+  m_outgoingCallsError=responseError;
   m_outgoingCalls=result.is_array()?result:nlohmann::json::array();m_outgoingCallsComplete=true;break;
  }
 }

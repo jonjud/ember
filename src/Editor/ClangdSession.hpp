@@ -30,6 +30,8 @@ public:
  [[nodiscard]] const nlohmann::json& GetIncomingCalls()const noexcept{return m_incomingCalls;}
  [[nodiscard]] const nlohmann::json& GetOutgoingCalls()const noexcept{return m_outgoingCalls;}
  [[nodiscard]] const std::string& GetCallHierarchyError()const noexcept{return m_callHierarchyError;}
+ [[nodiscard]] const std::string& GetIncomingCallsError()const noexcept{return m_incomingCallsError;}
+ [[nodiscard]] const std::string& GetOutgoingCallsError()const noexcept{return m_outgoingCallsError;}
 private:
  enum class RequestKind { PrepareCallHierarchy, IncomingCalls, OutgoingCalls };
  [[nodiscard]] bool Send(const nlohmann::json& message);
@@ -42,6 +44,6 @@ private:
  nlohmann::json m_diagnostics=nlohmann::json::array();int m_nextRequestId=1;bool m_hasDiagnostics=false;
  bool m_supportsCallHierarchy=false,m_callHierarchyComplete=false,m_incomingCallsComplete=false,m_outgoingCallsComplete=false;
  nlohmann::json m_callHierarchyItems=nlohmann::json::array(),m_incomingCalls=nlohmann::json::array(),m_outgoingCalls=nlohmann::json::array();
- std::string m_callHierarchyError;std::map<int,RequestKind> m_pendingRequests;
+ std::string m_callHierarchyError,m_incomingCallsError,m_outgoingCallsError;std::map<int,RequestKind> m_pendingRequests;
 };
 } // namespace ember

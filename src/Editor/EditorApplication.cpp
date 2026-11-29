@@ -2729,7 +2729,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
 
             if (m_graphIncomingPending && m_clangdSession->AreIncomingCallsComplete())
             {
-                const CodeGraphCoverage coverage = m_clangdSession->GetCallHierarchyError().empty()
+                const CodeGraphCoverage coverage = m_clangdSession->GetIncomingCallsError().empty()
                     ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
                 if (coverage == CodeGraphCoverage::Partial) m_graphRequestHadFailure = true;
                 if (!m_codeGraph.AddIncomingCalls(
@@ -2739,7 +2739,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
             }
             if (m_graphOutgoingPending && m_clangdSession->AreOutgoingCallsComplete())
             {
-                const CodeGraphCoverage coverage = m_clangdSession->GetCallHierarchyError().empty()
+                const CodeGraphCoverage coverage = m_clangdSession->GetOutgoingCallsError().empty()
                     ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
                 if (coverage == CodeGraphCoverage::Partial) m_graphRequestHadFailure = true;
                 if (!m_codeGraph.AddOutgoingCalls(
@@ -3030,6 +3030,10 @@ void EditorApplication::DrawCodeRelationshipGraph()
                 ImGui::BulletText("%s -> %s  (%zu call site(s))",
                     from->second.name.c_str(), to->second.name.c_str(), edge.callSites.size());
             }
+            if (!m_clangdSession->GetIncomingCallsError().empty())
+                ImGui::TextWrapped("Incoming query: %s", m_clangdSession->GetIncomingCallsError().c_str());
+            if (!m_clangdSession->GetOutgoingCallsError().empty())
+                ImGui::TextWrapped("Outgoing query: %s", m_clangdSession->GetOutgoingCallsError().c_str());
             ImGui::TextDisabled("Coverage: incoming %s | outgoing %s",
                 m_codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Complete ? "complete" :
                 m_codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",

@@ -144,3 +144,8 @@ is marked partial rather than presenting the expansion as complete.
 This remains a query-driven graph: it only contains relationships returned by
 clangd for symbols the user explicitly expands. Collapse controls, symbol
 filters and real-clangd integration validation remain future work.
+
+
+## Query error isolation
+
+Incoming and outgoing call-hierarchy requests retain independent error messages. A failed LSP response completes only its own request with an empty result and marks only that direction Partial; successful sibling requests remain Complete. The Editor displays each error beside coverage. Request timeouts and validation against real clangd remain open.

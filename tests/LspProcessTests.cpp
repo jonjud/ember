@@ -96,18 +96,28 @@ int RunFakeServer()
         else if (method == "callHierarchy/incomingCalls")
         {
             const auto item = request.at("params").at("item");
-            const nlohmann::json caller = {
-                {"name", "callerFunction"}, {"kind", 12}, {"uri", item.at("uri")},
-                {"range", item.at("range")}, {"selectionRange", item.at("selectionRange")}
-            };
-            const nlohmann::json call = {
-                {"from", caller},
-                {"fromRanges", nlohmann::json::array({item.at("selectionRange")})}
-            };
-            outgoing = {
-                {"jsonrpc", "2.0"}, {"id", request.at("id")},
-                {"result", nlohmann::json::array({call})}
-            };
+            if (item.value("name", std::string{}) == "errorIncoming")
+            {
+                outgoing = {
+                    {"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"error", {{"code", -32603}, {"message", "fixture incoming failure"}}}
+                };
+            }
+            else
+            {
+                const nlohmann::json caller = {
+                    {"name", "callerFunction"}, {"kind", 12}, {"uri", item.at("uri")},
+                    {"range", item.at("range")}, {"selectionRange", item.at("selectionRange")}
+                };
+                const nlohmann::json call = {
+                    {"from", caller},
+                    {"fromRanges", nlohmann::json::array({item.at("selectionRange")})}
+                };
+                outgoing = {
+                    {"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"result", nlohmann::json::array({call})}
+                };
+            }
         }
         else if (method == "callHierarchy/outgoingCalls")
         {
@@ -241,6 +251,13 @@ int main(int argc, char** argv)
     Check(session.GetOutgoingCalls().size() == 1 &&
         session.GetOutgoingCalls()[0]["to"].value("name", std::string{}) == "calleeFunction",
         "stores outgoing callee and source ranges");
+
+    auto failingItem = item;
+    failingItem["name"] = "errorIncoming";
+    Check(session.RequestIncomingCalls(failingItem), "starts incoming query returning an LSP error");
+    Check(pumpUntil([&] { return session.AreIncomingCallsComplete(); }), "completes failed incoming query");
+    Check(!session.GetIncomingCallsError().empty() && session.GetOutgoingCallsError().empty(),
+        "isolates incoming and outgoing query errors");
 
     session.Stop();
     std::filesystem::remove_all(fixtureRoot, fixtureError);

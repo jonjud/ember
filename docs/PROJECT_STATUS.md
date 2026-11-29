@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `2acf41e` — Graph Canvas pan/zoom; Windows Debug + Release CI passed. Multi-level expansion is the current implementation slice. |
-| Latest verified code HEAD | `2acf41e7908db3782e041385a6f1d21fc0ea2b9e` on `develop`; Windows Debug + Release CI passed |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46288251018) — **Success**; Windows Debug and Release passed for Graph Canvas pan/zoom |
+| Last code commit | `0bb28ca` — Graph filtering and branch collapse; Windows Debug + Release CI passed. Query error isolation is the active implementation slice. |
+| Latest verified code HEAD | `0bb28cae21a600dba41ef0ff8c544b641fe22f67` on `develop`; Windows Debug + Release CI passed |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46291486740) — **Success**; Windows Debug and Release passed for graph filtering/collapse |
 | Latest verified CI | Success — Graph Canvas pan/zoom, Windows Debug + Release (run 46288251018) |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
 | Last completed milestone | Graph Canvas pan/zoom; Windows CI run 46288251018 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: multi-level expansion is implemented in the current work; CI verification is pending, then add collapse/filter controls and validate against real clangd. See CODE_RELATIONSHIP_GRAPH.md. |
+| Active milestone | Phase 7 Code Relationship Graph: collapse/filter controls are implemented; isolate incoming/outgoing query errors and partial coverage, then add request timeouts and validate against real clangd. See CODE_RELATIONSHIP_GRAPH.md. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
