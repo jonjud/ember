@@ -102,7 +102,7 @@ EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, tes
 - [x] Built-in Project Templates: Blank 2D and 2D Starter, atomic creation, default movement bindings and Editor New Project workflow (Windows CI #332–#336 Success)
 - [x] Automated tests executed in CI
 - [ ] Profiler
-- [ ] Code Relationship Graph: optional clangd LSP session, per-project compilation database and first translation-unit diagnostics; call hierarchy is the next slice (active; see [CODE_RELATIONSHIP_GRAPH.md](CODE_RELATIONSHIP_GRAPH.md))
+- [ ] Code Relationship Graph: optional clangd LSP session, per-project compilation database and first translation-unit diagnostics; call hierarchy and the provenance-aware graph data model are implemented; graph exploration UI follows (active; see [CODE_RELATIONSHIP_GRAPH.md](CODE_RELATIONSHIP_GRAPH.md))
 - [ ] User documentation and samples: detailed, task-oriented guides for every user-facing workflow, API references, troubleshooting, and runnable examples/projects that are validated against the Engine version
 
 ## Phase 6 — Extensibility and Studio Customization (planned)
@@ -148,7 +148,7 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
   - [x] Load compilation database, add bounded LSP framing/process adapter, discover optional clangd and configure its path in Editor Project Settings.
   - [x] Persist project-relative compile_commands.json selection and validate entries from Editor Project Settings (Windows CI passed).
   - [x] Launch clangd against the selected database, open a translation unit, capture LSP diagnostics and query prepare/incoming/outgoing call hierarchy (Windows Debug + Release CI run 46280274489 passed).
-  - [ ] Build a provenance-aware graph data model with stable symbol IDs, source ranges, directed call edges, deduplication and explicit query coverage (current slice).
+  - [x] Build a provenance-aware graph data model with stable symbol IDs, source ranges, directed call edges, deduplication and explicit query coverage; reject malformed call batches atomically (Windows CI run 46282245409 passed).
 - [ ] Support search, filtering, graph expansion/collapse, incoming/outgoing relationships and opening the exact source location.
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
 

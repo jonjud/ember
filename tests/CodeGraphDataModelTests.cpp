@@ -16,6 +16,14 @@ int main(){
  Check(g.GetIncomingCoverage()==ember::CodeGraphCoverage::Partial&&g.GetOutgoingCoverage()==ember::CodeGraphCoverage::Complete,"tracks partial and complete coverage separately");
  auto duplicate=nlohmann::json::array({{{"from",caller},{"fromRanges",nlohmann::json::array({R(2,4)})}}});
  Check(g.AddIncomingCalls(selected,duplicate)&&g.GetEdges().begin()->second.callSites.size()==2,"merges duplicate edges and call-site ranges");
+ const auto nodeCount=g.GetNodes().size(),edgeCount=g.GetEdges().size();
+ const auto malformed=nlohmann::json::array({
+  {{"from",S("newCaller","file:///new.cpp",0,4)},{"fromRanges",nlohmann::json::array({R(1,2)})}},
+  {{"from",S("badCaller","file:///bad.cpp",0,4)},{"fromRanges",nlohmann::json::array({R(8,3)})}}
+ });
+ Check(!g.AddIncomingCalls(selected,malformed),"rejects malformed call batches");
+ Check(g.GetNodes().size()==nodeCount&&g.GetEdges().size()==edgeCount&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Complete,
+  "malformed batches leave graph data and coverage unchanged");
  auto bad=selected;bad["selectionRange"]=R(20,25);
  Check(!g.AddSymbol(bad)&&!g.GetError().empty(),"rejects selection ranges outside symbol range");
  g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");

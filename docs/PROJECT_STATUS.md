@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `a2a29ea` — call hierarchy LSP fixture; Windows Debug + Release CI passed |
-| Latest code HEAD | `a2a29eaabc05ab73b8d03f10ff0cc6937e7611c2` on `develop` |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46280274489) — **Success**; Windows Debug and Release passed for call-hierarchy LSP fixture |
-| Latest CI | Success — Call Hierarchy LSP API fixture, Windows Debug + Release |
+| Last code commit | `aeaebeb` — include Code Graph Data Model sources; Windows Debug + Release CI passed |
+| Latest code HEAD | `aeaebeb5996cb4bac1d6ce7ad8e2dc71d282aba5` on `develop` |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46282245409) — **Success**; Windows Debug and Release passed for Code Graph Data Model |
+| Latest CI | Success — Code Graph Data Model, Windows Debug + Release |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | clangd Call Hierarchy API and fake-LSP integration fixture; Windows CI run 46280274489 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: build a provenance-aware graph data model from clangd call-hierarchy results; graph UI follows later. |
+| Last completed milestone | clangd Call Hierarchy API and provenance-aware Code Graph Data Model; Windows CI run 46282245409 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: validate graph import robustness and build Editor graph exploration UI; see CODE_RELATIONSHIP_GRAPH.md. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้

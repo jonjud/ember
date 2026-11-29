@@ -59,7 +59,7 @@ Important constraints:
 - [x] Add Editor Project Settings UI to view the discovered clangd executable and persist an optional project-level path override; environment override remains highest priority, followed by project setting and PATH discovery.
 - [x] Add project-relative compilation database selection and Editor validation that reports the number of translation units; Windows CI pending.
 - [x] Launch clangd from the validated database, initialize LSP asynchronously, open the first translation unit and collect `publishDiagnostics`; report waiting separately from an empty diagnostic list (Windows CI pending).
-- [ ] Probe call hierarchy against overload/declaration fixtures.
+- [x] Probe the LSP call-hierarchy request/response path with a deterministic fake-server fixture; overload/declaration behavior from a real clangd binary remains an integration-validation item.
 
 The first Editor integration is explicit and opt-in from Project Settings; it never blocks normal startup. The session is pumped incrementally from the Editor frame loop, and this slice opens only the first translation unit.
 
