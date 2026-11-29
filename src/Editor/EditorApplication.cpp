@@ -2653,12 +2653,13 @@ void EditorApplication::DrawProjectSettings()
         ImGui::SetNextItemWidth(-1.0F);
         ImGui::InputText("Compilation Database", m_compilationDatabasePath, sizeof(m_compilationDatabasePath));
         ImGui::TextDisabled("Path to compile_commands.json, relative to the project file. Empty disables compiler-aware indexing.");
+        ProjectConfiguration candidate = m_projectConfiguration;
+        candidate.compilationDatabasePath = PathFromUtf8(m_compilationDatabasePath);
+        const auto configuredDatabase = ProjectConfigurationStore::ResolveCompilationDatabase(
+            m_projectFilePath, candidate);
         if (ImGui::Button("Validate Compilation Database"))
         {
-            ProjectConfiguration candidate = m_projectConfiguration;
-            candidate.compilationDatabasePath = PathFromUtf8(m_compilationDatabasePath);
-            const auto databasePath = ProjectConfigurationStore::ResolveCompilationDatabase(
-                m_projectFilePath, candidate);
+            const auto databasePath = configuredDatabase;
             CompilationDatabase database;
             if (!databasePath)
                 m_compilationDatabaseStatus = "Enter a safe project-relative database path.";
@@ -2680,8 +2681,6 @@ void EditorApplication::DrawProjectSettings()
         else
             ImGui::TextDisabled("clangd not found. Semantic code indexing will remain unavailable.");
 
-        const auto configuredDatabase = ProjectConfigurationStore::ResolveCompilationDatabase(
-            m_projectFilePath, candidate);
         const bool sessionActive = m_clangdSession &&
             m_clangdSession->GetState() != ClangdSession::State::Stopped;
         ImGui::BeginDisabled(sessionActive || !detectedClangd || !configuredDatabase);
