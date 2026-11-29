@@ -100,7 +100,7 @@ int RunFakeServer()
             if (item.value("name", std::string{}) == "exitIncoming") return 0;
             if (item.value("name", std::string{}) == "malformedIncoming")
             {
-                std::cout << "Malformed-Header\\r\\n\\r\\n{}";
+                std::cout << "Malformed-Header\r\n\r\n{}";
                 std::cout.flush();
                 continue;
             }
