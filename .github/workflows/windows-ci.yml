@@ -24,13 +24,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
 
-      - name: Cache FetchContent dependencies
+      # Cache downloaded source trees only. CMake build/subbuild directories
+      # contain generator-specific caches and must not cross runner images.
+      - name: Cache FetchContent source trees
         uses: actions/cache@v5
         with:
-          path: build/_deps
-          key: ${{ runner.os }}-fetchcontent-${{ hashFiles('CMakeLists.txt') }}
+          path: build/_deps/*-src
+          key: ${{ runner.os }}-fetchcontent-sources-${{ hashFiles('CMakeLists.txt') }}
           restore-keys: |
-            ${{ runner.os }}-fetchcontent-
+            ${{ runner.os }}-fetchcontent-sources-
 
       - name: Configure CMake
         run: cmake -S . -B build -A x64
