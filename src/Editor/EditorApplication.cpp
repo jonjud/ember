@@ -553,6 +553,7 @@ void EditorApplication::Shutdown()
     }
     StopAudioPreview();
     m_audio.Shutdown();
+    m_markdownRenderer.ClearTextures();
     ClearPreviewTextures();
     if (ImGui::GetCurrentContext() != nullptr)
     {
