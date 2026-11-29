@@ -73,7 +73,7 @@ int main()
               "Optional clangd path survives round-trip");
         Check(loaded->compilationDatabasePath == std::filesystem::path("build/compile_commands.json"),
               "Compilation database path survives round-trip");
-        const auto resolvedDatabase = ProjectConfigurationStore::ResolveCompilationDatabase(projectFile, *loaded);
+        const auto resolvedDatabase = ember::ProjectConfigurationStore::ResolveCompilationDatabase(projectFile, *loaded);
         Check(resolvedDatabase.has_value() && *resolvedDatabase == (root / "build" / "compile_commands.json").lexically_normal(),
               "Compilation database path resolves relative to the project file");
         Check(loaded->inputBindings.at("MoveLeft") == std::vector<std::int32_t>{4, 80},
@@ -117,7 +117,7 @@ int main()
     }
 
     configuration.compilationDatabasePath = "../outside/compile_commands.json";
-    Check(!ProjectConfigurationStore::Save(projectFile, configuration, &error),
+    Check(!ember::ProjectConfigurationStore::Save(projectFile, configuration, &error),
           "Parent traversal in compilation database path is rejected");
     configuration.compilationDatabasePath = "build/compile_commands.json";
 
