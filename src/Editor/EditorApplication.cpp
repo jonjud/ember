@@ -3308,6 +3308,7 @@ Scene& EditorApplication::GetActiveScene()
 void EditorApplication::StartPlayMode()
 {
     if (m_isPlaying) return;
+    CommitPendingInspectorEdit();
     StopAudioPreview();
     m_uiInputRouter.Reset();
     m_playScene = m_scene.Clone();
@@ -3404,6 +3405,7 @@ void EditorApplication::PruneEntitySelection()
 bool EditorApplication::SaveScene()
 {
     if (m_isPlaying) return false;
+    CommitPendingInspectorEdit();
     const auto resolvedPath = ResolveProjectScenePath(
         m_projectFilePath, m_projectConfiguration, m_currentScenePath);
     if (!resolvedPath)
@@ -3620,13 +3622,14 @@ void EditorApplication::TrackInspectorEdit(bool changed)
         m_sceneDirty = true;
     }
     if (ImGui::IsItemDeactivatedAfterEdit() || (changed && !ImGui::IsItemActive()))
-    {
-        if (m_inspectorEditPending)
-        {
-            m_inspectorEditPending = false;
-            MarkSceneDirty();
-        }
-    }
+        CommitPendingInspectorEdit();
+}
+
+void EditorApplication::CommitPendingInspectorEdit()
+{
+    if (!m_inspectorEditPending) return;
+    m_inspectorEditPending = false;
+    MarkSceneDirty();
 }
 
 void EditorApplication::MarkSceneDirty()
@@ -3651,6 +3654,7 @@ void EditorApplication::MarkSceneDirty()
 
 void EditorApplication::ResetSceneHistory()
 {
+    m_inspectorEditPending = false;
     std::string snapshot;
     std::string error;
     if (SceneSerializer::SerializeToString(m_scene, snapshot, &error, &m_componentRegistry))
@@ -3667,6 +3671,7 @@ void EditorApplication::ResetSceneHistory()
 void EditorApplication::UndoScene()
 {
     if (m_isPlaying) return;
+    CommitPendingInspectorEdit();
     const std::string* snapshot = m_sceneUndoHistory.Undo();
     if (snapshot == nullptr) return;
 
@@ -3689,6 +3694,7 @@ void EditorApplication::UndoScene()
 void EditorApplication::RedoScene()
 {
     if (m_isPlaying) return;
+    CommitPendingInspectorEdit();
     const std::string* snapshot = m_sceneUndoHistory.Redo();
     if (snapshot == nullptr) return;
 

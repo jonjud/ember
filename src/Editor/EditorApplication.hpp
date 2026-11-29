@@ -82,6 +82,7 @@ private:
     [[nodiscard]] bool LoadSceneFromPath(const std::filesystem::path& path);
     void MarkSceneDirty();
     void TrackInspectorEdit(bool changed);
+    void CommitPendingInspectorEdit();
     void CommitViewportTransformHistory();
     void ResetSceneHistory();
     void UndoScene();
