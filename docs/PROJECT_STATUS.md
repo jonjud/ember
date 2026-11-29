@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`9062fba`](https://github.com/jonjud/ember/commit/9062fbaba193c8f7b57fd77964875f2be7d41d0a) — rollback failed/throwing multi-edit property setters |
-| Latest repository HEAD | [`9062fba`](https://github.com/jonjud/ember/commit/9062fbaba193c8f7b57fd77964875f2be7d41d0a) — Multi-edit rollback hardening |
-| Last verified code CI | [Windows CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) — **Success**; Windows Debug and Release build/tests passed |
-| Latest CI | [Windows CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) — **Success**; Windows Debug and Release build/tests passed |
-| Latest documentation CI | Pending this status refresh |
-| Last completed milestone | Multi-edit Inspector and rollback hardening: shared values, component add/remove, Play Mode guards, Audio/Script references, and rollback for setters that mutate then fail/throw; CI #392 Debug + Release Success |
-| Active milestone | Editor workflow quality/reliability audit: Undo/Redo gesture batching and Multi-edit failure rollback are automated-tested. Combined manual Windows project-template/export verification remains pending. |
+| Last code commit | [`92df060`](https://github.com/jonjud/ember/commit/92df060a71b0c90243a35a778c9d07de31391c83) — track saved Scene position in Undo history |
+| Latest repository HEAD | [`92df060`](https://github.com/jonjud/ember/commit/92df060a71b0c90243a35a778c9d07de31391c83) — saved-position tracking for Undo/Redo |
+| Last verified code CI | [Windows CI #398](https://github.com/jonjud/ember/actions/runs/46213863485) — **Success**; Windows Debug and Release build/tests passed |
+| Latest CI | [Windows CI #398](https://github.com/jonjud/ember/actions/runs/46213863485) — **Success**; Windows Debug and Release build/tests passed |
+| Latest documentation CI | Pending this documentation refresh |
+| Last completed milestone | Editor Undo/Redo reliability: gesture batching for viewport and Inspector edits, pending-edit flush before Undo/Redo/Save/Play, atomic multi-edit rollback, and saved-position tracking; CI #398 Debug + Release Success |
+| Active milestone | Editor workflow quality/reliability audit: Undo/Redo transaction batching and save/dirty-state tracking are automated-tested. Continue auditing Scene transitions and component-edit boundaries. Combined manual Windows project-template/export verification remains pending. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -186,6 +186,10 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 8. Defer manual Windows Editor testing until the active milestone is complete; run automated CI throughout development.
 
 ## 6. Recent milestone log
+
+| 2026-11-29 | [Undo/Redo saved-position tracking, `92df060`, CI #398](https://github.com/jonjud/ember/actions/runs/46213863485) | Success; Windows Debug and Release Configure/Build/Engine Tests passed. History now tracks the exact saved cursor position across Undo/Redo, redo-branch replacement, history eviction and oversized snapshots. |
+| 2026-11-29 | [Flush pending Inspector transactions, `444c4e4`, CI #397](https://github.com/jonjud/ember/actions/runs/46212213837) | Success; pending continuous Inspector edits are committed before Undo/Redo, Play Mode and Save. |
+
 
 | 2026-11-28 | [Engine Logger API, `2d05980`, CI #303](https://github.com/jonjud/ember/actions/runs/46117251072) | Success; bounded thread-safe Logger and automated tests |
 | 2026-11-28 | [Editor Log Window, `a1533a7`, CI #304](https://github.com/jonjud/ember/actions/runs/46117795488) | Success; Windows build and engine tests passed |
