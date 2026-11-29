@@ -6,6 +6,7 @@
 #include <iostream>
 #include <iterator>
 #include <string>
+#include <nlohmann/json.hpp>
 
 namespace
 {
@@ -118,6 +119,25 @@ int main()
     Check(loaded && SamePalette(loaded->palette, palette), "All theme colors and spacing metrics round-trip");
     if (loaded) Check(std::abs(loaded->palette.windowPaddingX - palette.windowPaddingX) < 0.00001F,
         "Window padding metric round-trips");
+
+    {
+        std::ifstream exported(path);
+        nlohmann::json legacy = nlohmann::json::parse(exported);
+        for (const char* key : {"viewportGrid", "viewportAxis", "missingTexture",
+            "entityOutline", "entitySelected", "entitySelectedLabel", "uiCanvasOutline",
+            "uiPanelOutline", "uiButtonDisabledOutline", "uiButtonPressedOutline",
+            "uiButtonHoveredOutline", "uiButtonOutline", "uiButtonText", "physicsSensor",
+            "physicsSolid", "gizmoRotate", "gizmoRotateHandle", "gizmoRotateLabel",
+            "gizmoMoveX", "gizmoMoveY", "gizmoScaleX", "gizmoScaleY", "gizmoPivot",
+            "scriptDiagnostic"})
+            legacy["colors"].erase(key);
+        legacy.erase("metrics");
+        std::ofstream(path, std::ios::trunc) << legacy.dump(2);
+        auto legacyTheme = ember::EditorThemeFileStore::Load(path, &error);
+        Check(legacyTheme.has_value(), "Legacy theme files without new colors or spacing remain importable");
+        Check(legacyTheme && std::abs(legacyTheme->palette.windowPaddingX - 8.0F) < 0.00001F,
+            "Legacy theme files receive safe default spacing metrics");
+    }
 
     std::ofstream(path, std::ios::trunc)
         << R"({"schema_version":99,"name":"Bad","colors":{}})";

@@ -267,7 +267,15 @@ std::optional<EditorThemeFile> EditorThemeFileStore::Load(
             return std::nullopt;
         }
         EditorThemeFile result;
-        result.palette = GetEditorThemePalette(EditorThemeKind::Dark);
+        const Json& colorData = document.at("colors");
+        const bool legacyLightPalette = colorData.is_object() &&
+            colorData.contains("canvasBackground") &&
+            colorData.at("canvasBackground").is_array() &&
+            !colorData.at("canvasBackground").empty() &&
+            colorData.at("canvasBackground")[0].is_number() &&
+            colorData.at("canvasBackground")[0].get<double>() > 0.5;
+        result.palette = GetEditorThemePalette(
+            legacyLightPalette ? EditorThemeKind::Light : EditorThemeKind::Dark);
         result.name = document.at("name").get<std::string>();
         if (result.name.empty() || result.name.size() > 64 ||
             !ReadPalette(document.at("colors"), result.palette) ||

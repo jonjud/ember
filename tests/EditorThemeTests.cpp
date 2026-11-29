@@ -52,6 +52,19 @@ bool IsValid(const ember::EditorColor& color)
         color.a >= 0.0F && color.a <= 1.0F;
 }
 
+bool ValidateMetrics(const ember::EditorThemePalette& p)
+{
+    const float values[] = {p.windowRounding, p.childRounding, p.frameRounding,
+        p.popupRounding, p.scrollbarRounding, p.grabRounding, p.windowBorderSize,
+        p.frameBorderSize, p.popupBorderSize, p.windowPaddingX, p.windowPaddingY,
+        p.framePaddingX, p.framePaddingY, p.itemSpacingX, p.itemSpacingY,
+        p.itemInnerSpacingX, p.itemInnerSpacingY, p.indentSpacing, p.scrollbarSize,
+        p.grabMinSize};
+    for (float value : values)
+        if (!std::isfinite(value) || value < 0.0F || value > 128.0F) return false;
+    return true;
+}
+
 bool ValidatePalette(const ember::EditorThemePalette& p)
 {
     const std::array colors{
@@ -84,6 +97,8 @@ int main()
 
     Check(ValidatePalette(dark), "Dark palette colors are normalized and text contrast is readable");
     Check(ValidatePalette(light), "Light palette colors are normalized and text contrast is readable");
+    Check(ValidateMetrics(dark) && ValidateMetrics(light),
+        "Dark and Light theme spacing/rounding metrics are finite and bounded");
     Check(dark.windowBg.r < dark.text.r, "Dark theme uses a dark surface and light text");
     Check(light.windowBg.r > light.text.r, "Light theme uses a light surface and dark text");
     Check(dark.accent.r != light.accent.r ||
