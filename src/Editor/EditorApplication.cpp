@@ -1337,7 +1337,14 @@ void EditorApplication::DrawMenuBar()
         ImGui::EndMenu();
     }
 
-    if (ImGui::BeginMenu("Help"))\n    {\n        if (ImGui::MenuItem("Documentation Center", "F1"))\n            m_showDocumentationCenter = true;\n        ImGui::EndMenu();\n    }\n\n    if (ImGui::BeginMenu("Assets"))
+    if (ImGui::BeginMenu("Help"))
+    {
+        if (ImGui::MenuItem("Documentation Center", "F1"))
+            m_showDocumentationCenter = true;
+        ImGui::EndMenu();
+    }
+
+    if (ImGui::BeginMenu("Assets"))
     {
         if (ImGui::MenuItem("Refresh Asset Browser")) RefreshAssets();
         ImGui::EndMenu();
