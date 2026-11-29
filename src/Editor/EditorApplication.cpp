@@ -348,8 +348,11 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
         }
         else
         {
-            m_logger.Info("Documentation", "Loaded offline documentation for EMBER " +
-                m_knowledgeHub.GetEngineVersion());
+            if (!m_knowledgeHub.GetVersionWarning().empty())
+                m_logger.Warning("Documentation", m_knowledgeHub.GetVersionWarning());
+            else
+                m_logger.Info("Documentation", "Loaded offline documentation for EMBER " +
+                    m_knowledgeHub.GetEngineVersion());
         }
 
         const std::filesystem::path brandingPath =
@@ -3834,7 +3837,7 @@ void EditorApplication::DrawDocumentationCenter()
             m_knowledgeHub.GetEngineVersion().empty() ? "version unavailable" : m_knowledgeHub.GetEngineVersion().c_str());
         if (!m_knowledgeHub.GetVersionWarning().empty())
         {
-            ImGui::PushStyleColor(ImGuiCol_Text, GetActiveThemePalette().warning);
+            ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(GetActiveThemePalette().warning));
             ImGui::TextWrapped("%s", m_knowledgeHub.GetVersionWarning().c_str());
             ImGui::PopStyleColor();
         }
