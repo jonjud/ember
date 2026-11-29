@@ -382,6 +382,7 @@ void SDLCALL EditorApplication::OpenProjectDialogCallback(
 
 void EditorApplication::OpenProjectFromPath(const std::filesystem::path& path)
 {
+    CommitPendingInspectorEdit();
     if (m_isPlaying || m_sceneDirty || m_scriptSourceDirty)
     {
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
@@ -3484,6 +3485,7 @@ bool EditorApplication::LoadSceneFromPath(const std::filesystem::path& path)
 
 void EditorApplication::RequestNewScene(const std::filesystem::path& path)
 {
+    CommitPendingInspectorEdit();
     if (m_isPlaying) return;
     m_pendingSceneChange = 1;
     m_pendingScenePath = path;
@@ -3492,6 +3494,7 @@ void EditorApplication::RequestNewScene(const std::filesystem::path& path)
 
 void EditorApplication::RequestLoadScene(const std::filesystem::path& path)
 {
+    CommitPendingInspectorEdit();
     if (m_isPlaying) return;
     m_pendingSceneChange = 2;
     m_pendingScenePath = path;
@@ -3559,6 +3562,7 @@ void EditorApplication::DrawUnsavedChangesModal()
 
 void EditorApplication::RequestExit()
 {
+    CommitPendingInspectorEdit();
     if (m_scriptSourceDirty || m_sceneDirty)
     {
         m_pendingScriptExit = true;
