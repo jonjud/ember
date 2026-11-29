@@ -208,6 +208,7 @@ target_link_libraries(ember_imgui PUBLIC SDL3::SDL3)
 add_executable(ember_editor
     src/main.cpp
     src/Editor/EditorApplication.cpp
+    src/Editor/KnowledgeHub.cpp
     src/Editor/EditorThemePreferences.cpp
     src/Editor/EditorThemeFile.cpp
     src/Editor/EditorStudioBranding.cpp
