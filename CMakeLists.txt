@@ -693,3 +693,10 @@ endif()
 set_target_properties(ember_editor PROPERTIES
     OUTPUT_NAME "ember"
 )
+
+# Install a self-contained Editor layout. Documentation remains available
+# offline and can be replaced independently with a newer compatible bundle.
+install(TARGETS ember_editor RUNTIME DESTINATION .)
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/" DESTINATION documentation)
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/" DESTINATION fonts
+    FILES_MATCHING PATTERN "NotoSansThai-VF.ttf" PATTERN "OFL-NotoSansThai.txt")

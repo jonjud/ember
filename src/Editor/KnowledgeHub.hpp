@@ -34,6 +34,8 @@ class KnowledgeHub
 {
 public:
     [[nodiscard]] bool Load(const std::filesystem::path& docsRoot, std::string installedEngineVersion = {});
+    [[nodiscard]] bool LoadFromCandidates(const std::vector<std::filesystem::path>& docsRoots,
+        std::string installedEngineVersion = {});
     [[nodiscard]] const std::vector<DocumentationPage>& GetPages() const noexcept { return m_pages; }
     [[nodiscard]] std::vector<std::size_t> Search(std::string query) const;
     [[nodiscard]] std::optional<std::size_t> FindPageById(std::string_view id) const;

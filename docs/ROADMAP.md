@@ -136,7 +136,7 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Replace text-only contextual help lookup with stable documentation page IDs; add property-level Help entry points in the registered Component Inspector and map component types to their reference pages. (Windows CI pending)
 - [x] Make documentation version-aware: prefer `documentation/versions/<installed-version>/` catalogs, fall back to the bundled default catalog with an explicit version-mismatch warning, and display installed/documentation versions in the Editor. (Windows CI pending)
 - [x] Add validated source/API cross-links to Architecture, Physics, Audio and Scripting documentation; show declaration/implementation symbols with exact source line links in the Editor, and add stable documentation topic IDs in the corresponding public headers.
-- [ ] Support offline access to the documentation bundled with an Editor distribution, with an optional path for updated online documentation.
+- [x] Support offline access to documentation in build and installed Editor distributions; allow an optional `EMBER_DOCUMENTATION_PATH` local override for separately downloaded updated documentation, with validated fallback to the bundled copy and source tree (Windows CI pending).
 
 ### Code Intelligence and Relationship Graph
 - [ ] Add a Code Relationship Graph inspired by knowledge-graph tools: navigate Classes, inheritance, includes/dependencies, composition/ownership and function call relationships.

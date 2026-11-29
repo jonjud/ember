@@ -200,6 +200,28 @@ bool KnowledgeHub::Load(const std::filesystem::path& docsRoot, std::string insta
     return true;
 }
 
+bool KnowledgeHub::LoadFromCandidates(
+    const std::vector<std::filesystem::path>& docsRoots,
+    std::string installedEngineVersion)
+{
+    std::string failures;
+    for (const auto& root : docsRoots)
+    {
+        if (root.empty()) continue;
+        if (Load(root, installedEngineVersion)) return true;
+        if (!failures.empty()) failures += " | ";
+        failures += root.string() + ": " + m_error;
+    }
+
+    m_pages.clear();
+    m_engineVersion.clear();
+    m_versionWarning.clear();
+    m_root.clear();
+    m_error = failures.empty()
+        ? "No documentation locations were configured."
+        : "Could not load documentation from any configured location. " + failures;
+    return false;
+}
 std::optional<std::size_t> KnowledgeHub::FindPageById(std::string_view id) const
 {
     for (std::size_t index = 0; index < m_pages.size(); ++index)

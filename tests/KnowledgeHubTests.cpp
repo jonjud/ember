@@ -80,6 +80,21 @@ int main()
         hub.GetPages()[0].sources[0].symbol == "ember::Scene" &&
         hub.GetPages()[0].sources[0].line == 43,
         "loads validated declaration links with exact source line metadata");
+    const auto updatedRoot = root / "updated-documentation";
+    std::filesystem::create_directories(updatedRoot / "knowledge-hub");
+    std::filesystem::create_directories(updatedRoot / "guides");
+    {
+        std::ofstream catalog(updatedRoot / "knowledge-hub" / "catalog.json");
+        catalog << R"({"schema_version":1,"engine_version":"0.1.0","pages":[{"id":"updated-guide","title":"Updated Guide","path":"guides/updated.md","category":"guide","section":"getting-started","summary":"Updated offline instructions","locale":"en","engine_version":"0.1.0","tags":["updated"]}]})";
+        std::ofstream page(updatedRoot / "guides" / "updated.md");
+        page << "# Updated Guide\\n";
+    }
+    Check(hub.LoadFromCandidates({updatedRoot, root}, "0.1.0") &&
+        hub.GetRoot() == updatedRoot && hub.GetPages()[0].id == "updated-guide",
+        "prefers a valid external documentation bundle over the bundled copy");
+    Check(hub.LoadFromCandidates({root / "missing-override", root}, "0.1.0") &&
+        hub.GetRoot() == root,
+        "falls back to bundled documentation when the external override is unavailable");
 
     {
         std::ofstream catalog(root / "knowledge-hub" / "catalog.json");

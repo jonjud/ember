@@ -17,9 +17,11 @@ The catalog's `engine_version` must match the CMake project version. A documenta
 
 Page IDs are stable identifiers and must not be derived from translated titles. Paths are relative to the repository's `docs/` directory, use forward slashes, and must resolve to Markdown files inside that directory. The validator rejects missing files, duplicate IDs/paths, unsupported categories and version mismatches.
 
-## Offline distribution
+## Offline distribution and documentation overrides
 
-CMake copies the complete `docs/` tree beside the Editor executable under `documentation/`. The catalog and Markdown files therefore remain available without a network connection. No network fetch is required by this foundation slice.
+CMake copies the complete `docs/` tree beside the Editor executable under `documentation/`; the CMake install rules also install the Editor, documentation tree and bundled Thai font as one layout. The catalog and Markdown files therefore remain available without a network connection.
+
+A studio or user may download a newer compatible documentation bundle separately and set `EMBER_DOCUMENTATION_PATH` to the directory containing its `knowledge-hub/catalog.json`. The Editor checks this override first, then the bundled `documentation/` directory, then the source-tree `docs/` fallback. Each candidate still passes the normal catalog, page-path and Engine-version validation; an invalid or missing override is skipped safely. The override is a local directory path: the Editor does not make network requests or execute downloaded content. A mismatched Engine version remains visible as a warning.
 
 ## Authoring rules
 

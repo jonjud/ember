@@ -29,6 +29,7 @@
 #include <imgui_impl_sdlrenderer3.h>
 
 #include <algorithm>
+#include <cstdlib>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -335,24 +336,27 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     const char* executableDirectory = SDL_GetBasePath();
     if (executableDirectory != nullptr)
     {
-        const std::filesystem::path documentationPath =
-            std::filesystem::u8path(executableDirectory) / "documentation";
-        if (!m_knowledgeHub.Load(documentationPath, EMBER_ENGINE_VERSION))
+        std::vector<std::filesystem::path> documentationRoots;
+        if (const char* overridePath = std::getenv("EMBER_DOCUMENTATION_PATH");
+            overridePath != nullptr && overridePath[0] != 0)
+            documentationRoots.push_back(std::filesystem::u8path(overridePath));
+        documentationRoots.push_back(
+            std::filesystem::u8path(executableDirectory) / "documentation");
+        documentationRoots.push_back(std::filesystem::current_path() / "docs");
+
+        if (!m_knowledgeHub.LoadFromCandidates(
+            documentationRoots, EMBER_ENGINE_VERSION))
         {
-            const auto sourceDocs = std::filesystem::current_path() / "docs";
-            if (!m_knowledgeHub.Load(sourceDocs, EMBER_ENGINE_VERSION))
-            {
-                m_documentationError = m_knowledgeHub.GetError();
-                m_logger.Warning("Documentation", m_documentationError);
-            }
+            m_documentationError = m_knowledgeHub.GetError();
+            m_logger.Warning("Documentation", m_documentationError);
         }
         else
         {
             if (!m_knowledgeHub.GetVersionWarning().empty())
                 m_logger.Warning("Documentation", m_knowledgeHub.GetVersionWarning());
-            else
-                m_logger.Info("Documentation", "Loaded offline documentation for EMBER " +
-                    m_knowledgeHub.GetEngineVersion());
+            m_logger.Info("Documentation", "Loaded documentation from " +
+                m_knowledgeHub.GetRoot().string() + " for EMBER " +
+                m_knowledgeHub.GetEngineVersion());
         }
 
         const std::filesystem::path brandingPath =
