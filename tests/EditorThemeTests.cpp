@@ -12,12 +12,12 @@ void Check(bool condition, const char* description)
 {
     if (!condition)
     {
-        std::cerr << "[FAIL] " << description << '\\n';
+        std::cerr << "[FAIL] " << description << '\n';
         ++failures;
     }
     else
     {
-        std::cout << "[PASS] " << description << '\\n';
+        std::cout << "[PASS] " << description << '\n';
     }
 }
 
