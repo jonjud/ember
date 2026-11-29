@@ -2683,7 +2683,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     : "Found " + std::to_string(items.size()) + " symbol candidate(s). Select one and load its calls.";
             }
 
-            const auto requestNodeCalls = [&](const nlohmann::json& item, const std::string& nodeId)
+            const auto requestNodeCalls = [&](const nlohmann::json& item)
             {
                 m_graphPreparedItem = item;
                 m_graphIncomingPending = m_clangdSession->RequestIncomingCalls(item);
@@ -2719,20 +2719,28 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     std::string nodeId;
                     (void)m_codeGraph.AddSymbol(m_graphPreparedItem, &nodeId);
                     m_graphSelectedNodeId = nodeId;
-                    requestNodeCalls(m_graphPreparedItem, nodeId);
+                    requestNodeCalls(m_graphPreparedItem);
                 }
                 ImGui::EndDisabled();
             }
 
             if (m_graphIncomingPending && m_clangdSession->AreIncomingCallsComplete())
             {
-                if (!m_codeGraph.AddIncomingCalls(m_graphPreparedItem, m_clangdSession->GetIncomingCalls()))
+                const CodeGraphCoverage coverage = m_clangdSession->GetCallHierarchyError().empty()
+                    ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                if (coverage == CodeGraphCoverage::Partial) m_graphRequestHadFailure = true;
+                if (!m_codeGraph.AddIncomingCalls(
+                    m_graphPreparedItem, m_clangdSession->GetIncomingCalls(), coverage))
                     m_graphRequestHadFailure = true;
                 m_graphIncomingPending = false;
             }
             if (m_graphOutgoingPending && m_clangdSession->AreOutgoingCallsComplete())
             {
-                if (!m_codeGraph.AddOutgoingCalls(m_graphPreparedItem, m_clangdSession->GetOutgoingCalls()))
+                const CodeGraphCoverage coverage = m_clangdSession->GetCallHierarchyError().empty()
+                    ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                if (coverage == CodeGraphCoverage::Partial) m_graphRequestHadFailure = true;
+                if (!m_codeGraph.AddOutgoingCalls(
+                    m_graphPreparedItem, m_clangdSession->GetOutgoingCalls(), coverage))
                     m_graphRequestHadFailure = true;
                 m_graphOutgoingPending = false;
             }
@@ -2964,7 +2972,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
                             {"end", toJsonPosition(node.selectionRange.end)}
                         }}
                     };
-                    requestNodeCalls(item, node.id);
+                    requestNodeCalls(item);
                 }
                 ImGui::EndDisabled();
                 ImGui::SameLine();
