@@ -2757,6 +2757,28 @@ void EditorApplication::DrawCodeRelationshipGraph()
 
             if (!m_graphStatus.empty()) ImGui::TextWrapped("%s", m_graphStatus.c_str());
             ImGui::SeparatorText("Graph Canvas");
+            ImGui::SetNextItemWidth(240.0F);
+            ImGui::InputTextWithHint("##GraphSymbolFilter", "Filter symbols by name...", m_graphSymbolFilter, sizeof(m_graphSymbolFilter));
+            ImGui::SameLine();
+            if (ImGui::Button("Clear Filter")) m_graphSymbolFilter[0] = 0;
+            ImGui::SameLine();
+            if (ImGui::Button("Expand All")) m_graphCollapsedNodes.clear();
+            const auto matchesGraphFilter = [&](const CodeGraphNode& node)
+            {
+                if (m_graphSymbolFilter[0] == 0) return true;
+                std::string name = node.name;
+                std::string filter = m_graphSymbolFilter;
+                std::transform(name.begin(), name.end(), name.begin(),
+                    [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                std::transform(filter.begin(), filter.end(), filter.begin(),
+                    [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                return name.find(filter) != std::string::npos;
+            };
+            std::unordered_set<std::string> visibleNodeIds;
+            for (const auto& [id, node] : m_codeGraph.GetNodes())
+                if (matchesGraphFilter(node)) visibleNodeIds.insert(id);
+            ImGui::SameLine();
+            ImGui::TextDisabled("%zu / %zu symbols", visibleNodeIds.size(), m_codeGraph.GetNodes().size());
             if (m_codeGraph.GetNodes().empty())
             {
                 ImGui::TextDisabled("Load a symbol's call relationships to display the graph.");
