@@ -51,7 +51,7 @@ int main()
 
     codec.Reset();
     const std::string lowerCaseHeader =
-        "content-length: 7\r\nContent-Type: application/vscode-jsonrpc; charset=utf-8\r\n\r\n{}   ";
+        "content-length: 5\r\nContent-Type: application/vscode-jsonrpc; charset=utf-8\r\n\r\n{}   ";
     messages = codec.Feed(lowerCaseHeader);
     Check(messages.size() == 1 && messages[0].is_object(),
         "accepts case-insensitive headers and optional Content-Type");
