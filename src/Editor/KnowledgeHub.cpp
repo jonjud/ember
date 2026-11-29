@@ -130,6 +130,13 @@ bool KnowledgeHub::Load(const std::filesystem::path& docsRoot)
     return true;
 }
 
+std::optional<std::size_t> KnowledgeHub::FindPageById(std::string_view id) const
+{
+    for (std::size_t index = 0; index < m_pages.size(); ++index)
+        if (m_pages[index].id == id) return index;
+    return std::nullopt;
+}
+
 std::vector<std::size_t> KnowledgeHub::Search(std::string query) const
 {
     std::vector<std::size_t> matches;

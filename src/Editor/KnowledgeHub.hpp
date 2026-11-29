@@ -1,6 +1,8 @@
 #pragma once
 
 #include <filesystem>
+#include <optional>
+#include <string_view>
 #include <string>
 #include <vector>
 
@@ -25,6 +27,7 @@ public:
     [[nodiscard]] bool Load(const std::filesystem::path& docsRoot);
     [[nodiscard]] const std::vector<DocumentationPage>& GetPages() const noexcept { return m_pages; }
     [[nodiscard]] std::vector<std::size_t> Search(std::string query) const;
+    [[nodiscard]] std::optional<std::size_t> FindPageById(std::string_view id) const;
     [[nodiscard]] bool ReadPage(std::size_t index, std::string& content, std::string& error) const;
     [[nodiscard]] const std::string& GetEngineVersion() const noexcept { return m_engineVersion; }
     [[nodiscard]] const std::string& GetError() const noexcept { return m_error; }

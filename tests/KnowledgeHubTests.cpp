@@ -32,6 +32,10 @@ int main()
     Check(hub.Load(root), "loads a valid versioned documentation catalog");
     Check(hub.GetPages().size() == 1, "exposes catalog page metadata");
     Check(hub.GetPages()[0].section == "getting-started", "loads the navigation section");
+    Check(hub.FindPageById("getting-started") == std::optional<std::size_t>{0},
+        "resolves a stable documentation topic ID");
+    Check(!hub.FindPageById("unknown-topic").has_value(),
+        "returns no page for an unknown documentation topic ID");
     Check(hub.Search("BEGINNER").size() == 1, "search is case-insensitive and includes tags");
     Check(hub.Search("missing").empty(), "search returns no unrelated pages");
     std::string content, error;

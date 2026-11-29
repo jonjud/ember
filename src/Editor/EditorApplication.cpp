@@ -169,6 +169,17 @@ void ApplyEditorTheme(const ember::EditorThemePalette& palette, float dpiScale)
     style.GrabMinSize = palette.grabMinSize * dpiScale;
 }
 
+std::string DocumentationTopicForComponent(std::string_view componentId)
+{
+    if (componentId.find("joint") != std::string_view::npos) return "joints-design";
+    if (componentId.find("collider") != std::string_view::npos) return "multiple-colliders";
+    if (componentId.find("physics") != std::string_view::npos) return "physics-design";
+    if (componentId.find("audio") != std::string_view::npos) return "audio-design";
+    if (componentId.find("script") != std::string_view::npos) return "scripting-design";
+    if (componentId.find("ui") != std::string_view::npos || componentId.find("button") != std::string_view::npos) return "ui-verification";
+    return "architecture";
+}
+
 bool IsDefaultInputAction(std::string_view action)
 {
     return action == "MoveLeft" || action == "MoveRight" ||
@@ -1342,8 +1353,8 @@ void EditorApplication::DrawMenuBar()
     {
         if (ImGui::MenuItem("Documentation Center", "F1"))
             m_showDocumentationCenter = true;
-        if (ImGui::MenuItem("Editor Workspace Help")) OpenContextualHelp("editor workspace");
-        if (ImGui::MenuItem("Component Help")) OpenContextualHelp("components");
+        if (ImGui::MenuItem("Editor Workspace Help")) OpenContextualHelp("editor-workspace");
+        if (ImGui::MenuItem("Component Help")) OpenContextualHelp("physics-design");
         ImGui::EndMenu();
     }
 
@@ -1746,7 +1757,7 @@ void EditorApplication::DrawInspector()
                     ImGui::Text("%s (%zu/%zu)", type.displayName.c_str(),
                         presentCount, selectedEntities.size());
                     ImGui::SameLine();
-                    if (ImGui::SmallButton("Help")) OpenContextualHelp(type.displayName);
+                    if (ImGui::SmallButton("Help")) OpenContextualHelp(DocumentationTopicForComponent(type.id));
                     if (presentCount < selectedEntities.size())
                     {
                         ImGui::SameLine();
@@ -1778,6 +1789,9 @@ void EditorApplication::DrawInspector()
                                     values.push_back(property.get(*match));
                                 const bool mixed = editor::HasMixedValues(values);
                                 ImGui::PushID(property.id.c_str());
+                                if (ImGui::SmallButton("?")) OpenContextualHelp(DocumentationTopicForComponent(type.id));
+                                if (ImGui::IsItemHovered()) ImGui::SetTooltip("Help: %s", property.displayName.c_str());
+                                ImGui::SameLine();
                                 switch (property.type)
                                 {
                                 case ComponentPropertyType::Boolean:
@@ -2027,6 +2041,11 @@ void EditorApplication::DrawInspector()
                         for (const auto& property : *properties)
                         {
                             ImGui::PushID(property.id.c_str());
+                            const std::string propertyHelpTopic = info != nullptr
+                                ? DocumentationTopicForComponent(info->id) : "architecture";
+                            if (ImGui::SmallButton("?")) OpenContextualHelp(propertyHelpTopic);
+                            if (ImGui::IsItemHovered()) ImGui::SetTooltip("Help: %s", property.displayName.c_str());
+                            ImGui::SameLine();
                             switch (property.type)
                             {
                             case ComponentPropertyType::Boolean:
@@ -3778,21 +3797,23 @@ void EditorApplication::DrawViewport()
     ImGui::End();
 }
 
-void EditorApplication::OpenContextualHelp(const std::string& topic)
+void EditorApplication::OpenContextualHelp(const std::string& topicId)
 {
     m_showDocumentationCenter = true;
-    std::snprintf(m_documentationSearch.data(), m_documentationSearch.size(), "%s", topic.c_str());
-    const auto matches = m_knowledgeHub.Search(topic);
-    if (!matches.empty())
+    std::snprintf(m_documentationSearch.data(), m_documentationSearch.size(), "%s", topicId.c_str());
+    const auto pageIndex = m_knowledgeHub.FindPageById(topicId);
+    if (!pageIndex)
     {
-        m_selectedDocumentationPage = matches.front();
-        std::string error;
-        if (!m_knowledgeHub.ReadPage(m_selectedDocumentationPage, m_documentationContent, error))
-            m_documentationError = std::move(error);
-        else
-            m_documentationError.clear();
+        m_documentationContent.clear();
+        m_documentationError = "No documentation page is registered for topic ID: " + topicId;
+        return;
     }
-    else { m_documentationContent.clear(); m_documentationError.clear(); }
+    m_selectedDocumentationPage = *pageIndex;
+    std::string error;
+    if (!m_knowledgeHub.ReadPage(m_selectedDocumentationPage, m_documentationContent, error))
+        m_documentationError = std::move(error);
+    else
+        m_documentationError.clear();
 }
 void EditorApplication::DrawDocumentationCenter()
 {
