@@ -142,9 +142,27 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 
 ### Code Intelligence and Relationship Graph
 - [ ] Add a Code Relationship Graph inspired by knowledge-graph tools: navigate Classes, inheritance, includes/dependencies, composition/ownership and function call relationships.
+- [x] Load and validate Clang `compile_commands.json` as compiler build metadata (not semantic relationships); Windows Debug + Release CI run [46255002122](https://github.com/jonjud/ember/actions/runs/46255002122) passed.
 - [ ] Use compiler-aware indexing (Clang/AST and/or language-server data) for semantic relationships; label approximate text-derived relationships rather than presenting them as certain.
 - [ ] Support search, filtering, graph expansion/collapse, incoming/outgoing relationships and opening the exact source location.
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
+
+### EMBER Art Studio (planned)
+
+A built-in pixel-art and sprite-animation workspace inspired by the workflow of dedicated pixel-art editors. This is an original EMBER tool, not a copy of Aseprite's code, branding or proprietary assets.
+
+- [ ] Define an Editor-integrated Art Studio document model and non-destructive save format.
+- [ ] Pixel canvas foundation: configurable canvas size, zoom/pan, pixel grid, pencil, eraser, color picker, line, rectangle, ellipse and fill tools.
+- [ ] Undo/Redo history with bounded memory and predictable stroke transactions.
+- [ ] Layer management: create, rename, reorder, visibility, opacity and safe deletion.
+- [ ] Palette workflow: indexed/custom palettes, color editing and reusable palette assets.
+- [ ] Frame/timeline workflow: frame creation/duplication/reordering, playback FPS and animation preview.
+- [ ] Onion skin and animation preview controls.
+- [ ] Import/export PNG and sprite sheets with validated frame layout/metadata.
+- [ ] Integrate exported sprite/animation assets with EMBER Asset Browser, import pipeline and SpriteAnimation2D workflow.
+- [ ] Add task-oriented documentation and sample assets; test document parsing, editing operations, history and export in CI.
+
+**Delivery order:** canvas + basic tools → history → layers/palettes → frames/timeline → onion skin → export → Engine integration. Keep Art Studio editor-only and keep its document model independent from runtime rendering APIs.
 
 ### Example Ecosystem and Documentation Quality
 - [x] Define required example project contents, metadata and runnable-status validation rules.
