@@ -32,6 +32,46 @@ bool ReadColor(const Json& value, EditorColor& color)
     return true;
 }
 
+Json MetricsToJson(const EditorThemePalette& p)
+{
+    return Json{
+        {"windowRounding", p.windowRounding}, {"childRounding", p.childRounding},
+        {"frameRounding", p.frameRounding}, {"popupRounding", p.popupRounding},
+        {"scrollbarRounding", p.scrollbarRounding}, {"grabRounding", p.grabRounding},
+        {"windowBorderSize", p.windowBorderSize}, {"frameBorderSize", p.frameBorderSize},
+        {"popupBorderSize", p.popupBorderSize}, {"windowPaddingX", p.windowPaddingX},
+        {"windowPaddingY", p.windowPaddingY}, {"framePaddingX", p.framePaddingX},
+        {"framePaddingY", p.framePaddingY}, {"itemSpacingX", p.itemSpacingX},
+        {"itemSpacingY", p.itemSpacingY}, {"itemInnerSpacingX", p.itemInnerSpacingX},
+        {"itemInnerSpacingY", p.itemInnerSpacingY}, {"indentSpacing", p.indentSpacing},
+        {"scrollbarSize", p.scrollbarSize}, {"grabMinSize", p.grabMinSize}
+    };
+}
+
+bool ReadMetrics(const Json& value, EditorThemePalette& p)
+{
+    if (!value.is_object()) return false;
+    const auto read = [&value](const char* key, float& output)
+    {
+        if (!value.contains(key) || !value.at(key).is_number()) return false;
+        const double number = value.at(key).get<double>();
+        if (!std::isfinite(number) || number < 0.0 || number > 128.0) return false;
+        output = static_cast<float>(number);
+        return true;
+    };
+    return read("windowRounding", p.windowRounding) &&
+        read("childRounding", p.childRounding) && read("frameRounding", p.frameRounding) &&
+        read("popupRounding", p.popupRounding) && read("scrollbarRounding", p.scrollbarRounding) &&
+        read("grabRounding", p.grabRounding) && read("windowBorderSize", p.windowBorderSize) &&
+        read("frameBorderSize", p.frameBorderSize) && read("popupBorderSize", p.popupBorderSize) &&
+        read("windowPaddingX", p.windowPaddingX) && read("windowPaddingY", p.windowPaddingY) &&
+        read("framePaddingX", p.framePaddingX) && read("framePaddingY", p.framePaddingY) &&
+        read("itemSpacingX", p.itemSpacingX) && read("itemSpacingY", p.itemSpacingY) &&
+        read("itemInnerSpacingX", p.itemInnerSpacingX) && read("itemInnerSpacingY", p.itemInnerSpacingY) &&
+        read("indentSpacing", p.indentSpacing) && read("scrollbarSize", p.scrollbarSize) &&
+        read("grabMinSize", p.grabMinSize);
+}
+
 bool Fail(std::string* error, const char* message)
 {
     if (error != nullptr) *error = message;
@@ -79,12 +119,36 @@ Json PaletteToJson(const EditorThemePalette& palette)
     result["success"] = ColorToJson(palette.success);
     result["info"] = ColorToJson(palette.info);
     result["logDebug"] = ColorToJson(palette.logDebug);
+    result["viewportGrid"] = ColorToJson(palette.viewportGrid);
+    result["viewportAxis"] = ColorToJson(palette.viewportAxis);
+    result["missingTexture"] = ColorToJson(palette.missingTexture);
+    result["entityOutline"] = ColorToJson(palette.entityOutline);
+    result["entitySelected"] = ColorToJson(palette.entitySelected);
+    result["entitySelectedLabel"] = ColorToJson(palette.entitySelectedLabel);
+    result["uiCanvasOutline"] = ColorToJson(palette.uiCanvasOutline);
+    result["uiPanelOutline"] = ColorToJson(palette.uiPanelOutline);
+    result["uiButtonDisabledOutline"] = ColorToJson(palette.uiButtonDisabledOutline);
+    result["uiButtonPressedOutline"] = ColorToJson(palette.uiButtonPressedOutline);
+    result["uiButtonHoveredOutline"] = ColorToJson(palette.uiButtonHoveredOutline);
+    result["uiButtonOutline"] = ColorToJson(palette.uiButtonOutline);
+    result["uiButtonText"] = ColorToJson(palette.uiButtonText);
+    result["physicsSensor"] = ColorToJson(palette.physicsSensor);
+    result["physicsSolid"] = ColorToJson(palette.physicsSolid);
+    result["gizmoRotate"] = ColorToJson(palette.gizmoRotate);
+    result["gizmoRotateHandle"] = ColorToJson(palette.gizmoRotateHandle);
+    result["gizmoRotateLabel"] = ColorToJson(palette.gizmoRotateLabel);
+    result["gizmoMoveX"] = ColorToJson(palette.gizmoMoveX);
+    result["gizmoMoveY"] = ColorToJson(palette.gizmoMoveY);
+    result["gizmoScaleX"] = ColorToJson(palette.gizmoScaleX);
+    result["gizmoScaleY"] = ColorToJson(palette.gizmoScaleY);
+    result["gizmoPivot"] = ColorToJson(palette.gizmoPivot);
+    result["scriptDiagnostic"] = ColorToJson(palette.scriptDiagnostic);
     return result;
 }
 
 bool ReadPalette(const Json& value, EditorThemePalette& palette)
 {
-    if (!value.is_object() || value.size() != 38) return false;
+    if (!value.is_object()) return false;
     if (!value.contains("text") || !ReadColor(value.at("text"), palette.text)) return false;
     if (!value.contains("textDisabled") || !ReadColor(value.at("textDisabled"), palette.textDisabled)) return false;
     if (!value.contains("windowBg") || !ReadColor(value.at("windowBg"), palette.windowBg)) return false;
@@ -123,6 +187,30 @@ bool ReadPalette(const Json& value, EditorThemePalette& palette)
     if (!value.contains("success") || !ReadColor(value.at("success"), palette.success)) return false;
     if (!value.contains("info") || !ReadColor(value.at("info"), palette.info)) return false;
     if (!value.contains("logDebug") || !ReadColor(value.at("logDebug"), palette.logDebug)) return false;
+    if (value.contains("viewportGrid") && !ReadColor(value.at("viewportGrid"), palette.viewportGrid)) return false;
+    if (value.contains("viewportAxis") && !ReadColor(value.at("viewportAxis"), palette.viewportAxis)) return false;
+    if (value.contains("missingTexture") && !ReadColor(value.at("missingTexture"), palette.missingTexture)) return false;
+    if (value.contains("entityOutline") && !ReadColor(value.at("entityOutline"), palette.entityOutline)) return false;
+    if (value.contains("entitySelected") && !ReadColor(value.at("entitySelected"), palette.entitySelected)) return false;
+    if (value.contains("entitySelectedLabel") && !ReadColor(value.at("entitySelectedLabel"), palette.entitySelectedLabel)) return false;
+    if (value.contains("uiCanvasOutline") && !ReadColor(value.at("uiCanvasOutline"), palette.uiCanvasOutline)) return false;
+    if (value.contains("uiPanelOutline") && !ReadColor(value.at("uiPanelOutline"), palette.uiPanelOutline)) return false;
+    if (value.contains("uiButtonDisabledOutline") && !ReadColor(value.at("uiButtonDisabledOutline"), palette.uiButtonDisabledOutline)) return false;
+    if (value.contains("uiButtonPressedOutline") && !ReadColor(value.at("uiButtonPressedOutline"), palette.uiButtonPressedOutline)) return false;
+    if (value.contains("uiButtonHoveredOutline") && !ReadColor(value.at("uiButtonHoveredOutline"), palette.uiButtonHoveredOutline)) return false;
+    if (value.contains("uiButtonOutline") && !ReadColor(value.at("uiButtonOutline"), palette.uiButtonOutline)) return false;
+    if (value.contains("uiButtonText") && !ReadColor(value.at("uiButtonText"), palette.uiButtonText)) return false;
+    if (value.contains("physicsSensor") && !ReadColor(value.at("physicsSensor"), palette.physicsSensor)) return false;
+    if (value.contains("physicsSolid") && !ReadColor(value.at("physicsSolid"), palette.physicsSolid)) return false;
+    if (value.contains("gizmoRotate") && !ReadColor(value.at("gizmoRotate"), palette.gizmoRotate)) return false;
+    if (value.contains("gizmoRotateHandle") && !ReadColor(value.at("gizmoRotateHandle"), palette.gizmoRotateHandle)) return false;
+    if (value.contains("gizmoRotateLabel") && !ReadColor(value.at("gizmoRotateLabel"), palette.gizmoRotateLabel)) return false;
+    if (value.contains("gizmoMoveX") && !ReadColor(value.at("gizmoMoveX"), palette.gizmoMoveX)) return false;
+    if (value.contains("gizmoMoveY") && !ReadColor(value.at("gizmoMoveY"), palette.gizmoMoveY)) return false;
+    if (value.contains("gizmoScaleX") && !ReadColor(value.at("gizmoScaleX"), palette.gizmoScaleX)) return false;
+    if (value.contains("gizmoScaleY") && !ReadColor(value.at("gizmoScaleY"), palette.gizmoScaleY)) return false;
+    if (value.contains("gizmoPivot") && !ReadColor(value.at("gizmoPivot"), palette.gizmoPivot)) return false;
+    if (value.contains("scriptDiagnostic") && !ReadColor(value.at("scriptDiagnostic"), palette.scriptDiagnostic)) return false;
     return true;
 }
 } // namespace
@@ -136,7 +224,7 @@ bool EditorThemeFileStore::Save(const std::filesystem::path& path,
     try
     {
         const Json document{{"schema_version", 1}, {"name", name},
-            {"colors", PaletteToJson(palette)}};
+            {"colors", PaletteToJson(palette)}, {"metrics", MetricsToJson(palette)}};
         if (!WriteFileAtomically(path, document.dump(2) + "\n", false, error))
             return false;
     }
@@ -179,9 +267,11 @@ std::optional<EditorThemeFile> EditorThemeFileStore::Load(
             return std::nullopt;
         }
         EditorThemeFile result;
+        result.palette = GetEditorThemePalette(EditorThemeKind::Dark);
         result.name = document.at("name").get<std::string>();
         if (result.name.empty() || result.name.size() > 64 ||
-            !ReadPalette(document.at("colors"), result.palette))
+            !ReadPalette(document.at("colors"), result.palette) ||
+            (document.contains("metrics") && !ReadMetrics(document.at("metrics"), result.palette)))
         {
             if (error != nullptr) *error = "Theme file contains invalid or incomplete palette data.";
             return std::nullopt;

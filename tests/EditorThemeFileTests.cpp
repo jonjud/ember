@@ -59,7 +59,10 @@ bool SamePalette(const ember::EditorThemePalette& a, const ember::EditorThemePal
     if (!SameColor(a.success, b.success)) return false;
     if (!SameColor(a.info, b.info)) return false;
     if (!SameColor(a.logDebug, b.logDebug)) return false;
-    return true;
+    return std::abs(a.windowPaddingX - b.windowPaddingX) < 0.00001F &&
+        std::abs(a.itemSpacingY - b.itemSpacingY) < 0.00001F &&
+        std::abs(a.windowRounding - b.windowRounding) < 0.00001F &&
+        true;
 }
 }
 int main()
@@ -76,7 +79,9 @@ int main()
     auto loaded = ember::EditorThemeFileStore::Load(path, &error);
     Check(loaded.has_value(), "Exported theme imports successfully");
     Check(loaded && loaded->name == "Studio Light", "Theme name round-trips");
-    Check(loaded && SamePalette(loaded->palette, palette), "All 38 palette colors round-trip");
+    Check(loaded && SamePalette(loaded->palette, palette), "All theme colors and spacing metrics round-trip");
+    if (loaded) Check(std::abs(loaded->palette.windowPaddingX - palette.windowPaddingX) < 0.00001F,
+        "Window padding metric round-trips");
 
     std::ofstream(path, std::ios::trunc)
         << R"({"schema_version":99,"name":"Bad","colors":{}})";

@@ -62,7 +62,13 @@ bool ValidatePalette(const ember::EditorThemePalette& p)
         p.button, p.buttonHovered, p.buttonActive, p.header, p.headerHovered,
         p.headerActive, p.separator, p.resizeGrip, p.tab, p.tabHovered,
         p.tabActive, p.selection, p.accent, p.canvasBackground, p.warning,
-        p.error, p.success, p.info, p.logDebug
+        p.error, p.success, p.info, p.logDebug,
+        p.viewportGrid, p.viewportAxis, p.missingTexture, p.entityOutline,
+        p.entitySelected, p.entitySelectedLabel, p.uiCanvasOutline, p.uiPanelOutline,
+        p.uiButtonDisabledOutline, p.uiButtonPressedOutline, p.uiButtonHoveredOutline,
+        p.uiButtonOutline, p.uiButtonText, p.physicsSensor, p.physicsSolid,
+        p.gizmoRotate, p.gizmoRotateHandle, p.gizmoRotateLabel, p.gizmoMoveX,
+        p.gizmoMoveY, p.gizmoScaleX, p.gizmoScaleY, p.gizmoPivot, p.scriptDiagnostic
     };
     for (const auto& color : colors)
         if (!IsValid(color)) return false;

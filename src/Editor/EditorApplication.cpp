@@ -103,6 +103,11 @@ ImVec4 ToImVec4(const ember::EditorColor& color)
     return ImVec4(color.r, color.g, color.b, color.a);
 }
 
+ImU32 ToImU32(const ember::EditorColor& color)
+{
+    return ImGui::ColorConvertFloat4ToU32(ToImVec4(color));
+}
+
 void ApplyEditorTheme(const ember::EditorThemePalette& palette)
 {
     ImGuiStyle& style = ImGui::GetStyle();
@@ -145,15 +150,22 @@ void ApplyEditorTheme(const ember::EditorThemePalette& palette)
     colors[ImGuiCol_DragDropTarget] = ToImVec4(palette.accent);
     colors[ImGuiCol_NavHighlight] = ToImVec4(palette.accent);
 
-    style.WindowRounding = 6.0F;
-    style.ChildRounding = 5.0F;
-    style.FrameRounding = 4.0F;
-    style.PopupRounding = 5.0F;
-    style.ScrollbarRounding = 6.0F;
-    style.GrabRounding = 4.0F;
-    style.WindowBorderSize = 1.0F;
-    style.FrameBorderSize = 0.0F;
-    style.PopupBorderSize = 1.0F;
+    style.WindowRounding = palette.windowRounding;
+    style.ChildRounding = palette.childRounding;
+    style.FrameRounding = palette.frameRounding;
+    style.PopupRounding = palette.popupRounding;
+    style.ScrollbarRounding = palette.scrollbarRounding;
+    style.GrabRounding = palette.grabRounding;
+    style.WindowBorderSize = palette.windowBorderSize;
+    style.FrameBorderSize = palette.frameBorderSize;
+    style.PopupBorderSize = palette.popupBorderSize;
+    style.WindowPadding = ImVec2(palette.windowPaddingX, palette.windowPaddingY);
+    style.FramePadding = ImVec2(palette.framePaddingX, palette.framePaddingY);
+    style.ItemSpacing = ImVec2(palette.itemSpacingX, palette.itemSpacingY);
+    style.ItemInnerSpacing = ImVec2(palette.itemInnerSpacingX, palette.itemInnerSpacingY);
+    style.IndentSpacing = palette.indentSpacing;
+    style.ScrollbarSize = palette.scrollbarSize;
+    style.GrabMinSize = palette.grabMinSize;
 }
 
 bool IsDefaultInputAction(std::string_view action)
@@ -2949,6 +2961,7 @@ void EditorApplication::ClearPreviewTextures()
 
 void EditorApplication::DrawViewport()
 {
+    const EditorThemePalette palette = GetActiveThemePalette();
     ImGui::SetNextWindowPos(ImVec2(280.0F, 24.0F), ImGuiCond_FirstUseEver);
     ImGui::SetNextWindowSize(ImVec2(800.0F, 620.0F), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("2D Viewport"))
@@ -3322,7 +3335,7 @@ void EditorApplication::DrawViewport()
 
         ImDrawList* drawList = ImGui::GetWindowDrawList();
         drawList->PushClipRect(canvasMin, canvasMax, true);
-        drawList->AddRectFilled(canvasMin, canvasMax, IM_COL32(25, 29, 38, 255));
+        drawList->AddRectFilled(canvasMin, canvasMax, ToImU32(palette.canvasBackground));
 
         const float zoom = m_viewportCamera.GetZoom();
         const Vector2 cameraPosition = m_viewportCamera.GetPosition();
@@ -3348,17 +3361,17 @@ void EditorApplication::DrawViewport()
         {
             const ImVec2 a = toCanvas({x, top});
             const ImVec2 b = toCanvas({x, bottom});
-            drawList->AddLine(a, b, IM_COL32(48, 54, 67, 255));
+            drawList->AddLine(a, b, ToImU32(palette.viewportGrid));
         }
         const float firstGridY = std::floor(top / gridStep) * gridStep;
         for (float y = firstGridY; y <= bottom && y - firstGridY < gridStep * 1000.0F; y += gridStep)
         {
             const ImVec2 a = toCanvas({left, y});
             const ImVec2 b = toCanvas({right, y});
-            drawList->AddLine(a, b, IM_COL32(48, 54, 67, 255));
+            drawList->AddLine(a, b, ToImU32(palette.viewportGrid));
         }
-        drawList->AddLine(toCanvas({0.0F, top}), toCanvas({0.0F, bottom}), IM_COL32(105, 115, 140, 255), 1.5F);
-        drawList->AddLine(toCanvas({left, 0.0F}), toCanvas({right, 0.0F}), IM_COL32(105, 115, 140, 255), 1.5F);
+        drawList->AddLine(toCanvas({0.0F, top}), toCanvas({0.0F, bottom}), ToImU32(palette.viewportAxis), 1.5F);
+        drawList->AddLine(toCanvas({left, 0.0F}), toCanvas({right, 0.0F}), ToImU32(palette.viewportAxis), 1.5F);
 
         activeScene.ForEachEntity([&](const Entity& entity)
         {
@@ -3450,16 +3463,16 @@ void EditorApplication::DrawViewport()
                 if (!render.textureAssetId.empty())
                 {
                     const ImVec2 centerPoint = toCanvas(center);
-                    drawList->AddText(centerPoint, IM_COL32(255, 190, 120, 255), "Missing Texture");
+                    drawList->AddText(centerPoint, ToImU32(palette.missingTexture), "Missing Texture");
                 }
             }
-            drawList->AddPolyline(corners, 4, IM_COL32(12, 14, 20, 255), ImDrawFlags_Closed, 1.0F);
+            drawList->AddPolyline(corners, 4, ToImU32(palette.entityOutline), ImDrawFlags_Closed, 1.0F);
 
             if (entity.GetId() == m_selectedEntity)
             {
-                drawList->AddPolyline(corners, 4, IM_COL32(255, 210, 80, 255), ImDrawFlags_Closed, 2.0F);
+                drawList->AddPolyline(corners, 4, ToImU32(palette.entitySelected), ImDrawFlags_Closed, 2.0F);
                 const ImVec2 labelPosition{corners[0].x, corners[0].y - 18.0F};
-                drawList->AddText(labelPosition, IM_COL32(255, 225, 140, 255), entity.GetName().c_str());
+                drawList->AddText(labelPosition, ToImU32(palette.entitySelectedLabel), entity.GetName().c_str());
             }
         });
 
@@ -3514,7 +3527,7 @@ void EditorApplication::DrawViewport()
                     uiCanvasMin.y + activeCanvas->referenceResolution.y * uiLayout.scale
                 };
                 drawList->AddRect(uiCanvasMin, uiCanvasMax,
-                    IM_COL32(100, 190, 255, 150), 0.0F, 0, 1.0F);
+                    ToImU32(palette.uiCanvasOutline), 0.0F, 0, 1.0F);
 
                 activeScene.ForEachEntity([&](const Entity& entity)
                 {
@@ -3539,7 +3552,7 @@ void EditorApplication::DrawViewport()
                         static_cast<int>(std::lround(panel->blue * 255.0F)),
                         static_cast<int>(std::lround(panel->alpha * 255.0F)));
                     drawList->AddRectFilled(minimum, maximum, fill);
-                    drawList->AddRect(minimum, maximum, IM_COL32(225, 230, 245, 210));
+                    drawList->AddRect(minimum, maximum, ToImU32(palette.uiPanelOutline));
                 });
 
                 activeScene.ForEachEntity([&](const Entity& entity)
@@ -3562,17 +3575,17 @@ void EditorApplication::DrawViewport()
                             static_cast<int>(std::lround(std::clamp(button->blue + highlight, 0.0F, 1.0F) * 255.0F)),
                             static_cast<int>(std::lround(button->alpha * 255.0F)));
                         const ImU32 outline = !button->interactable
-                            ? IM_COL32(130,135,145,180)
-                            : (interaction.pressed ? IM_COL32(255,225,130,255)
-                                : (interaction.hovered ? IM_COL32(120,210,255,255)
-                                    : IM_COL32(235,240,255,230)));
+                            ? ToImU32(palette.uiButtonDisabledOutline)
+                            : (interaction.pressed ? ToImU32(palette.uiButtonPressedOutline)
+                                : (interaction.hovered ? ToImU32(palette.uiButtonHoveredOutline)
+                                    : ToImU32(palette.uiButtonOutline)));
                         drawList->AddRectFilled(minimum, maximum, fill, 5.0F);
                         drawList->AddRect(minimum, maximum, outline, 5.0F, 0,
                             interaction.hovered || interaction.pressed ? 2.5F : 1.0F);
                         const ImVec2 textSize=ImGui::CalcTextSize(button->text.c_str());
                         const ImVec2 textPos{minimum.x + (maximum.x-minimum.x-textSize.x)/2.0F,
                             minimum.y + (maximum.y-minimum.y-textSize.y)/2.0F};
-                        drawList->AddText(textPos, IM_COL32(255,255,255,255), button->text.c_str());
+                        drawList->AddText(textPos, ToImU32(palette.uiButtonText), button->text.c_str());
                     }
                     if (const auto* label = entity.GetComponent<UIText2D>();
                         label != nullptr && label->enabled && label->IsConfigurationValid())
@@ -3615,8 +3628,8 @@ void EditorApplication::DrawViewport()
                     const Vector2& halfExtents, float radius, float localRotation, bool isSensor)
                 {
                     const ImU32 color = isSensor
-                        ? IM_COL32(80, 220, 255, 255)
-                        : IM_COL32(255, 155, 65, 255);
+                        ? ToImU32(palette.physicsSensor)
+                        : ToImU32(palette.physicsSolid);
                     if (shape == ColliderShape2D::Box)
                     {
                         const float angle = transform.rotation + localRotation;
@@ -3683,11 +3696,11 @@ void EditorApplication::DrawViewport()
                 const ImVec2 pivot = toCanvas(origin);
                 if (m_gizmoMode == 1)
                 {
-                    drawList->AddCircle(pivot, 58.0F, IM_COL32(255, 190, 70, 255), 64, 3.0F);
+                    drawList->AddCircle(pivot, 58.0F, ToImU32(palette.gizmoRotate), 64, 3.0F);
                     drawList->AddCircleFilled(ImVec2(pivot.x, pivot.y - 58.0F),
-                        6.0F, IM_COL32(255, 220, 120, 255));
+                        6.0F, ToImU32(palette.gizmoRotateHandle));
                     drawList->AddText(ImVec2(pivot.x + 8.0F, pivot.y - 76.0F),
-                        IM_COL32(255, 220, 150, 255), "ROT");
+                        ToImU32(palette.gizmoRotateLabel), "ROT");
                 }
                 else
                 {
@@ -3699,9 +3712,9 @@ void EditorApplication::DrawViewport()
                     const ImVec2 xEnd = toCanvas(origin + xAxis * axisLength);
                     const ImVec2 yEnd = toCanvas(origin + yAxis * axisLength);
                     const ImU32 xColor = m_gizmoMode == 2
-                        ? IM_COL32(255, 175, 65, 255) : IM_COL32(245, 85, 85, 255);
+                        ? ToImU32(palette.gizmoScaleX) : ToImU32(palette.gizmoMoveX);
                     const ImU32 yColor = m_gizmoMode == 2
-                        ? IM_COL32(75, 190, 255, 255) : IM_COL32(90, 220, 125, 255);
+                        ? ToImU32(palette.gizmoScaleY) : ToImU32(palette.gizmoMoveY);
                     drawList->AddLine(pivot, xEnd, xColor, 3.0F);
                     drawList->AddLine(pivot, yEnd, yColor, 3.0F);
                     drawList->AddCircleFilled(xEnd, 6.0F, xColor);
@@ -3710,7 +3723,7 @@ void EditorApplication::DrawViewport()
                         xColor, "X");
                     drawList->AddText(ImVec2(yEnd.x + 7.0F, yEnd.y - 7.0F),
                         yColor, "Y");
-                    drawList->AddCircle(pivot, 4.0F, IM_COL32(255, 230, 130, 255), 0, 2.0F);
+                    drawList->AddCircle(pivot, 4.0F, ToImU32(palette.gizmoPivot), 0, 2.0F);
                 }
             }
         }
@@ -3811,7 +3824,7 @@ void EditorApplication::DrawScriptDiagnostics()
             {
                 if (ImGui::BeginChild("ScriptDiagnosticList", ImVec2(0.0F, 0.0F), ImGuiChildFlags_Borders))
                 {
-                    ImGui::PushStyleColor(ImGuiCol_Text, IM_COL32(255, 150, 110, 255));
+                    ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(GetActiveThemePalette().scriptDiagnostic));
                     for (std::size_t index = 0; index < diagnostics.size(); ++index)
                     {
                         ImGui::PushID(static_cast<int>(index));
