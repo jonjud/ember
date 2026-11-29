@@ -26,6 +26,10 @@ public:
         const std::filesystem::path& projectFilePath,
         const ProjectConfiguration& configuration);
 
+    [[nodiscard]] static std::optional<std::filesystem::path> ResolveCompilationDatabase(
+        const std::filesystem::path& projectFilePath,
+        const ProjectConfiguration& configuration);
+
     [[nodiscard]] static std::optional<std::filesystem::path> ResolveStartupScene(
         const std::filesystem::path& projectFilePath,
         const ProjectConfiguration& configuration);

@@ -56,7 +56,9 @@ Important constraints:
 - [x] Add automated coverage for chunk boundaries, coalesced messages, optional headers, malformed frames, size limits and recovery after reset.
 - [x] Add a portable optional child-process adapter with redirected stdio, bounded shutdown and an initialize/capability-negotiation integration fixture.
 - [x] Add optional clangd executable discovery: `EMBER_CLANGD_PATH` explicit file/directory override takes priority, then search `PATH`; report availability in the Editor log without blocking startup.
-- [x] Add Editor Project Settings UI to view the discovered clangd executable and persist an optional project-level path override; environment override remains highest priority, followed by project setting and PATH discovery. Windows CI pending.
+- [x] Add Editor Project Settings UI to view the discovered clangd executable and persist an optional project-level path override; environment override remains highest priority, followed by project setting and PATH discovery.
+- [x] Add project-relative compilation database selection and Editor validation that reports the number of translation units; Windows CI pending.
+- [ ] Launch clangd from the validated database, initialize LSP and open a translation unit to collect diagnostics.
 - [ ] Probe call hierarchy against overload/declaration fixtures.
 
 ### Prototype acceptance criteria

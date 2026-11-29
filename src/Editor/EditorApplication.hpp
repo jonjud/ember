@@ -20,6 +20,7 @@
 #include "Editor/EditorStudioBranding.hpp"
 #include "Editor/KnowledgeHub.hpp"
 #include "Editor/MarkdownRenderer.hpp"
+#include "Editor/CompilationDatabase.hpp"
 
 #include <array>
 #include <cstddef>
@@ -177,6 +178,8 @@ private:
     bool m_replaceActionOnRebind = true;
     char m_projectName[128] = "Untitled Project";
     char m_clangdPath[1024]{};
+    char m_compilationDatabasePath[260] = "build/compile_commands.json";
+    std::string m_compilationDatabaseStatus;
     char m_exportOutputDirectory[1024]{};
     char m_newProjectName[128] = "New Project";
     char m_newProjectDirectory[1024]{};

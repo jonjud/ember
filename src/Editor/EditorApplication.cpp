@@ -2628,6 +2628,26 @@ void EditorApplication::DrawProjectSettings()
         ImGui::SetNextItemWidth(-1.0F);
         ImGui::InputText("clangd Path", m_clangdPath, sizeof(m_clangdPath));
         ImGui::TextDisabled("Optional executable path or folder. Leave empty to use EMBER_CLANGD_PATH, then PATH.");
+        ImGui::SetNextItemWidth(-1.0F);
+        ImGui::InputText("Compilation Database", m_compilationDatabasePath, sizeof(m_compilationDatabasePath));
+        ImGui::TextDisabled("Path to compile_commands.json, relative to the project file. Empty disables compiler-aware indexing.");
+        if (ImGui::Button("Validate Compilation Database"))
+        {
+            ProjectConfiguration candidate = m_projectConfiguration;
+            candidate.compilationDatabasePath = PathFromUtf8(m_compilationDatabasePath);
+            const auto databasePath = ProjectConfigurationStore::ResolveCompilationDatabase(
+                m_projectFilePath, candidate);
+            CompilationDatabase database;
+            if (!databasePath)
+                m_compilationDatabaseStatus = "Enter a safe project-relative database path.";
+            else if (!database.Load(*databasePath))
+                m_compilationDatabaseStatus = database.GetError();
+            else
+                m_compilationDatabaseStatus = "Loaded " +
+                    std::to_string(database.GetCommands().size()) + " translation units.";
+        }
+        if (!m_compilationDatabaseStatus.empty())
+            ImGui::TextWrapped("%s", m_compilationDatabaseStatus.c_str());
         const char* environmentClangd = std::getenv("EMBER_CLANGD_PATH");
         const auto detectedClangd = ClangdDiscovery::Find(
             environmentClangd != nullptr && environmentClangd[0] != '\0'
@@ -4953,6 +4973,8 @@ void EditorApplication::LoadInputSettings()
         PathToUtf8(m_projectConfiguration.startupScene).c_str());
     std::snprintf(m_clangdPath, sizeof(m_clangdPath), "%s",
         PathToUtf8(m_projectConfiguration.clangdExecutablePath).c_str());
+    std::snprintf(m_compilationDatabasePath, sizeof(m_compilationDatabasePath), "%s",
+        PathToUtf8(m_projectConfiguration.compilationDatabasePath).c_str());
 
     const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
         m_projectFilePath, m_projectConfiguration);
@@ -5057,6 +5079,7 @@ bool EditorApplication::SaveProjectSettings()
     candidate.assetDirectory = assetDirectory;
     candidate.startupScene = startupScene;
     candidate.clangdExecutablePath = PathFromUtf8(m_clangdPath);
+    candidate.compilationDatabasePath = PathFromUtf8(m_compilationDatabasePath);
 
     // Validate every project path before SaveInputSettings writes the file.
     const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
@@ -5072,6 +5095,14 @@ bool EditorApplication::SaveProjectSettings()
     {
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
             "Startup scene must be a safe relative path");
+        return false;
+    }
+
+    if (!candidate.compilationDatabasePath.empty() &&
+        !ProjectConfigurationStore::ResolveCompilationDatabase(m_projectFilePath, candidate))
+    {
+        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+            "Compilation database must be a safe project-relative path");
         return false;
     }
 

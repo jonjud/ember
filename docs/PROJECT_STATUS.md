@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `e2b3e11` — clangd discovery fixture output fix; CI passed |
-| Latest code HEAD | `e2b3e11fd3ccb70afd1f5ff8ae8a1d92729dae09` on `develop` |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46264409365) — **Success**; Windows Debug and Release passed for clangd discovery |
-| Latest CI | Success — clangd discovery, Windows Debug + Release |
+| Last code commit | `57ee9ea` — Editor Project Settings clangd path; CI passed |
+| Latest code HEAD | `57ee9ea4b0a9f00235fb0699d12416c875e375e8` on `develop` |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46265539519) — **Success**; Windows Debug and Release passed for Editor Project Settings clangd path |
+| Latest CI | Success — clangd Project Settings, Windows Debug + Release |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
 | Last completed milestone | Optional clangd discovery and Editor Project Settings path override; Windows CI run 46264409365 passed Debug + Release for discovery. Project Settings UI follow-up CI pending. |
-| Active milestone | Phase 7 Code Relationship Graph: validate persisted clangd configuration, then connect compilation database and real LSP diagnostics/call hierarchy. |
+| Active milestone | Phase 7 Code Relationship Graph: persist and validate compilation database selection, then connect a real clangd LSP session. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -323,6 +323,7 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [LSP process adapter and Windows binary-mode fixture, `de6fbcb`, CI run 46263455562](https://github.com/jonjud/ember/actions/runs/46263455562) | Success; Windows Debug + Release passed. Fake LSP server now uses binary stdio to preserve byte-accurate Content-Length framing. |
 | 2026-11-29 | Optional clangd discovery | Added `EMBER_CLANGD_PATH` explicit executable/directory override, PATH discovery and Editor diagnostic logging. Missing clangd remains non-fatal; dedicated discovery tests added. CI pending. |
 
-**Latest handoff:** LSP codec, child-process handshake and optional clangd discovery are CI-validated (Windows Debug + Release; discovery run [46264409365](https://github.com/jonjud/ember/actions/runs/46264409365)). Editor Project Settings now exposes and persists an optional project-level clangd path; environment override takes precedence, followed by project setting and PATH. This UI/configuration follow-up is awaiting CI. Next: connect compilation-database selection and start a real clangd initialize/document-open diagnostic probe.
+**Latest handoff:** LSP codec, child-process handshake and optional clangd discovery are CI-validated (Windows Debug + Release; discovery run [46264409365](https://github.com/jonjud/ember/actions/runs/46264409365)). Editor Project Settings exposes and persists an optional project-level clangd path; environment override takes precedence, followed by project setting and PATH. Windows CI run [46265539519](https://github.com/jonjud/ember/actions/runs/46265539519) passed Debug + Release. The next slice adds project-relative compilation database selection and validation; CI pending.
 
-| 2026-11-29 | Editor Project Settings: optional clangd path override | Added UI for viewing discovered clangd and saving a project-level executable/folder override; project schema v3 migrates v1/v2 files. CI pending. |
+| 2026-11-29 | Editor Project Settings: optional clangd path override | Added UI for viewing discovered clangd and saving a project-level executable/folder override; project schema v3 migrates v1/v2 files. Windows CI run 46265539519 passed Debug + Release. |
+| 2026-11-29 | Compilation database selection | Added project-relative compile_commands.json path persistence and Editor validation of translation-unit entries. Project schema v4 migrates v1-v3. CI pending. |

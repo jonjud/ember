@@ -40,6 +40,7 @@ int main()
     configuration.inputBindings["MoveLeft"] = {4, 80};
     configuration.inputBindings["Jump"] = {44};
     configuration.clangdExecutablePath = "tools/clangd/bin/clangd.exe";
+    configuration.compilationDatabasePath = "build/compile_commands.json";
 
     std::string error;
     Check(ember::ProjectConfigurationStore::Save(projectFile, configuration, &error),
@@ -70,6 +71,11 @@ int main()
               "Startup scene survives round-trip");
         Check(loaded->clangdExecutablePath == std::filesystem::path("tools/clangd/bin/clangd.exe"),
               "Optional clangd path survives round-trip");
+        Check(loaded->compilationDatabasePath == std::filesystem::path("build/compile_commands.json"),
+              "Compilation database path survives round-trip");
+        const auto resolvedDatabase = ProjectConfigurationStore::ResolveCompilationDatabase(projectFile, *loaded);
+        Check(resolvedDatabase.has_value() && *resolvedDatabase == (root / "build" / "compile_commands.json").lexically_normal(),
+              "Compilation database path resolves relative to the project file");
         Check(loaded->inputBindings.at("MoveLeft") == std::vector<std::int32_t>{4, 80},
               "Multiple input bindings survive round-trip");
         Check(loaded->inputBindings.at("Jump") == std::vector<std::int32_t>{44},
@@ -110,6 +116,11 @@ int main()
               "An omitted startup scene does not resolve to a path");
     }
 
+    configuration.compilationDatabasePath = "../outside/compile_commands.json";
+    Check(!ProjectConfigurationStore::Save(projectFile, configuration, &error),
+          "Parent traversal in compilation database path is rejected");
+    configuration.compilationDatabasePath = "build/compile_commands.json";
+
     configuration.assetDirectory = "../outside";
     Check(!ember::ProjectConfigurationStore::Save(projectFile, configuration, &error),
           "Parent traversal in asset directory is rejected");
@@ -141,6 +152,12 @@ int main()
     const auto versionTwo = ember::ProjectConfigurationStore::Load(projectFile, &error);
     Check(versionTwo.has_value() && versionTwo->clangdExecutablePath.empty(),
           "Version 2 project files migrate with default clangd discovery settings");
+
+    std::ofstream(projectFile, std::ios::trunc)
+        << R"({"schema_version":3,"name":"Version Three","asset_directory":"assets","startup_scene":"","input_bindings":{},"clangd_path":""})";
+    const auto versionThree = ember::ProjectConfigurationStore::Load(projectFile, &error);
+    Check(versionThree.has_value() && versionThree->compilationDatabasePath.empty(),
+          "Version 3 project files migrate with no compilation database override");
 
     std::ofstream(projectFile, std::ios::trunc)
         << R"({"schema_version":99,"name":"Future","asset_directory":"assets","startup_scene":""})";

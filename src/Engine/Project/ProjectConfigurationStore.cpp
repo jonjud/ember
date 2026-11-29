@@ -77,6 +77,10 @@ bool Validate(const ProjectConfiguration& configuration, std::string* error)
     {
         return Fail(error, "Startup scene must be a safe project-relative path.");
     }
+    if (!IsSafeRelativePath(configuration.compilationDatabasePath, true))
+    {
+        return Fail(error, "Compilation database must be a safe project-relative path.");
+    }
     for (const auto& [action, keys] : configuration.inputBindings)
     {
         if (action.empty())
@@ -117,7 +121,8 @@ bool ProjectConfigurationStore::Save(
             {"asset_directory", PathToUtf8(configuration.assetDirectory)},
             {"startup_scene", PathToUtf8(configuration.startupScene)},
             {"input_bindings", configuration.inputBindings},
-            {"clangd_path", PathToUtf8(configuration.clangdExecutablePath)}
+            {"clangd_path", PathToUtf8(configuration.clangdExecutablePath)},
+            {"compilation_database", PathToUtf8(configuration.compilationDatabasePath)}
         };
 
         const std::string serialized = document.dump(4) + "\n";
@@ -182,6 +187,10 @@ std::optional<ProjectConfiguration> ProjectConfigurationStore::Load(
             configuration.clangdExecutablePath =
                 PathFromUtf8(document.at("clangd_path").get<std::string>());
 
+        if (storedSchemaVersion >= 4 && document.contains("compilation_database"))
+            configuration.compilationDatabasePath =
+                PathFromUtf8(document.at("compilation_database").get<std::string>());
+
         if (!Validate(configuration, error))
         {
             return std::nullopt;
@@ -208,6 +217,13 @@ std::optional<std::filesystem::path> ProjectConfigurationStore::ResolveAssetDire
     const ProjectConfiguration& configuration)
 {
     return ResolveRelative(projectFilePath, configuration.assetDirectory, false);
+}
+
+std::optional<std::filesystem::path> ProjectConfigurationStore::ResolveCompilationDatabase(
+    const std::filesystem::path& projectFilePath,
+    const ProjectConfiguration& configuration)
+{
+    return ResolveRelative(projectFilePath, configuration.compilationDatabasePath, true);
 }
 
 std::optional<std::filesystem::path> ProjectConfigurationStore::ResolveStartupScene(

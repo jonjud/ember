@@ -144,7 +144,9 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [ ] Add a Code Relationship Graph inspired by knowledge-graph tools: navigate Classes, inheritance, includes/dependencies, composition/ownership and function call relationships.
 - [x] Load and validate Clang `compile_commands.json` as compiler build metadata (not semantic relationships); Windows Debug + Release CI run [46255002122](https://github.com/jonjud/ember/actions/runs/46255002122) passed.
 - [ ] Use compiler-aware indexing (Clang/AST and/or language-server data) for semantic relationships; label approximate text-derived relationships rather than presenting them as certain.
-  - [x] Load compilation database, add bounded LSP framing/process adapter, discover optional clangd and configure its path in Editor Project Settings (Windows CI pending).
+  - [x] Load compilation database, add bounded LSP framing/process adapter, discover optional clangd and configure its path in Editor Project Settings.
+  - [x] Persist project-relative compile_commands.json selection and validate entries from Editor Project Settings (Windows CI pending).
+  - [ ] Launch clangd against the selected database, open a translation unit and capture LSP diagnostics.
 - [ ] Support search, filtering, graph expansion/collapse, incoming/outgoing relationships and opening the exact source location.
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
 
