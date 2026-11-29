@@ -1,4 +1,4 @@
-name: Windows Build
+name: EMBER Windows CI
 
 on:
   push:
@@ -7,26 +7,21 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
-# Avoid wasting Windows runners on superseded commits from the same ref.
-concurrency:
-  group: windows-build-${{ github.ref }}
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
 jobs:
   build:
     name: Windows ${{ matrix.configuration }}
-    runs-on: windows-latest
-    timeout-minutes: 30
+    runs-on: windows-2022
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
         configuration: [Debug, Release]
 
     steps:
-      - name: Check out repository
+      - name: Checkout
         uses: actions/checkout@v5
 
       - name: Cache FetchContent dependencies
