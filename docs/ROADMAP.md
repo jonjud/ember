@@ -96,7 +96,7 @@ EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, tes
 - [x] Built-in Project Templates: Blank 2D and 2D Starter, atomic creation, default movement bindings and Editor New Project workflow (Windows CI #332–#336 Success)
 - [x] Automated tests executed in CI
 - [ ] Profiler
-- [ ] User documentation and samples
+- [ ] User documentation and samples: detailed, task-oriented guides for every user-facing workflow, API references, troubleshooting, and runnable examples/projects that are validated against the Engine version
 
 ## Phase 6 — Extensibility and Studio Customization (planned)
 These are strategic goals after the core engine, scripting workflow and packaging are stable. They are intentionally not prerequisites for the current scripting milestone.
@@ -115,6 +115,37 @@ These are strategic goals after the core engine, scripting workflow and packagin
 - Keep scripting VM details private behind ScriptRuntime; language backends are optional and independently testable.
 - Define API/ABI versioning, module compatibility, licensing, platform support and packaging before promising third-party binary extensions.
 - Treat studio-specific engine distributions as a long-term capability, not a requirement for the first usable EMBER release.
+
+## Phase 7 — Knowledge Hub and Developer Experience (planned)
+
+EMBER documentation is a product feature, not an afterthought. The goal is for users to learn, build, troubleshoot and understand the Engine without depending on external tutorials or undocumented community knowledge.
+
+### EMBER Knowledge Hub
+- [ ] Add an integrated Documentation Center inside the Editor with searchable Getting Started, Tutorials, Feature Guides, API Reference, Troubleshooting, Release Notes and Example Projects.
+- [ ] Add contextual help: selecting a Component, Inspector property or Editor tool can open the matching documentation; provide a consistent F1/help action where practical.
+- [ ] Make documentation version-aware so the Editor opens content matching the installed Engine version and clearly identifies version differences.
+- [ ] Link documentation to source code and source symbols where available; provide a clear path from API pages to declarations/implementations and back.
+- [ ] Support offline access to the documentation bundled with an Editor distribution, with an optional path for updated online documentation.
+
+### Code Intelligence and Relationship Graph
+- [ ] Add a Code Relationship Graph inspired by knowledge-graph tools: navigate Classes, inheritance, includes/dependencies, composition/ownership and function call relationships.
+- [ ] Use compiler-aware indexing (Clang/AST and/or language-server data) for semantic relationships; label approximate text-derived relationships rather than presenting them as certain.
+- [ ] Support search, filtering, graph expansion/collapse, incoming/outgoing relationships and opening the exact source location.
+- [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
+
+### Example Ecosystem and Documentation Quality
+- [ ] Provide runnable, progressively structured examples: minimal feature examples, complete gameplay patterns and small sample games (for example platformer, top-down RPG and shooter).
+- [ ] Every example includes prerequisites, step-by-step instructions, complete source/assets, expected result, common mistakes and the supported Engine version.
+- [ ] Add copyable code snippets and downloadable/openable example projects where appropriate.
+- [ ] Validate examples in CI or dedicated sample-build jobs; examples advertised as runnable must actually build and run through automated checks where feasible.
+- [ ] Treat documentation updates and example updates as part of each feature's Definition of Done; public APIs and Import/Export formats require reference pages and detailed workflow guides.
+
+### Architecture and delivery constraints
+- Keep the first Knowledge Hub release useful without requiring network access.
+- Generate API metadata from source annotations/reflection where practical; do not maintain duplicated API facts by hand when they can be generated reliably.
+- Separate documentation content, indexing, graph visualization and Editor presentation behind small interfaces so they can evolve independently.
+- Deliver in small slices: documentation structure and version metadata first, integrated viewer/search next, contextual help and API links after that, then semantic code graph and broader sample library.
+- Do not make code-graph visualization a prerequisite for the first Documentation Center release.
 
 ## Scripting language policy
 - C++20 is EMBER's primary and first-class implementation language for the Engine, Editor and native game code.
@@ -136,6 +167,6 @@ These are strategic goals after the core engine, scripting workflow and packagin
 - Scene lifecycle safety is now complete: Component ownership is read-only, structural mutation is rejected during lifecycle callbacks, `Stop()`/`Clear()` teardown is deferred safely when callbacks are active, recursive `Update()` and invalid `Start()` transitions are guarded, and regression coverage passes Windows CI #5 in Debug + Release. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. C++20 remains the primary Engine/Editor/native language; Lua is an optional gameplay scripting backend.
 - Custom theme persistence is now complete through commit `b7553e1`; Windows CI run `46229517980` passed Debug + Release. The Editor stores an independent copy in the per-user Preferences directory and safely falls back to Dark if restoration fails.
 - Studio branding foundation v1 is implemented through commit `32c7f93`: an optional versioned `ember-studio.json` beside the Editor executable sets studio name, default Dark/Light theme and accent color. Invalid configurations are ignored safely; saved user theme preferences override the studio default. The feature and tests are Editor-only.
-- Next focused milestone: **Studio branding distribution and authoring workflow** — add a sample/configuration template and a safe Editor workflow for creating or validating studio branding files; later consider logo assets and broader distribution packaging. Additional scripting backends, Extension API/SDK and studio-custom Engine distributions remain later strategic goals.
+- Studio Branding Authoring v1 is complete through `9dd6ed5`; Windows CI run `46231936127` passed Debug + Release. The Editor can edit, validate and atomically save the studio branding JSON. Manual visual verification remains pending. Next strategic work is planned under Phase 7: establish the EMBER Knowledge Hub documentation structure and example-quality rules before implementing the integrated viewer; code relationship graph follows as a separate, compiler-aware milestone. Keep additional scripting backends, Extension API/SDK and studio-custom Engine distributions as later strategic goals.
 
 - [x] Scene lifecycle safety: reject structural Entity/Component mutation during lifecycle callbacks; defer `Stop()` and `Clear()` safely during `OnCreate`, `OnUpdate` and `OnDestroy`; ignore recursive `Update()` and invalid `Start()` transitions; regression tests cover reentrant transitions and deferred teardown (Windows CI #5, Debug + Release Success).

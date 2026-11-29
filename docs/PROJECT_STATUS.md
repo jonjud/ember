@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`32c7f93`](https://github.com/jonjud/ember/commit/32c7f93a16d76f6aa9825505bb983950aebcd3fa) — add studio branding configuration |
-| Latest repository HEAD | `32c7f93a16d76f6aa9825505bb983950aebcd3fa` — Editor-only studio branding configuration |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46229517980) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
-| Latest CI | Pending for studio branding commit `32c7f93` |
-| Latest documentation CI | Pending studio branding documentation refresh |
-| Last completed milestone | Studio branding foundation v1: optional versioned `ember-studio.json` configures studio identity, default theme and accent colors; user theme preference takes precedence; automated validation tests added. CI pending. |
-| Active milestone | Studio branding distribution and authoring workflow — provide templates and safe Editor-side creation/validation for studio branding files. |
+| Last code commit | [`9dd6ed5`](https://github.com/jonjud/ember/commit/9dd6ed56395e09a4803261014d656a71b12d944b) — fix studio branding JSON newline |
+| Latest repository HEAD | `9dd6ed56395e09a4803261014d656a71b12d944b` — Studio Branding Authoring v1 |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46231936127) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
+| Latest CI | [Run 46231936127](https://github.com/jonjud/ember/actions/runs/46231936127) — **Success**; Windows Debug + Release passed |
+| Latest documentation CI | Documentation refresh will be verified by the next Windows CI run |
+| Last completed milestone | Studio Branding Authoring v1: Editor dialog edits brand name, default theme and RGBA accent; validates and atomically exports JSON. CI run 46231936127 passed Debug + Release. |
+| Active milestone | Plan/sequence Phase 7 Knowledge Hub foundations: documentation structure, version metadata, detailed guides and runnable-example standards. Integrated viewer and semantic Code Relationship Graph are planned follow-on slices. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -250,7 +250,7 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 ---
 
-**Handoff:** Latest code HEAD is `e91ec290025e2a5ba2ece8f2b476954fe2a15d08`; Windows CI run `46231114487` passed Debug + Release. Studio branding foundation v1 is implemented and the next task is the authoring workflow. Theme System v1 and custom-theme persistence are complete (Windows CI run `46229517980`, Debug + Release). Studio branding v1 adds optional executable-adjacent `ember-studio.json` with schema version, brand name, default Dark/Light theme and RGBA accent; saved user theme choices take precedence. The config loader validates size/schema/name/theme/color and has automated tests. See `docs/STUDIO_BRANDING.md`. Next focus: a safe Editor-side authoring/validation workflow and packaging template. Keep branding Editor-only; do not couple it to `ember_engine` or `ember_runtime`. Undo/Redo transaction batching and saved-position tracking, multi-selection, Parent/Child hierarchy and atomic multi-edit Inspector are implemented and automated-tested. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language; Lua remains an optional gameplay scripting backend. Continue on `develop`; do not merge to `main`.
+**Handoff:** Latest `develop` HEAD is `9dd6ed56395e09a4803261014d656a71b12d944b`; Windows CI run [46231936127](https://github.com/jonjud/ember/actions/runs/46231936127) completed with **Success** (Windows Debug and Release). Studio Branding Authoring v1 is complete: Editor dialog supports brand name, default Dark/Light theme, RGBA accent, validation and atomic JSON export; manual visual verification remains pending. Theme System v1, theme import/export, custom-theme persistence and Studio Branding foundation are complete. Next strategic roadmap is Phase 7 — EMBER Knowledge Hub and Developer Experience: detailed version-aware documentation, integrated searchable Documentation Center, contextual help, source/API cross-links, runnable example projects and a compiler-aware Code Relationship Graph. Deliver this incrementally; do not block the first Documentation Center on the code graph. Every user-facing feature and public API should ship with detailed guidance and validated examples. Keep C++20 as the primary Engine/Editor/native language and Lua as an optional gameplay scripting backend. Continue on `develop`; never merge to `main` without explicit approval. Existing pending manual Windows verification for project templates, Play Mode movement and exported-runtime launch remains pending until user confirmation.
 
 | 2026-11-29 | [Multi-edit setter rollback, `9062fba`, CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) | Success; Debug and Release passed. Failed or throwing setters now trigger rollback including the component that failed after partial mutation. |
 
@@ -271,3 +271,5 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [SDL3 base path type fix, `e91ec29`, CI run 46231114487](https://github.com/jonjud/ember/actions/runs/46231114487) | Success; Windows Debug and Release passed after correcting the SDL3 `SDL_GetBasePath()` return type. |
 
 | 2026-11-29 | Studio Branding Authoring v1 | Editor dialog provides brand name, Dark/Light default and RGBA accent editing, validation, and atomic JSON save/export. Manual visual verification pending until user confirmation. |
+
+| 2026-11-29 | [Studio Branding Authoring v1, `9dd6ed5`, CI run 46231936127](https://github.com/jonjud/ember/actions/runs/46231936127) | Success; Windows Debug and Release passed. Editor-side branding authoring, validation and atomic JSON export are implemented; visual verification remains pending. |
