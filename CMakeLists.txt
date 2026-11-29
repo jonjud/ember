@@ -208,6 +208,7 @@ add_executable(ember_editor
     src/main.cpp
     src/Editor/EditorApplication.cpp
     src/Editor/EditorThemePreferences.cpp
+    src/Editor/EditorThemeFile.cpp
 )
 target_include_directories(ember_editor PRIVATE src)
 target_link_libraries(ember_editor PRIVATE ember_engine ember_imgui SDL3::SDL3)
