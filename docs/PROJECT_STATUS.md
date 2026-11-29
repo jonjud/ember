@@ -284,4 +284,4 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [Documentation source/API cross-links, `99f3fe2`](https://github.com/jonjud/ember/commit/99f3fe2b50ddd761486d7fa8724605d15a1747d8) | Added validated source symbol metadata for Architecture, Physics, Audio and Scripting pages; Editor links open exact GitHub source lines, and public headers point back to stable documentation topic IDs. Windows CI pending. |
 
 
-| 2026-11-29 | [Knowledge Hub source-link test fixture fix](https://github.com/jonjud/ember/commit/PLACEHOLDER) | Removed the matching versioned test catalog before validating fallback-catalog source links; CI rerun pending. |
+| 2026-11-29 | [Knowledge Hub source-link test fixture fix](https://github.com/jonjud/ember/commit/5d51448ff9d09b577af7bc632e1e524826374d58) | Removed the matching versioned test catalog before validating fallback-catalog source links; CI rerun pending. |
