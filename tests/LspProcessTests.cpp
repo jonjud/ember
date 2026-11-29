@@ -285,15 +285,42 @@ int main(int argc, char** argv)
         session.GetIncomingCallsError().find("exited unexpectedly") != std::string::npos,
         "completes pending incoming query with a process-exit error");
 
-    auto malformedItem = item;
-    malformedItem["name"] = "malformedIncoming";
-    Check(session.RequestIncomingCalls(malformedItem),
-        "starts an incoming query before the fake clangd sends a malformed LSP frame");
-    Check(pumpUntil([&] { return session.GetState() == ember::ClangdSession::State::Failed; }),
-        "fails the session when the LSP transport receives malformed framing");
-    Check(session.AreIncomingCallsComplete() &&
-        session.GetIncomingCallsError().find("Malformed LSP header field") != std::string::npos,
-        "completes the pending incoming query with the framing error");
+    // The previous process-exit scenario intentionally leaves its session failed.
+    // Use a fresh session so the malformed-frame response arrives while a request
+    // is genuinely pending and can exercise FailPendingRequests().
+    ember::ClangdSession malformedSession;
+    Check(malformedSession.Start(executable, fixtureRoot, databasePath, {"--fake-clangd"}),
+        "starts a fresh session for malformed-frame regression coverage");
+    const auto pumpMalformedUntil = [&](const auto& predicate) {
+        for (int attempt = 0; attempt < 700 && !predicate(); ++attempt)
+        {
+            if (!malformedSession.Pump()) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        return predicate();
+    };
+    Check(pumpMalformedUntil([&] {
+        return malformedSession.GetState() == ember::ClangdSession::State::Ready &&
+            malformedSession.HasDiagnostics();
+    }), "initializes the fresh session before the malformed-frame query");
+    Check(malformedSession.RequestCallHierarchy(0, 5),
+        "prepares a call-hierarchy item for the malformed-frame query");
+    Check(pumpMalformedUntil([&] { return malformedSession.IsCallHierarchyComplete(); }),
+        "receives the call-hierarchy item in the fresh session");
+    if (!malformedSession.GetCallHierarchyItems().empty())
+    {
+        auto malformedItem = malformedSession.GetCallHierarchyItems()[0];
+        malformedItem["name"] = "malformedIncoming";
+        Check(malformedSession.RequestIncomingCalls(malformedItem),
+            "starts an incoming query before the fake clangd sends a malformed LSP frame");
+        Check(pumpMalformedUntil([&] {
+            return malformedSession.GetState() == ember::ClangdSession::State::Failed;
+        }), "fails the session when the LSP transport receives malformed framing");
+        Check(malformedSession.AreIncomingCallsComplete() &&
+            malformedSession.GetIncomingCallsError().find("Malformed LSP header field") != std::string::npos,
+            "completes the pending incoming query with the framing error");
+    }
+    malformedSession.Stop();
 
     session.Stop();
     std::filesystem::remove_all(fixtureRoot, fixtureError);
