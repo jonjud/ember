@@ -94,14 +94,14 @@ std::optional<std::filesystem::path> ResolveProjectScenePath(
         projectFilePath, candidate);
 }
 
-ImVec4 ToImVec4(const EditorColor& color)
+ImVec4 ToImVec4(const ember::EditorColor& color)
 {
     return ImVec4(color.r, color.g, color.b, color.a);
 }
 
-void ApplyEditorTheme(EditorThemeKind kind)
+void ApplyEditorTheme(ember::EditorThemeKind kind)
 {
-    const EditorThemePalette palette = GetEditorThemePalette(kind);
+    const ember::EditorThemePalette palette = ember::GetEditorThemePalette(kind);
     ImGuiStyle& style = ImGui::GetStyle();
     ImVec4* colors = style.Colors;
     colors[ImGuiCol_Text] = ToImVec4(palette.text);
