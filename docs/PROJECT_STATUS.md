@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`6d95ace`](https://github.com/jonjud/ember/commit/6d95ace17745f34198e0be1341a255370047f8b9) — protect Component ownership from direct mutation |
-| Latest repository HEAD | [`6d95ace`](https://github.com/jonjud/ember/commit/6d95ace17745f34198e0be1341a255370047f8b9) — read-only Component ownership access and guarded capacity reservation |
-| Last verified code CI | [Windows CI #404](https://github.com/jonjud/ember/actions/runs/46218049206) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
-| Latest CI | [Windows CI #404](https://github.com/jonjud/ember/actions/runs/46218049206) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
-| Latest documentation CI | [Windows CI #403](https://github.com/jonjud/ember/actions/runs/46218001245) — **Success**; Windows Debug and Release build/tests passed |
-| Last completed milestone | Component ownership hardening: read-only component collection access, guarded capacity reservation, and compile-time API regression coverage; CI #404 Debug + Release Success |
-| Active milestone | Scene lifecycle safety audit: Component ownership is protected from direct collection mutation. Continue checking lifecycle callback ordering, Scene start/stop transitions and entity/component mutation boundaries. Combined manual Windows project-template/export verification remains pending. |
+| Last code commit | [`ed96fb3`](https://github.com/jonjud/ember/commit/ed96fb3144eaff9999278400e5f261ce07cec894) — isolate FetchContent source cache from CMake generator state |
+| Latest repository HEAD | [`ed96fb3`](https://github.com/jonjud/ember/commit/ed96fb3144eaff9999278400e5f261ce07cec894) — lifecycle safety fixes plus corrected Windows CI dependency cache |
+| Last verified code CI | [EMBER Windows CI #5](https://github.com/jonjud/ember/actions/runs/46221074695) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
+| Latest CI | [EMBER Windows CI #5](https://github.com/jonjud/ember/actions/runs/46221074695) — **Success**; latest `develop` HEAD verified |
+| Latest documentation CI | [Windows CI #403](https://github.com/jonjud/ember/actions/runs/46218001245) — **Success**; earlier docs state superseded by this refresh |
+| Last completed milestone | Scene lifecycle safety: guarded component ownership and callback mutation, deferred teardown during callbacks, and reentrant transition protection; Windows CI #5 Debug + Release Success |
+| Active milestone | Theme System v1: establish shared theme tokens and consistent Dark/Light theming across Editor panels, Inspector, Hierarchy and viewport. Combined manual Windows project-template/export verification remains pending. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -71,6 +71,14 @@
 - [x] Generic Component lifecycle, clone, registry, factory, serialization and schema migrations
 - [x] Add/remove registered Components through Editor UI
 - [x] Typed Inspector property descriptors and widgets: bool, int, float, string, Vector2, Enumeration, EntityReference
+
+### Scene lifecycle safety — complete (Windows CI #5 passed)
+- [x] Protect Component ownership: read-only `Entity::GetComponents()` collection and Scene-state-guarded capacity reservation
+- [x] Reject structural Entity/Component mutation during `OnCreate`, `OnUpdate` and `OnDestroy` callbacks
+- [x] Defer `Stop()` and `Clear()` until active lifecycle callbacks/entity iteration reach a safe boundary
+- [x] Ignore recursive `Scene::Update()` and prevent invalid `Start()` transitions during teardown
+- [x] Add regression coverage for callback-triggered Stop/Clear, recursive Update, and Start during OnDestroy
+- [x] Windows CI #5: Debug and Release Configure/Build/Engine Tests passed
 
 ### UI System — complete (Windows Editor verified)
 - [x] Add serializable UICanvas2D and UIPanel2D components with validation and Clone support
@@ -238,7 +246,7 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 ---
 
-**Handoff:** Latest repository HEAD is `6d95ace17745f34198e0be1341a255370047f8b9`; Windows CI #404 (`46218049206`) passed Windows Debug and Release Configure/Build/Engine Tests. Documentation refresh CI #401 (`46215764440`) also passed. Editor Undo/Redo gesture batching, saved-position dirty tracking, multi-selection, Parent/Child Scene Hierarchy and Multi-edit Inspector are implemented and automated-tested. Pending Inspector edits are flushed before Undo/Redo, Save, Play Mode, New/Load Scene, Open Project and Exit. Multi-edit Component add/remove now deduplicates repeated Entity pointers before applying changes; regression tests cover repeated targets in both operations. Next focus: audit Scene lifecycle callback ordering and entity/component mutation boundaries. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending. Do not mark interactive verification complete until the user confirms. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language. Long-term direction remains in Phase 6 of [ROADMAP.md](ROADMAP.md). Continue on `develop`; do not merge to `main`.
+**Handoff:** Latest repository HEAD is `ed96fb3144eaff9999278400e5f261ce07cec894`; EMBER Windows CI #5 (`46221074695`) passed Debug and Release Configure/Build/Engine Tests. The lifecycle audit is complete: Component ownership is protected, callback-time structural mutations are rejected, teardown is deferred safely, and reentrant Scene transitions are guarded. Undo/Redo transaction batching and saved-position tracking, multi-selection, Parent/Child hierarchy and atomic multi-edit Inspector are implemented and automated-tested. Next focus: Theme System v1 (shared tokens and consistent Dark/Light themes across Editor UI). Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language; Lua remains an optional gameplay scripting backend. Continue on `develop`; do not merge to `main`.
 
 | 2026-11-29 | [Multi-edit setter rollback, `9062fba`, CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) | Success; Debug and Release passed. Failed or throwing setters now trigger rollback including the component that failed after partial mutation. |
 
@@ -251,3 +259,6 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [Component ownership hardening, `6d95ace`, CI #404](https://github.com/jonjud/ember/actions/runs/46218049206) | Success; Windows Debug and Release Configure/Build/Engine Tests passed. Removed mutable `GetComponents()` collection access, added guarded capacity reservation and compile-time regression coverage. |
 
 | 2026-11-29 | [Scene lifecycle callback mutation guards, `aa0b617`](https://github.com/jonjud/ember/commit/aa0b617a369cb7a0a14abac38bf450dc77ff83a5) | Added regression coverage for rejected Entity/Component structural mutations during `OnCreate`, `OnUpdate` and `OnDestroy`. CI #406 hit GitHub `startup_failure` before creating jobs; rerun via a fresh workflow trigger is pending. |
+
+| 2026-11-29 | [Scene lifecycle reentrancy and deferred teardown, `56ed856` + `b2f6f5d`, validated by EMBER Windows CI #5](https://github.com/jonjud/ember/actions/runs/46221074695) | Success; Debug and Release passed. Lifecycle callbacks now safely defer Stop/Clear, reject structural mutation while running, and guard recursive or invalid Scene transitions. |
+| 2026-11-29 | [Windows CI FetchContent cache isolation, `ed96fb3`, CI #5](https://github.com/jonjud/ember/actions/runs/46221074695) | Success; cache is restricted to downloaded source trees so generator-specific CMake state is not reused across runner configurations. |
