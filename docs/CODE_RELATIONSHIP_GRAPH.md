@@ -50,6 +50,13 @@ Important constraints:
 - clangd must be treated as an optional tool capability. Missing executable, unsupported requests, parse errors, timeouts and partial results must not prevent the Editor or game runtime from starting.
 - The current compilation-database loader preserves commands but does not guarantee that every CMake generator emits `compile_commands.json`. Validate the Windows Visual Studio generator and supported developer workflows before making the database mandatory.
 
+### Prototype implementation progress
+
+- [x] Add a transport-independent LSP message codec with incremental framing, byte-accurate Content-Length handling, multiple-message decoding, bounded header/body sizes and strict JSON-object validation.
+- [x] Add automated coverage for chunk boundaries, coalesced messages, optional headers, malformed frames, size limits and recovery after reset.
+- [ ] Add an optional external clangd process adapter and initialize/capability negotiation.
+- [ ] Probe call hierarchy and validate results against a fixture with overloads and declaration/definition pairs.
+
 ### Prototype acceptance criteria
 
 1. Detect/configure an external clangd executable and communicate over stdio using LSP framing; never shell out through a command string assembled from untrusted project data.

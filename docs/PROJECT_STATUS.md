@@ -308,3 +308,10 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 - Prototype must validate call hierarchy, overloads, declaration/definition identity, Windows Visual Studio compilation-database generation, missing-tool/timeout/partial-index behavior before any production commitment.
 - Official references: [clangd index design](https://clangd.llvm.org/design/indexing.html), [clangd configuration](https://clangd.llvm.org/config), [LSP 3.17 Call Hierarchy](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/callHierarchy.md).
 - Next implementation slice: a small Editor-side clangd process/LSP capability probe and fixture-based integration test; keep it optional and avoid changing runtime dependencies.
+
+
+## 2026-11-29 — LSP transport foundation
+
+- Added an Editor-side, transport-independent LSP message codec. It frames JSON-RPC messages using byte-accurate Content-Length, incrementally accepts partial input, decodes multiple messages per chunk, bounds header/body sizes, and rejects malformed headers or non-object JSON payloads.
+- Added dedicated automated tests for fragmented/coalesced frames, optional headers, malformed lengths/JSON, body limits and reset/recovery.
+- This does not launch clangd, communicate with a process, or claim symbol/call indexing. Next slice is optional process lifecycle and initialize/capability negotiation.
