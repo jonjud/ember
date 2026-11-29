@@ -7,6 +7,14 @@ on:
     branches: [main, develop]
   workflow_dispatch:
 
+# Avoid wasting Windows runners on superseded commits from the same ref.
+concurrency:
+  group: windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   build:
     name: Windows ${{ matrix.configuration }}
