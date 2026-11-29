@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `de6fbcb` — Windows binary-mode LSP fixture fix; CI passed |
-| Latest code HEAD | `de6fbcbf88ce3700dcbfc239188edff87f35c90d` on `develop` |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46263455562) — **Success**; Windows Debug and Release passed for LSP process adapter and binary-mode fixture |
-| Latest CI | Success — LSP process adapter, Windows Debug + Release |
+| Last code commit | `e2b3e11` — clangd discovery fixture output fix; CI passed |
+| Latest code HEAD | `e2b3e11fd3ccb70afd1f5ff8ae8a1d92729dae09` on `develop` |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46264409365) — **Success**; Windows Debug and Release passed for clangd discovery |
+| Latest CI | Success — clangd discovery, Windows Debug + Release |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | Optional LSP child-process adapter and initialize handshake fixture; Windows CI run 46263455562 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: clangd discovery and Editor project configuration, followed by call-hierarchy validation. |
+| Last completed milestone | Optional clangd discovery and Editor Project Settings path override; Windows CI run 46264409365 passed Debug + Release for discovery. Project Settings UI follow-up CI pending. |
+| Active milestone | Phase 7 Code Relationship Graph: validate persisted clangd configuration, then connect compilation database and real LSP diagnostics/call hierarchy. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -323,4 +323,6 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [LSP process adapter and Windows binary-mode fixture, `de6fbcb`, CI run 46263455562](https://github.com/jonjud/ember/actions/runs/46263455562) | Success; Windows Debug + Release passed. Fake LSP server now uses binary stdio to preserve byte-accurate Content-Length framing. |
 | 2026-11-29 | Optional clangd discovery | Added `EMBER_CLANGD_PATH` explicit executable/directory override, PATH discovery and Editor diagnostic logging. Missing clangd remains non-fatal; dedicated discovery tests added. CI pending. |
 
-**Latest handoff:** LSP codec and child-process handshake are CI-validated. Current slice adds optional clangd discovery without making it a build/runtime dependency. Next: expose the detected/configured path in Editor Project Settings, connect compilation-database selection and start a real clangd initialize/document-open diagnostic probe.
+**Latest handoff:** LSP codec, child-process handshake and optional clangd discovery are CI-validated (Windows Debug + Release; discovery run [46264409365](https://github.com/jonjud/ember/actions/runs/46264409365)). Editor Project Settings now exposes and persists an optional project-level clangd path; environment override takes precedence, followed by project setting and PATH. This UI/configuration follow-up is awaiting CI. Next: connect compilation-database selection and start a real clangd initialize/document-open diagnostic probe.
+
+| 2026-11-29 | Editor Project Settings: optional clangd path override | Added UI for viewing discovered clangd and saving a project-level executable/folder override; project schema v3 migrates v1/v2 files. CI pending. |

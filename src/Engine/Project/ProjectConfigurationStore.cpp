@@ -116,7 +116,8 @@ bool ProjectConfigurationStore::Save(
             {"name", configuration.name},
             {"asset_directory", PathToUtf8(configuration.assetDirectory)},
             {"startup_scene", PathToUtf8(configuration.startupScene)},
-            {"input_bindings", configuration.inputBindings}
+            {"input_bindings", configuration.inputBindings},
+            {"clangd_path", PathToUtf8(configuration.clangdExecutablePath)}
         };
 
         const std::string serialized = document.dump(4) + "\n";
@@ -155,8 +156,8 @@ std::optional<ProjectConfiguration> ProjectConfigurationStore::Load(
         ProjectConfiguration configuration;
         const std::uint32_t storedSchemaVersion =
             document.at("schema_version").get<std::uint32_t>();
-        if (storedSchemaVersion != 1 &&
-            storedSchemaVersion != ProjectConfiguration::CurrentSchemaVersion)
+        if (storedSchemaVersion < 1 ||
+            storedSchemaVersion > ProjectConfiguration::CurrentSchemaVersion)
         {
             if (error != nullptr)
             {
@@ -176,6 +177,10 @@ std::optional<ProjectConfiguration> ProjectConfigurationStore::Load(
                 document.at("input_bindings").get<std::map<std::string, std::vector<std::int32_t>>>();
             configuration.inputBindingsConfigured = true;
         }
+
+        if (storedSchemaVersion >= 3 && document.contains("clangd_path"))
+            configuration.clangdExecutablePath =
+                PathFromUtf8(document.at("clangd_path").get<std::string>());
 
         if (!Validate(configuration, error))
         {

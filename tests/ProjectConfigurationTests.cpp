@@ -39,6 +39,7 @@ int main()
     configuration.startupScene = "Scenes/Main.emberscene";
     configuration.inputBindings["MoveLeft"] = {4, 80};
     configuration.inputBindings["Jump"] = {44};
+    configuration.clangdExecutablePath = "tools/clangd/bin/clangd.exe";
 
     std::string error;
     Check(ember::ProjectConfigurationStore::Save(projectFile, configuration, &error),
@@ -67,6 +68,8 @@ int main()
               "Asset directory survives round-trip");
         Check(loaded->startupScene == std::filesystem::path("Scenes/Main.emberscene"),
               "Startup scene survives round-trip");
+        Check(loaded->clangdExecutablePath == std::filesystem::path("tools/clangd/bin/clangd.exe"),
+              "Optional clangd path survives round-trip");
         Check(loaded->inputBindings.at("MoveLeft") == std::vector<std::int32_t>{4, 80},
               "Multiple input bindings survive round-trip");
         Check(loaded->inputBindings.at("Jump") == std::vector<std::int32_t>{44},
@@ -129,8 +132,15 @@ int main()
     std::ofstream(projectFile, std::ios::trunc)
         << R"({"schema_version":1,"name":"Legacy","asset_directory":"assets","startup_scene":""})";
     const auto legacy = ember::ProjectConfigurationStore::Load(projectFile, &error);
-    Check(legacy.has_value() && legacy->inputBindings.empty(),
-          "Version 1 project files migrate with empty input settings");
+    Check(legacy.has_value() && legacy->inputBindings.empty() &&
+          legacy->clangdExecutablePath.empty(),
+          "Version 1 project files migrate with empty input and clangd settings");
+
+    std::ofstream(projectFile, std::ios::trunc)
+        << R"({"schema_version":2,"name":"Version Two","asset_directory":"assets","startup_scene":"","input_bindings":{}})";
+    const auto versionTwo = ember::ProjectConfigurationStore::Load(projectFile, &error);
+    Check(versionTwo.has_value() && versionTwo->clangdExecutablePath.empty(),
+          "Version 2 project files migrate with default clangd discovery settings");
 
     std::ofstream(projectFile, std::ios::trunc)
         << R"({"schema_version":99,"name":"Future","asset_directory":"assets","startup_scene":""})";

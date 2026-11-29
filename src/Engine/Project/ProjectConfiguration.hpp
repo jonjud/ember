@@ -12,7 +12,7 @@ namespace ember
 // Paths are relative to the directory containing that project file.
 struct ProjectConfiguration
 {
-    static constexpr std::uint32_t CurrentSchemaVersion = 2;
+    static constexpr std::uint32_t CurrentSchemaVersion = 3;
 
     std::uint32_t schemaVersion = CurrentSchemaVersion;
     std::string name = "Untitled Project";
@@ -21,5 +21,7 @@ struct ProjectConfiguration
     // SDL-independent physical key codes, serialized as integer scancodes.
     std::map<std::string, std::vector<std::int32_t>> inputBindings;
     bool inputBindingsConfigured = false;
+    // Optional external clangd executable or containing directory. Empty uses discovery defaults.
+    std::filesystem::path clangdExecutablePath;
 };
 } // namespace ember

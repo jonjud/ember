@@ -2624,6 +2624,19 @@ void EditorApplication::DrawProjectSettings()
         ImGui::SetNextItemWidth(-1.0F);
         ImGui::InputText("Startup Scene", m_startupScenePath, sizeof(m_startupScenePath));
         ImGui::TextDisabled("Scene path is relative to the .emberproject file.");
+        ImGui::SeparatorText("Code Intelligence");
+        ImGui::SetNextItemWidth(-1.0F);
+        ImGui::InputText("clangd Path", m_clangdPath, sizeof(m_clangdPath));
+        ImGui::TextDisabled("Optional executable path or folder. Leave empty to use EMBER_CLANGD_PATH, then PATH.");
+        const char* environmentClangd = std::getenv("EMBER_CLANGD_PATH");
+        const auto detectedClangd = ClangdDiscovery::Find(
+            environmentClangd != nullptr && environmentClangd[0] != '\0'
+                ? environmentClangd : m_clangdPath,
+            std::getenv("PATH") != nullptr ? std::getenv("PATH") : "");
+        if (detectedClangd)
+            ImGui::TextWrapped("Available: %s", detectedClangd->string().c_str());
+        else
+            ImGui::TextDisabled("clangd not found. Semantic code indexing will remain unavailable.");
         if (ImGui::Button("Save Project Settings"))
         {
             if (SaveProjectSettings())
@@ -4938,6 +4951,8 @@ void EditorApplication::LoadInputSettings()
     std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
     std::snprintf(m_startupScenePath, sizeof(m_startupScenePath), "%s",
         PathToUtf8(m_projectConfiguration.startupScene).c_str());
+    std::snprintf(m_clangdPath, sizeof(m_clangdPath), "%s",
+        PathToUtf8(m_projectConfiguration.clangdExecutablePath).c_str());
 
     const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
         m_projectFilePath, m_projectConfiguration);
@@ -5041,6 +5056,7 @@ bool EditorApplication::SaveProjectSettings()
     candidate.name = name;
     candidate.assetDirectory = assetDirectory;
     candidate.startupScene = startupScene;
+    candidate.clangdExecutablePath = PathFromUtf8(m_clangdPath);
 
     // Validate every project path before SaveInputSettings writes the file.
     const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
