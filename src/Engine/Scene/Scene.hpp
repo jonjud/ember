@@ -153,6 +153,7 @@ private:
     bool m_updating = false;
     bool m_stopping = false;
     bool m_stopRequested = false;
+    bool m_clearRequested = false;
     std::unique_ptr<PhysicsWorld> m_physicsWorld;
     AudioEngine* m_audioEngine = nullptr;
     std::map<EntityId, AudioSoundHandle> m_audioSources;

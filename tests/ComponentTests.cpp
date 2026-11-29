@@ -62,7 +62,8 @@ public:
 class LifecycleReentrancyComponent final : public ember::Component
 {
 public:
-    enum class Action { None, StopOnCreate, StopOnUpdate, RecursiveUpdateOnUpdate, RestartOnDestroy };
+    enum class Action { None, StopOnCreate, StopOnUpdate, ClearOnUpdate,
+        RecursiveUpdateOnUpdate, RestartOnDestroy, ClearOnDestroy };
     ember::Scene* scene = nullptr;
     Action action = Action::None;
     int creates = 0;
@@ -83,12 +84,15 @@ public:
         ++updates;
         if (scene == nullptr) return;
         if (action == Action::StopOnUpdate) scene->Stop();
+        else if (action == Action::ClearOnUpdate) scene->Clear();
         else if (action == Action::RecursiveUpdateOnUpdate) scene->Update(0.016F);
     }
     void OnDestroy(ember::Entity&) noexcept override
     {
         ++destroys;
-        if (scene != nullptr && action == Action::RestartOnDestroy) scene->Start();
+        if (scene == nullptr) return;
+        if (action == Action::RestartOnDestroy) scene->Start();
+        else if (action == Action::ClearOnDestroy) scene->Clear();
     }
 };
 
@@ -307,6 +311,26 @@ int main()
     recursiveUpdateScene.Stop();
     Check(!recursiveUpdateScene.IsStarted() && recursiveUpdater.destroys == 1,
         "Scene::Start requested from OnDestroy cannot restart a Scene during teardown");
+
+    ember::Scene clearDuringUpdate("Clear During OnUpdate");
+    auto& clearUpdateEntity = clearDuringUpdate.CreateEntity("Clear callback");
+    auto& clearUpdateComponent = clearUpdateEntity.AddComponent<LifecycleReentrancyComponent>();
+    clearUpdateComponent.scene = &clearDuringUpdate;
+    clearUpdateComponent.action = LifecycleReentrancyComponent::Action::ClearOnUpdate;
+    clearDuringUpdate.Start();
+    clearDuringUpdate.Update(0.016F);
+    Check(!clearDuringUpdate.IsStarted() && clearDuringUpdate.IsEmpty(),
+        "Scene::Clear requested from OnUpdate is deferred until iteration and teardown finish");
+
+    ember::Scene clearDuringDestroy("Clear During OnDestroy");
+    auto& clearDestroyEntity = clearDuringDestroy.CreateEntity("Destroy callback");
+    auto& clearDestroyComponent = clearDestroyEntity.AddComponent<LifecycleReentrancyComponent>();
+    clearDestroyComponent.scene = &clearDuringDestroy;
+    clearDestroyComponent.action = LifecycleReentrancyComponent::Action::ClearOnDestroy;
+    clearDuringDestroy.Start();
+    clearDuringDestroy.Stop();
+    Check(!clearDuringDestroy.IsStarted() && clearDuringDestroy.IsEmpty(),
+        "Scene::Clear requested from OnDestroy is deferred until teardown finishes");
 
     ember::Scene inputScene("Input Action Runtime");
     auto& inputEntity = inputScene.CreateEntity("Input Consumer");

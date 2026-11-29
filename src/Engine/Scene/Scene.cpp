@@ -64,6 +64,7 @@ void Scene::MoveFrom(Scene&& other) noexcept
     m_updating = other.m_updating;
     m_stopping = other.m_stopping;
     m_stopRequested = other.m_stopRequested;
+    m_clearRequested = other.m_clearRequested;
     m_physicsWorld = std::move(other.m_physicsWorld);
     m_audioEngine = other.m_audioEngine;
     m_audioSources = std::move(other.m_audioSources);
@@ -88,6 +89,7 @@ void Scene::MoveFrom(Scene&& other) noexcept
     other.m_updating = false;
     other.m_stopping = false;
     other.m_stopRequested = false;
+    other.m_clearRequested = false;
     other.m_physicsAccumulator = 0.0F;
 }
 
@@ -826,6 +828,11 @@ void Scene::Stop() noexcept
     m_started = false;
     m_stopping = false;
     m_stopRequested = false;
+    if (m_clearRequested)
+    {
+        m_entities.clear();
+        m_clearRequested = false;
+    }
 }
 
 Entity& Scene::CreateEntity(std::string name)
@@ -1020,6 +1027,12 @@ Scene Scene::Clone() const
 
 void Scene::Clear()
 {
+    if (m_starting || m_updating || m_stopping)
+    {
+        m_clearRequested = true;
+        Stop();
+        return;
+    }
     Stop();
     m_entities.clear();
 }
