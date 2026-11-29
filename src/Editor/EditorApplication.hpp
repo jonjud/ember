@@ -72,6 +72,8 @@ private:
     void Render();
     void UpdatePlayMode();
     void DrawMenuBar();
+    void DrawDockSpace();
+    void DrawStatusBar();
     void DrawExportWindowsModal();
     void DrawNewProjectModal();
     void DrawStudioBrandingModal();
@@ -194,6 +196,7 @@ private:
     int m_dragGizmoAxisIndex = 0;
     bool m_snapTransforms = false;
     bool m_showPhysicsDebugOverlay = false;
+    bool m_resetDockLayoutRequested = false;
     bool m_showScriptDiagnostics = true;
     bool m_showLogWindow = true;
     bool m_showScriptSourceEditor = false;

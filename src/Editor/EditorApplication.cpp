@@ -23,6 +23,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 #include <imgui.h>
+#include <imgui_internal.h>
 #include <imgui_impl_sdl3.h>
 #include <imgui_impl_sdlrenderer3.h>
 
@@ -365,7 +366,7 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
     ImGuiIO& imguiIO = ImGui::GetIO();
-    imguiIO.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    imguiIO.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
     const float dpiScale = std::max(SDL_GetWindowDisplayScale(m_window), 1.0F);
     const char* fontBasePath = SDL_GetBasePath();
     if (fontBasePath != nullptr)
@@ -885,6 +886,7 @@ void EditorApplication::Render()
     ImGui::NewFrame();
 
     DrawMenuBar();
+    DrawDockSpace();
     DrawExportWindowsModal();
     DrawNewProjectModal();
     DrawStudioBrandingModal();
@@ -900,15 +902,7 @@ void EditorApplication::Render()
     DrawUnsavedChangesModal();
     DrawUnsavedScriptExitModal();
 
-    ImGui::SetNextWindowPos(ImVec2(0.0F, 0.0F), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(1440.0F, 24.0F), ImGuiCond_Always);
-    if (ImGui::Begin("Status", nullptr,
-        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
-        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings))
-    {
-        ImGui::Text("%s", m_statusMessage);
-    }
-    ImGui::End();
+    DrawStatusBar();
 
     ImGui::Render();
     const EditorColor canvas = GetActiveThemePalette().canvasBackground;
@@ -919,6 +913,80 @@ void EditorApplication::Render()
     SDL_RenderClear(m_renderer);
     ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), m_renderer);
     SDL_RenderPresent(m_renderer);
+}
+
+void EditorApplication::DrawDockSpace()
+{
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+    constexpr float statusBarHeight = 24.0F;
+    const ImVec2 hostSize(viewport->WorkSize.x,
+        std::max(1.0F, viewport->WorkSize.y - statusBarHeight));
+
+    ImGui::SetNextWindowPos(viewport->WorkPos, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(hostSize, ImGuiCond_Always);
+    ImGui::SetNextWindowViewport(viewport->ID);
+    constexpr ImGuiWindowFlags hostFlags =
+        ImGuiWindowFlags_NoDocking | ImGuiWindowFlags_NoTitleBar |
+        ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoResize |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoBringToFrontOnFocus |
+        ImGuiWindowFlags_NoNavFocus | ImGuiWindowFlags_NoBackground |
+        ImGuiWindowFlags_NoSavedSettings;
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0F);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0F);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0F, 0.0F));
+    ImGui::Begin("##EMBERDockSpaceHost", nullptr, hostFlags);
+    ImGui::PopStyleVar(3);
+
+    const ImGuiID dockspaceId = ImGui::GetID("EMBERMainDockSpace");
+    ImGui::DockSpace(dockspaceId, ImVec2(0.0F, 0.0F),
+        ImGuiDockNodeFlags_PassthruCentralNode);
+
+    if (m_resetDockLayoutRequested || ImGui::DockBuilderGetNode(dockspaceId) == nullptr)
+    {
+        m_resetDockLayoutRequested = false;
+        ImGui::DockBuilderRemoveNode(dockspaceId);
+        ImGui::DockBuilderAddNode(dockspaceId,
+            ImGuiDockNodeFlags_DockSpace | ImGuiDockNodeFlags_PassthruCentralNode);
+        ImGui::DockBuilderSetNodeSize(dockspaceId, hostSize);
+
+        ImGuiID center = dockspaceId;
+        const ImGuiID left = ImGui::DockBuilderSplitNode(
+            center, ImGuiDir_Left, 0.22F, nullptr, &center);
+        const ImGuiID right = ImGui::DockBuilderSplitNode(
+            center, ImGuiDir_Right, 0.25F, nullptr, &center);
+        const ImGuiID bottom = ImGui::DockBuilderSplitNode(
+            center, ImGuiDir_Down, 0.26F, nullptr, &center);
+        ImGui::DockBuilderDockWindow("Scene Hierarchy", left);
+        ImGui::DockBuilderDockWindow("Asset Browser", left);
+        ImGui::DockBuilderDockWindow("Inspector", right);
+        ImGui::DockBuilderDockWindow("2D Viewport", center);
+        ImGui::DockBuilderDockWindow("Input Settings", bottom);
+        ImGui::DockBuilderDockWindow("Project Settings", bottom);
+        ImGui::DockBuilderDockWindow("Log", bottom);
+        ImGui::DockBuilderDockWindow("Script Diagnostics", bottom);
+        ImGui::DockBuilderFinish(dockspaceId);
+    }
+    ImGui::End();
+}
+
+void EditorApplication::DrawStatusBar()
+{
+    ImGuiViewport* viewport = ImGui::GetMainViewport();
+    constexpr float statusBarHeight = 24.0F;
+    ImGui::SetNextWindowPos(
+        ImVec2(viewport->WorkPos.x,
+            viewport->WorkPos.y + viewport->WorkSize.y - statusBarHeight),
+        ImGuiCond_Always);
+    ImGui::SetNextWindowSize(
+        ImVec2(viewport->WorkSize.x, statusBarHeight), ImGuiCond_Always);
+    ImGui::SetNextWindowViewport(viewport->ID);
+    constexpr ImGuiWindowFlags flags =
+        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
+        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+        ImGuiWindowFlags_NoDocking;
+    if (ImGui::Begin("##EMBERStatusBar", nullptr, flags))
+        ImGui::Text("%s", m_statusMessage);
+    ImGui::End();
 }
 
 void EditorApplication::DrawExportWindowsModal()
@@ -1207,6 +1275,9 @@ void EditorApplication::DrawMenuBar()
 
     if (ImGui::BeginMenu("Window"))
     {
+        if (ImGui::MenuItem("Reset Layout"))
+            m_resetDockLayoutRequested = true;
+        ImGui::Separator();
         ImGui::MenuItem("Log", nullptr, &m_showLogWindow);
         ImGui::MenuItem("Script Diagnostics", nullptr, &m_showScriptDiagnostics);
         if (ImGui::MenuItem("Script Source Editor", nullptr, m_showScriptSourceEditor))
