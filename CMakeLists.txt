@@ -246,6 +246,15 @@ if(BUILD_TESTING)
     target_link_libraries(ember_editor_theme_preferences_tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME ember_editor_theme_preferences_tests COMMAND ember_editor_theme_preferences_tests)
 
+    add_executable(ember_editor_theme_file_tests
+        tests/EditorThemeFileTests.cpp
+        src/Editor/EditorThemeFile.cpp
+        src/Engine/Core/FileSystem.cpp
+    )
+    target_include_directories(ember_editor_theme_file_tests PRIVATE src)
+    target_link_libraries(ember_editor_theme_file_tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME ember_editor_theme_file_tests COMMAND ember_editor_theme_file_tests)
+
     add_executable(ember_logging_tests
         tests/LoggingTests.cpp
         src/Engine/Core/Logger.cpp
