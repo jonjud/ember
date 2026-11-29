@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`c613715`](https://github.com/jonjud/ember/commit/c613715b1bb9b7018568c657eba32504b04503dc) — link theme file store into Editor |
-| Latest repository HEAD | `c613715b1bb9b7018568c657eba32504b04503dc` — Theme import/export UI linked into Editor |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46228187551) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
-| Latest CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46228187551) — **Success**; latest code HEAD verified |
-| Latest documentation CI | Pending documentation refresh |
-| Last completed milestone | Theme persistence and exchange v1: built-in Dark/Light preference persistence and validated `.embertheme` import/export; CI run 46228187551 Debug + Release Success |
-| Active milestone | Persist imported custom theme selection across Editor restarts. Imported themes currently apply for the current Editor session only. |
+| Last code commit | [`b7553e1`](https://github.com/jonjud/ember/commit/b7553e166e52eead11e1b7c662f9bb928d6436c5) — persist imported custom themes |
+| Latest repository HEAD | `b7553e166e52eead11e1b7c662f9bb928d6436c5` — imported custom theme persistence |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46229517980) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
+| Latest CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46229517980) — **Success**; latest code HEAD verified |
+| Latest documentation CI | Triggered by this status/roadmap refresh; pending |
+| Last completed milestone | Custom theme persistence: imported `.embertheme` is copied into the per-user Preferences directory and restored on Editor startup; missing/invalid stored themes safely fall back to Dark; CI run 46229517980 Debug + Release Success |
+| Active milestone | Studio themes and branding foundation — design and implement an Editor-only, versioned studio-branding configuration while preserving user theme overrides. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -196,7 +196,8 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 ## 6. Recent milestone log
 
 | 2026-11-29 | [Theme System v1, `a9c8053`, CI #12](https://github.com/jonjud/ember/actions/runs/46223608000) | Success; Windows Debug and Release Configure/Build/Engine Tests passed. Shared Dark/Light palette tokens now style Editor panels, Inspector, Hierarchy, accents, semantic diagnostics and viewport. Manual visual verification remains pending. |
-| 2026-11-29 | [Theme persistence and exchange v1, `c613715`, CI run 46228187551](https://github.com/jonjud/ember/actions/runs/46228187551) | Success; Debug + Release passed. Built-in theme preference persistence and validated `.embertheme` import/export are wired into the Editor; custom imported theme selection is session-only pending persistence. |
+| 2026-11-29 | [Theme persistence and exchange v1, `c613715`, CI run 46228187551](https://github.com/jonjud/ember/actions/runs/46228187551) | Success; Debug + Release passed. Built-in theme preference persistence and validated `.embertheme` import/export are wired into the Editor. |
+| 2026-11-29 | [Persist imported custom themes, `b7553e1`, CI run 46229517980](https://github.com/jonjud/ember/actions/runs/46229517980) | Success; Debug + Release passed. The Editor stores a stable per-user copy of the imported theme, restores it on startup, and falls back to Dark with a warning if the stored file is missing or invalid. |
 
 | 2026-11-29 | [Undo/Redo saved-position tracking, `92df060`, CI #398](https://github.com/jonjud/ember/actions/runs/46213863485) | Success; Windows Debug and Release Configure/Build/Engine Tests passed. History now tracks the exact saved cursor position across Undo/Redo, redo-branch replacement, history eviction and oversized snapshots. |
 | 2026-11-29 | [Flush pending Inspector transactions, `444c4e4`, CI #397](https://github.com/jonjud/ember/actions/runs/46212213837) | Success; pending continuous Inspector edits are committed before Undo/Redo, Play Mode and Save. |
@@ -249,7 +250,7 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 ---
 
-**Handoff:** Latest code HEAD is `c613715b1bb9b7018568c657eba32504b04503dc`; EMBER Windows CI run `46228187551` passed both Debug and Release Configure/Build/Engine Tests. Theme persistence and exchange v1 is complete: built-in Dark/Light preferences persist, and validated `.embertheme` files can be imported/exported. Imported custom themes currently apply only for the active Editor session; next focus is persisting that custom-theme selection safely across restarts. Undo/Redo transaction batching and saved-position tracking, multi-selection, Parent/Child hierarchy and atomic multi-edit Inspector are implemented and automated-tested. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language; Lua remains an optional gameplay scripting backend. Continue on `develop`; do not merge to `main`.
+**Handoff:** Latest code HEAD is `b7553e166e52eead11e1b7c662f9bb928d6436c5`; EMBER Windows CI run `46229517980` passed both Debug and Release Configure/Build/Engine Tests. Theme System v1, built-in Dark/Light preference persistence, validated `.embertheme` import/export, and imported custom-theme persistence are complete. Imported themes are copied into the per-user Preferences directory and restored on startup; missing/invalid stored themes fall back to Dark. Next focus is the Editor-only Studio themes and branding foundation. Undo/Redo transaction batching and saved-position tracking, multi-selection, Parent/Child hierarchy and atomic multi-edit Inspector are implemented and automated-tested. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language; Lua remains an optional gameplay scripting backend. Continue on `develop`; do not merge to `main`.
 
 | 2026-11-29 | [Multi-edit setter rollback, `9062fba`, CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) | Success; Debug and Release passed. Failed or throwing setters now trigger rollback including the component that failed after partial mutation. |
 
