@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `a7e77f5` — bounded LSP message codec and Windows Debug/Release CI passed |
-| Latest code HEAD | `a7e77f52934d7b27dc7da8bb39dfccfd6074e079` on `develop` |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46261213939) — **Success**; Windows Debug and Release passed for LSP message codec |
-| Latest CI | Success — LSP message codec, Windows Debug + Release |
+| Last code commit | `de6fbcb` — Windows binary-mode LSP fixture fix; CI passed |
+| Latest code HEAD | `de6fbcbf88ce3700dcbfc239188edff87f35c90d` on `develop` |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46263455562) — **Success**; Windows Debug and Release passed for LSP process adapter and binary-mode fixture |
+| Latest CI | Success — LSP process adapter, Windows Debug + Release |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | LSP message framing codec; Windows CI run 46261213939 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: optional clangd process and LSP initialization/capability negotiation. |
+| Last completed milestone | Optional LSP child-process adapter and initialize handshake fixture; Windows CI run 46263455562 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: clangd discovery and Editor project configuration, followed by call-hierarchy validation. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -318,3 +318,9 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 
 | 2026-11-29 | LSP process adapter and handshake fixture | Added portable child-process stdio adapter, bounded shutdown and fake-server initialize/capability test. Windows CI pending. |
+
+
+| 2026-11-29 | [LSP process adapter and Windows binary-mode fixture, `de6fbcb`, CI run 46263455562](https://github.com/jonjud/ember/actions/runs/46263455562) | Success; Windows Debug + Release passed. Fake LSP server now uses binary stdio to preserve byte-accurate Content-Length framing. |
+| 2026-11-29 | Optional clangd discovery | Added `EMBER_CLANGD_PATH` explicit executable/directory override, PATH discovery and Editor diagnostic logging. Missing clangd remains non-fatal; dedicated discovery tests added. CI pending. |
+
+**Latest handoff:** LSP codec and child-process handshake are CI-validated. Current slice adds optional clangd discovery without making it a build/runtime dependency. Next: expose the detected/configured path in Editor Project Settings, connect compilation-database selection and start a real clangd initialize/document-open diagnostic probe.

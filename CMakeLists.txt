@@ -212,6 +212,7 @@ add_executable(ember_editor
     src/Editor/CompilationDatabase.cpp
     src/Editor/LspMessageCodec.cpp
     src/Editor/LspProcess.cpp
+    src/Editor/ClangdDiscovery.cpp
     src/Editor/MarkdownRenderer.cpp
     src/Editor/EditorThemePreferences.cpp
     src/Editor/EditorThemeFile.cpp
@@ -700,6 +701,13 @@ if(BUILD_TESTING)
     target_include_directories(ember_lsp_message_codec_tests PRIVATE src)
     target_link_libraries(ember_lsp_message_codec_tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME ember_lsp_message_codec_tests COMMAND ember_lsp_message_codec_tests)
+
+    add_executable(ember_clangd_discovery_tests
+        tests/ClangdDiscoveryTests.cpp
+        src/Editor/ClangdDiscovery.cpp
+    )
+    target_include_directories(ember_clangd_discovery_tests PRIVATE src)
+    add_test(NAME ember_clangd_discovery_tests COMMAND ember_clangd_discovery_tests)
 
     add_executable(ember_lsp_process_tests
         tests/LspProcessTests.cpp

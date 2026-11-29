@@ -4,6 +4,7 @@
 #include "Editor/EditorThemeFile.hpp"
 #include "Editor/EditorStudioBranding.hpp"
 #include "Editor/KnowledgeHub.hpp"
+#include "Editor/ClangdDiscovery.hpp"
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
@@ -326,6 +327,18 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     }
 
     m_logger.Info("Editor", "Initializing EMBER Editor");
+
+    const char* clangdOverride = std::getenv("EMBER_CLANGD_PATH");
+    const char* processPath = std::getenv("PATH");
+    const auto clangdExecutable = ClangdDiscovery::Find(
+        clangdOverride != nullptr ? clangdOverride : "",
+        processPath != nullptr ? processPath : "");
+    if (clangdExecutable)
+        m_logger.Info("Code Intelligence",
+            "Found optional clangd executable: " + clangdExecutable->string());
+    else
+        m_logger.Info("Code Intelligence",
+            "clangd is not installed or not configured; Code Relationship Graph semantic indexing is unavailable");
     if (!SDL_Init(SDL_INIT_VIDEO))
     {
         m_logger.Error("Platform", std::string("SDL initialization failed: ") + SDL_GetError());
