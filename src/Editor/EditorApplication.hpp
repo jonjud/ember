@@ -134,6 +134,7 @@ private:
     SDL_Renderer* m_renderer = nullptr;
     std::unordered_map<std::string, SDL_Texture*> m_previewTextures;
     bool m_isRunning = false;
+    float m_dpiScale = 1.0F;
     bool m_pendingScriptExit = false;
     Scene m_scene{"Untitled Scene"};
     ComponentRegistry m_componentRegistry;

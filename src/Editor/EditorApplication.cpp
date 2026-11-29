@@ -108,7 +108,7 @@ ImU32 ToImU32(const ember::EditorColor& color)
     return ImGui::ColorConvertFloat4ToU32(ToImVec4(color));
 }
 
-void ApplyEditorTheme(const ember::EditorThemePalette& palette)
+void ApplyEditorTheme(const ember::EditorThemePalette& palette, float dpiScale)
 {
     ImGuiStyle& style = ImGui::GetStyle();
     ImVec4* colors = style.Colors;
@@ -150,22 +150,22 @@ void ApplyEditorTheme(const ember::EditorThemePalette& palette)
     colors[ImGuiCol_DragDropTarget] = ToImVec4(palette.accent);
     colors[ImGuiCol_NavHighlight] = ToImVec4(palette.accent);
 
-    style.WindowRounding = palette.windowRounding;
-    style.ChildRounding = palette.childRounding;
-    style.FrameRounding = palette.frameRounding;
-    style.PopupRounding = palette.popupRounding;
-    style.ScrollbarRounding = palette.scrollbarRounding;
-    style.GrabRounding = palette.grabRounding;
-    style.WindowBorderSize = palette.windowBorderSize;
-    style.FrameBorderSize = palette.frameBorderSize;
-    style.PopupBorderSize = palette.popupBorderSize;
-    style.WindowPadding = ImVec2(palette.windowPaddingX, palette.windowPaddingY);
-    style.FramePadding = ImVec2(palette.framePaddingX, palette.framePaddingY);
-    style.ItemSpacing = ImVec2(palette.itemSpacingX, palette.itemSpacingY);
-    style.ItemInnerSpacing = ImVec2(palette.itemInnerSpacingX, palette.itemInnerSpacingY);
-    style.IndentSpacing = palette.indentSpacing;
-    style.ScrollbarSize = palette.scrollbarSize;
-    style.GrabMinSize = palette.grabMinSize;
+    style.WindowRounding = palette.windowRounding * dpiScale;
+    style.ChildRounding = palette.childRounding * dpiScale;
+    style.FrameRounding = palette.frameRounding * dpiScale;
+    style.PopupRounding = palette.popupRounding * dpiScale;
+    style.ScrollbarRounding = palette.scrollbarRounding * dpiScale;
+    style.GrabRounding = palette.grabRounding * dpiScale;
+    style.WindowBorderSize = palette.windowBorderSize * dpiScale;
+    style.FrameBorderSize = palette.frameBorderSize * dpiScale;
+    style.PopupBorderSize = palette.popupBorderSize * dpiScale;
+    style.WindowPadding = ImVec2(palette.windowPaddingX * dpiScale, palette.windowPaddingY * dpiScale);
+    style.FramePadding = ImVec2(palette.framePaddingX * dpiScale, palette.framePaddingY * dpiScale);
+    style.ItemSpacing = ImVec2(palette.itemSpacingX * dpiScale, palette.itemSpacingY * dpiScale);
+    style.ItemInnerSpacing = ImVec2(palette.itemInnerSpacingX * dpiScale, palette.itemInnerSpacingY * dpiScale);
+    style.IndentSpacing = palette.indentSpacing * dpiScale;
+    style.ScrollbarSize = palette.scrollbarSize * dpiScale;
+    style.GrabMinSize = palette.grabMinSize * dpiScale;
 }
 
 bool IsDefaultInputAction(std::string_view action)
@@ -396,8 +396,8 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     {
         m_logger.Warning("Editor", "Could not resolve Editor executable path for bundled fonts");
     }
-    ApplyEditorTheme(GetActiveThemePalette());
-    ImGui::GetStyle().ScaleAllSizes(dpiScale);
+    m_dpiScale = dpiScale;
+    ApplyEditorTheme(GetActiveThemePalette(), m_dpiScale);
 
     if (!ImGui_ImplSDL3_InitForSDLRenderer(m_window, m_renderer))
     {
@@ -893,7 +893,7 @@ void EditorApplication::ProcessEvents()
 
 void EditorApplication::Render()
 {
-    ApplyEditorTheme(GetActiveThemePalette());
+    ApplyEditorTheme(GetActiveThemePalette(), m_dpiScale);
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
     ImGui::NewFrame();
@@ -3822,18 +3822,21 @@ void EditorApplication::DrawConsoleWindow()
                         ImGui::TextDisabled(
                             "No script diagnostics. All active scripts are healthy.");
                     }
-                    else if (ImGui::BeginChild("ScriptDiagnosticList",
-                        ImVec2(0.0F, 0.0F), ImGuiChildFlags_Borders))
+                    else
                     {
-                        ImGui::PushStyleColor(ImGuiCol_Text,
-                            ToImVec4(GetActiveThemePalette().scriptDiagnostic));
-                        for (std::size_t index = 0; index < diagnostics.size(); ++index)
+                        if (ImGui::BeginChild("ScriptDiagnosticList",
+                            ImVec2(0.0F, 0.0F), ImGuiChildFlags_Borders))
                         {
-                            ImGui::PushID(static_cast<int>(index));
-                            ImGui::BulletText("%s", diagnostics[index].c_str());
-                            ImGui::PopID();
+                            ImGui::PushStyleColor(ImGuiCol_Text,
+                                ToImVec4(GetActiveThemePalette().scriptDiagnostic));
+                            for (std::size_t index = 0; index < diagnostics.size(); ++index)
+                            {
+                                ImGui::PushID(static_cast<int>(index));
+                                ImGui::BulletText("%s", diagnostics[index].c_str());
+                                ImGui::PopID();
+                            }
+                            ImGui::PopStyleColor();
                         }
-                        ImGui::PopStyleColor();
                         ImGui::EndChild();
                     }
                 }
