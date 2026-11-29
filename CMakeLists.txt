@@ -214,6 +214,18 @@ add_executable(ember_editor
 target_include_directories(ember_editor PRIVATE src)
 target_link_libraries(ember_editor PRIVATE ember_engine ember_imgui SDL3::SDL3)
 
+# Bundle the SIL Open Font License Noto Sans Thai font with the Editor.
+add_custom_command(TARGET ember_editor POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:ember_editor>/fonts"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/NotoSansThai-VF.ttf"
+        "$<TARGET_FILE_DIR:ember_editor>/fonts/NotoSansThai-VF.ttf"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-NotoSansThai.txt"
+        "$<TARGET_FILE_DIR:ember_editor>/fonts/OFL-NotoSansThai.txt"
+    VERBATIM
+)
+
 # Standalone game runtime: intentionally excludes Dear ImGui and all Editor code.
 add_executable(ember_runtime
     src/Runtime/main.cpp

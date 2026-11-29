@@ -364,8 +364,26 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
+    ImGuiIO& imguiIO = ImGui::GetIO();
+    imguiIO.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    const float dpiScale = std::max(SDL_GetWindowDisplayScale(m_window), 1.0F);
+    const char* fontBasePath = SDL_GetBasePath();
+    if (fontBasePath != nullptr)
+    {
+        const std::filesystem::path thaiFontPath =
+            std::filesystem::u8path(fontBasePath) / "fonts" / "NotoSansThai-VF.ttf";
+        ImFont* thaiFont = imguiIO.Fonts->AddFontFromFileTTF(
+            thaiFontPath.string().c_str(), 16.0F * dpiScale, nullptr,
+            imguiIO.Fonts->GetGlyphRangesThai());
+        if (thaiFont != nullptr) imguiIO.FontDefault = thaiFont;
+        else m_logger.Warning("Editor", "Could not load bundled Noto Sans Thai font; using ImGui default font");
+    }
+    else
+    {
+        m_logger.Warning("Editor", "Could not resolve Editor executable path for bundled fonts");
+    }
     ApplyEditorTheme(GetActiveThemePalette());
-    ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    ImGui::GetStyle().ScaleAllSizes(dpiScale);
 
     if (!ImGui_ImplSDL3_InitForSDLRenderer(m_window, m_renderer))
     {
