@@ -907,8 +907,7 @@ void EditorApplication::Render()
     DrawAssetBrowser();
     DrawInputSettings();
     DrawProjectSettings();
-    DrawScriptDiagnostics();
-    DrawLogWindow();
+    DrawConsoleWindow();
     DrawScriptSourceEditor();
     DrawViewport();
     DrawUnsavedChangesModal();
@@ -974,8 +973,7 @@ void EditorApplication::DrawDockSpace()
         ImGui::DockBuilderDockWindow("2D Viewport", center);
         ImGui::DockBuilderDockWindow("Input Settings", bottom);
         ImGui::DockBuilderDockWindow("Project Settings", bottom);
-        ImGui::DockBuilderDockWindow("Log", bottom);
-        ImGui::DockBuilderDockWindow("Script Diagnostics", bottom);
+        ImGui::DockBuilderDockWindow("Console", bottom);
         ImGui::DockBuilderFinish(dockspaceId);
     }
     ImGui::End();
@@ -1290,8 +1288,7 @@ void EditorApplication::DrawMenuBar()
         if (ImGui::MenuItem("Reset Layout"))
             m_resetDockLayoutRequested = true;
         ImGui::Separator();
-        ImGui::MenuItem("Log", nullptr, &m_showLogWindow);
-        ImGui::MenuItem("Script Diagnostics", nullptr, &m_showScriptDiagnostics);
+        ImGui::MenuItem("Console", nullptr, &m_showConsoleWindow);
         if (ImGui::MenuItem("Script Source Editor", nullptr, m_showScriptSourceEditor))
         {
             if (m_showScriptSourceEditor && m_scriptSourceDirty)
@@ -3736,105 +3733,113 @@ void EditorApplication::DrawViewport()
     ImGui::End();
 }
 
-void EditorApplication::DrawLogWindow()
+void EditorApplication::DrawConsoleWindow()
 {
-    if (!m_showLogWindow) return;
+    if (!m_showConsoleWindow) return;
 
-    ImGui::SetNextWindowSize(ImVec2(620.0F, 300.0F), ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Log", &m_showLogWindow))
+    ImGui::SetNextWindowSize(ImVec2(700.0F, 300.0F), ImGuiCond_FirstUseEver);
+    if (ImGui::Begin("Console", &m_showConsoleWindow))
     {
-        const auto entries = m_logger.Snapshot();
-        if (ImGui::Button("Clear")) m_logger.Clear();
-        ImGui::SameLine();
-        ImGui::TextDisabled("%zu / %zu entries", entries.size(), m_logger.Capacity());
-
-        ImGui::SetNextItemWidth(180.0F);
-        ImGui::InputTextWithHint("##LogTextFilter", "Filter category or message", m_logTextFilter, sizeof(m_logTextFilter));
-        ImGui::SameLine();
-        static constexpr const char* levelNames[] = {
-            "All levels", "Trace", "Debug", "Info", "Warning", "Error", "Critical"
-        };
-        ImGui::SetNextItemWidth(130.0F);
-        ImGui::Combo("##LogLevelFilter", &m_logLevelFilter, levelNames,
-            static_cast<int>(std::size(levelNames)));
-        ImGui::Separator();
-
-        const std::string filter = m_logTextFilter;
-        std::size_t visibleCount = 0;
-        if (ImGui::BeginChild("EngineLogEntries", ImVec2(0.0F, 0.0F), ImGuiChildFlags_Borders))
+        if (ImGui::BeginTabBar("EMBERConsoleTabs"))
         {
-            for (std::size_t index = 0; index < entries.size(); ++index)
+            if (ImGui::BeginTabItem("Log"))
             {
-                const LogEntry& entry = entries[index];
-                if (m_logLevelFilter != 0 &&
-                    static_cast<int>(entry.level) != m_logLevelFilter - 1)
-                    continue;
-                if (!filter.empty() &&
-                    entry.category.find(filter) == std::string::npos &&
-                    entry.message.find(filter) == std::string::npos)
-                    continue;
-
-                ++visibleCount;
-                ImGui::PushID(static_cast<int>(index));
-                const EditorThemePalette palette = GetActiveThemePalette();
-                ImVec4 color = ToImVec4(palette.text);
-                if (entry.level == LogLevel::Warning) color = ToImVec4(palette.warning);
-                else if (entry.level == LogLevel::Error || entry.level == LogLevel::Critical)
-                    color = ToImVec4(palette.error);
-                else if (entry.level == LogLevel::Debug || entry.level == LogLevel::Trace)
-                    color = ToImVec4(palette.logDebug);
-                ImGui::TextColored(color, "[%llu] [%s] [%s]",
-                    static_cast<unsigned long long>(entry.sequence), ToString(entry.level), entry.category.c_str());
+                const auto entries = m_logger.Snapshot();
+                if (ImGui::Button("Clear")) m_logger.Clear();
                 ImGui::SameLine();
-                ImGui::TextWrapped("%s", entry.message.c_str());
-                ImGui::PopID();
-            }
-            if (visibleCount == 0)
-                ImGui::TextDisabled(entries.empty() ? "No log entries yet." : "No entries match the current filters.");
-        }
-        ImGui::EndChild();
-    }
-    ImGui::End();
-}
+                ImGui::TextDisabled("%zu / %zu entries", entries.size(), m_logger.Capacity());
 
-void EditorApplication::DrawScriptDiagnostics()
-{
-    if (!m_showScriptDiagnostics) return;
+                ImGui::SetNextItemWidth(180.0F);
+                ImGui::InputTextWithHint("##LogTextFilter", "Filter category or message",
+                    m_logTextFilter, sizeof(m_logTextFilter));
+                ImGui::SameLine();
+                static constexpr const char* levelNames[] = {
+                    "All levels", "Trace", "Debug", "Info", "Warning", "Error", "Critical"
+                };
+                ImGui::SetNextItemWidth(130.0F);
+                ImGui::Combo("##LogLevelFilter", &m_logLevelFilter, levelNames,
+                    static_cast<int>(std::size(levelNames)));
+                ImGui::Separator();
 
-    ImGui::SetNextWindowSize(ImVec2(420.0F, 220.0F), ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Script Diagnostics", &m_showScriptDiagnostics))
-    {
-        if (!m_isPlaying)
-        {
-            ImGui::TextDisabled("Start Play Mode to inspect script runtime diagnostics.");
-        }
-        else
-        {
-            const auto& diagnostics = m_playScene.GetScriptDiagnostics();
-            ImGui::Text("Runtime instances: %zu", m_playScene.GetScriptInstanceCount());
-            ImGui::SameLine();
-            ImGui::Text("Diagnostics: %zu", diagnostics.size());
-            ImGui::Separator();
-
-            if (diagnostics.empty())
-            {
-                ImGui::TextDisabled("No script diagnostics. All active scripts are healthy.");
-            }
-            else
-            {
-                if (ImGui::BeginChild("ScriptDiagnosticList", ImVec2(0.0F, 0.0F), ImGuiChildFlags_Borders))
+                const std::string filter = m_logTextFilter;
+                const EditorThemePalette palette = GetActiveThemePalette();
+                std::size_t visibleCount = 0;
+                if (ImGui::BeginChild("EngineLogEntries", ImVec2(0.0F, 0.0F),
+                    ImGuiChildFlags_Borders))
                 {
-                    ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(GetActiveThemePalette().scriptDiagnostic));
-                    for (std::size_t index = 0; index < diagnostics.size(); ++index)
+                    for (std::size_t index = 0; index < entries.size(); ++index)
                     {
+                        const LogEntry& entry = entries[index];
+                        if (m_logLevelFilter != 0 &&
+                            static_cast<int>(entry.level) != m_logLevelFilter - 1)
+                            continue;
+                        if (!filter.empty() &&
+                            entry.category.find(filter) == std::string::npos &&
+                            entry.message.find(filter) == std::string::npos)
+                            continue;
+
+                        ++visibleCount;
                         ImGui::PushID(static_cast<int>(index));
-                        ImGui::BulletText("%s", diagnostics[index].c_str());
+                        ImVec4 color = ToImVec4(palette.text);
+                        if (entry.level == LogLevel::Warning) color = ToImVec4(palette.warning);
+                        else if (entry.level == LogLevel::Error || entry.level == LogLevel::Critical)
+                            color = ToImVec4(palette.error);
+                        else if (entry.level == LogLevel::Debug || entry.level == LogLevel::Trace)
+                            color = ToImVec4(palette.logDebug);
+                        ImGui::TextColored(color, "[%llu] [%s] [%s]",
+                            static_cast<unsigned long long>(entry.sequence),
+                            ToString(entry.level), entry.category.c_str());
+                        ImGui::SameLine();
+                        ImGui::TextWrapped("%s", entry.message.c_str());
                         ImGui::PopID();
                     }
-                    ImGui::PopStyleColor();
+                    if (visibleCount == 0)
+                        ImGui::TextDisabled(entries.empty() ? "No log entries yet."
+                            : "No entries match the current filters.");
                 }
                 ImGui::EndChild();
+                ImGui::EndTabItem();
             }
+
+            if (ImGui::BeginTabItem("Script Diagnostics"))
+            {
+                if (!m_isPlaying)
+                {
+                    ImGui::TextDisabled(
+                        "Start Play Mode to inspect script runtime diagnostics.");
+                }
+                else
+                {
+                    const auto& diagnostics = m_playScene.GetScriptDiagnostics();
+                    ImGui::Text("Runtime instances: %zu",
+                        m_playScene.GetScriptInstanceCount());
+                    ImGui::SameLine();
+                    ImGui::Text("Diagnostics: %zu", diagnostics.size());
+                    ImGui::Separator();
+
+                    if (diagnostics.empty())
+                    {
+                        ImGui::TextDisabled(
+                            "No script diagnostics. All active scripts are healthy.");
+                    }
+                    else if (ImGui::BeginChild("ScriptDiagnosticList",
+                        ImVec2(0.0F, 0.0F), ImGuiChildFlags_Borders))
+                    {
+                        ImGui::PushStyleColor(ImGuiCol_Text,
+                            ToImVec4(GetActiveThemePalette().scriptDiagnostic));
+                        for (std::size_t index = 0; index < diagnostics.size(); ++index)
+                        {
+                            ImGui::PushID(static_cast<int>(index));
+                            ImGui::BulletText("%s", diagnostics[index].c_str());
+                            ImGui::PopID();
+                        }
+                        ImGui::PopStyleColor();
+                        ImGui::EndChild();
+                    }
+                }
+                ImGui::EndTabItem();
+            }
+            ImGui::EndTabBar();
         }
     }
     ImGui::End();

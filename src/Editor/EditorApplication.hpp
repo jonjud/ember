@@ -82,8 +82,7 @@ private:
     void DrawAssetBrowser();
     void DrawInputSettings();
     void DrawProjectSettings();
-    void DrawScriptDiagnostics();
-    void DrawLogWindow();
+    void DrawConsoleWindow();
     void DrawScriptSourceEditor();
     void OpenSelectedScriptSource();
     void SaveScriptSource();
@@ -197,8 +196,7 @@ private:
     bool m_snapTransforms = false;
     bool m_showPhysicsDebugOverlay = false;
     bool m_resetDockLayoutRequested = false;
-    bool m_showScriptDiagnostics = true;
-    bool m_showLogWindow = true;
+    bool m_showConsoleWindow = true;
     bool m_showScriptSourceEditor = false;
     bool m_scriptSourceDirty = false;
     bool m_allowScriptSourceClose = false;
