@@ -12,6 +12,7 @@ struct DocumentationPage
     std::string title;
     std::string path;
     std::string category;
+    std::string section;
     std::string summary;
     std::string locale;
     std::string engineVersion;

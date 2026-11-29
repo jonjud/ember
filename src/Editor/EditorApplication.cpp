@@ -3777,68 +3777,72 @@ void EditorApplication::DrawViewport()
 void EditorApplication::DrawDocumentationCenter()
 {
     if (!m_showDocumentationCenter) return;
-
+    struct NavigationSection { const char* id; const char* label; };
+    static constexpr NavigationSection sections[] = {
+        {"getting-started", "Getting Started"}, {"tutorials", "Tutorials"},
+        {"feature-guides", "Feature Guides"}, {"api-reference", "API Reference / Technical Reference"},
+        {"troubleshooting", "Troubleshooting"}, {"release-notes", "Release Notes"},
+        {"example-projects", "Example Projects"}, {"verification", "Verification Checklists"}
+    };
     ImGui::SetNextWindowSize(ImVec2(1000.0F, 680.0F), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("EMBER Documentation Center", &m_showDocumentationCenter))
     {
         ImGui::TextDisabled("Offline documentation · EMBER %s",
-            m_knowledgeHub.GetEngineVersion().empty()
-                ? "version unavailable" : m_knowledgeHub.GetEngineVersion().c_str());
+            m_knowledgeHub.GetEngineVersion().empty() ? "version unavailable" : m_knowledgeHub.GetEngineVersion().c_str());
         ImGui::SetNextItemWidth(-1.0F);
-        ImGui::InputTextWithHint("##DocumentationSearch",
-            "Search guides, features, categories and tags...",
+        ImGui::InputTextWithHint("##DocumentationSearch", "Search guides, features, categories and tags...",
             m_documentationSearch.data(), m_documentationSearch.size());
         ImGui::Separator();
-
-        if (!m_documentationError.empty())
-        {
-            ImGui::TextWrapped("Documentation error: %s", m_documentationError.c_str());
-        }
-        else if (m_knowledgeHub.GetPages().empty())
-        {
-            ImGui::TextWrapped("Documentation is unavailable. Ensure the documentation folder is beside the Editor executable.");
-        }
+        if (!m_documentationError.empty()) ImGui::TextWrapped("Documentation error: %s", m_documentationError.c_str());
+        else if (m_knowledgeHub.GetPages().empty()) ImGui::TextWrapped("Documentation is unavailable. Ensure the documentation folder is beside the Editor executable.");
         else
         {
             const auto matches = m_knowledgeHub.Search(m_documentationSearch.data());
-            ImGui::BeginChild("DocumentationNavigation", ImVec2(265.0F, 0.0F),
-                ImGuiChildFlags_Borders);
-            ImGui::TextDisabled("%zu pages", matches.size());
+            ImGui::BeginChild("DocumentationNavigation", ImVec2(290.0F, 0.0F), ImGuiChildFlags_Borders);
+            ImGui::TextDisabled("%zu matching pages", matches.size());
             ImGui::Separator();
-            for (const std::size_t index : matches)
+            for (const NavigationSection& section : sections)
             {
-                const auto& page = m_knowledgeHub.GetPages()[index];
-                ImGui::PushID(page.id.c_str());
-                if (ImGui::Selectable(page.title.c_str(),
-                    index == m_selectedDocumentationPage))
+                std::size_t count = 0;
+                for (const auto index : matches) if (m_knowledgeHub.GetPages()[index].section == section.id) ++count;
+                ImGui::PushID(section.id);
+                char label[128]{};
+                std::snprintf(label, sizeof(label), "%s (%zu)", section.label, count);
+                if (ImGui::TreeNodeEx(section.id, ImGuiTreeNodeFlags_DefaultOpen, "%s", label))
                 {
-                    m_selectedDocumentationPage = index;
-                    std::string error;
-                    if (!m_knowledgeHub.ReadPage(index, m_documentationContent, error))
-                        m_documentationError = std::move(error);
-                    else
-                        m_documentationError.clear();
+                    if (count == 0) ImGui::TextDisabled("No published pages yet.");
+                    else for (const auto index : matches)
+                    {
+                        const auto& page = m_knowledgeHub.GetPages()[index];
+                        if (page.section != section.id) continue;
+                        ImGui::PushID(page.id.c_str());
+                        if (ImGui::Selectable(page.title.c_str(), index == m_selectedDocumentationPage))
+                        {
+                            m_selectedDocumentationPage = index;
+                            std::string error;
+                            if (!m_knowledgeHub.ReadPage(index, m_documentationContent, error)) m_documentationError = std::move(error);
+                            else m_documentationError.clear();
+                        }
+                        ImGui::PopID();
+                    }
+                    ImGui::TreePop();
                 }
-                ImGui::TextDisabled("%s", page.category.c_str());
                 ImGui::PopID();
             }
             ImGui::EndChild();
             ImGui::SameLine();
-
-            ImGui::BeginChild("DocumentationArticle", ImVec2(0.0F, 0.0F),
-                ImGuiChildFlags_Borders);
-            if (!m_documentationContent.empty())
+            ImGui::BeginChild("DocumentationArticle", ImVec2(0.0F, 0.0F), ImGuiChildFlags_Borders);
+            if (!m_documentationContent.empty() && m_selectedDocumentationPage < m_knowledgeHub.GetPages().size())
             {
                 const auto& page = m_knowledgeHub.GetPages()[m_selectedDocumentationPage];
-                ImGui::TextDisabled("%s · EMBER %s",
-                    page.category.c_str(), page.engineVersion.c_str());
+                ImGui::TextDisabled("%s · %s · EMBER %s", page.section.c_str(), page.category.c_str(), page.engineVersion.c_str());
                 ImGui::Separator();
-                m_markdownRenderer.Render(m_documentationContent,
-                    m_knowledgeHub.GetRoot(), m_renderer);
+                m_markdownRenderer.Render(m_documentationContent, m_knowledgeHub.GetRoot(), m_renderer);
             }
             else
             {
                 ImGui::TextWrapped("Select a page to read. Search by title, summary, category or tag.");
+                ImGui::TextDisabled("Tutorials, troubleshooting articles, release notes and runnable example projects will appear here as they are published.");
             }
             ImGui::EndChild();
         }

@@ -54,6 +54,7 @@ bool KnowledgeHub::Load(const std::filesystem::path& docsRoot)
                 !item.contains("title") || !item["title"].is_string() ||
                 !item.contains("path") || !item["path"].is_string() ||
                 !item.contains("category") || !item["category"].is_string() ||
+                !item.contains("section") || !item["section"].is_string() ||
                 !item.contains("summary") || !item["summary"].is_string() ||
                 !item.contains("engine_version") || !item["engine_version"].is_string() ||
                 !item.contains("locale") || !item["locale"].is_string() ||
@@ -69,6 +70,7 @@ bool KnowledgeHub::Load(const std::filesystem::path& docsRoot)
             page.title = item["title"].get<std::string>();
             page.path = item["path"].get<std::string>();
             page.category = item["category"].get<std::string>();
+            page.section = item["section"].get<std::string>();
             page.summary = item["summary"].get<std::string>();
             page.engineVersion = item["engine_version"].get<std::string>();
             page.locale = item["locale"].get<std::string>();
@@ -84,7 +86,10 @@ bool KnowledgeHub::Load(const std::filesystem::path& docsRoot)
             }
 
             const std::filesystem::path relative(page.path);
-            if (page.id.empty() || page.title.empty() || relative.empty() ||
+            static const std::set<std::string> allowedSections{
+                "getting-started", "tutorials", "feature-guides", "api-reference",
+                "troubleshooting", "release-notes", "example-projects", "verification"};
+            if (page.id.empty() || page.title.empty() || !allowedSections.contains(page.section) || relative.empty() ||
                 relative.is_absolute() || relative.extension() != ".md" ||
                 page.engineVersion != m_engineVersion || page.locale != "en" ||
                 !ids.insert(page.id).second)

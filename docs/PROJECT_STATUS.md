@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `PENDING` — Markdown Renderer v1 |
-| Latest code HEAD | `PENDING` — Markdown Renderer v1 |
+| Last code commit | `b419a25` — Markdown Renderer v1 |
+| Latest code HEAD | `b419a25963beb6aae8eb1a73799bf2a5bff448aa` — Markdown Renderer v1 |
 | Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46234817544) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for the workspace feature set |
-| Latest CI | [Run 46235011269](https://github.com/jonjud/ember/actions/runs/46235011269) — **Success**; Windows Debug + Release passed, including DPI-scale follow-up |
+| Latest CI | [Run 46242823036](https://github.com/jonjud/ember/actions/runs/46242823036) — **Success**; Windows Debug + Release Configure/Build/Engine Tests passed |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | Editor workspace hardening: SDL dialog queue, Thai OFL font/DPI scaling, ImGui docking, themed viewport colors/metrics and unified Console. Windows CI runs 46234817544 and 46235011269 passed Debug + Release. |
-| Active milestone | Phase 7 Knowledge Hub: versioned offline catalog, searchable Documentation Center and Markdown Renderer v1 implemented; next is navigation taxonomy and contextual help. |
+| Last completed milestone | Markdown Renderer v1; Windows CI run 46242823036 passed Debug + Release. |
+| Active milestone | Phase 7 Knowledge Hub: navigation taxonomy implemented; next is contextual help and documentation-to-source/API cross-links. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -276,4 +276,6 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 | 2026-11-29 | [Editor workspace hardening, `7f3ba1a`, CI run 46235011269](https://github.com/jonjud/ember/actions/runs/46235011269) | Success; Windows Debug + Release passed. Includes DPI-change font scaling follow-up. |
 
-| 2026-11-29 | Markdown Renderer v1 | Added Markdown tables, HTTP(S)-only links, local images confined to the documentation root, inline code and basic syntax highlighting. Added URL/path/table parser regression tests. Windows CI pending. |
+| 2026-11-29 | [Markdown Renderer v1, `b419a25`, CI run 46242823036](https://github.com/jonjud/ember/actions/runs/46242823036) | Success; Windows Debug + Release passed. Added Markdown tables, safe links/images, inline code and basic syntax highlighting. |
+
+| 2026-11-29 | Documentation navigation taxonomy | Catalog sections and grouped Editor navigation implemented; empty planned sections remain visible, and verification checklists are separate. |

@@ -23,7 +23,7 @@ int main()
     std::filesystem::create_directories(root / "guides");
     {
         std::ofstream catalog(root / "knowledge-hub" / "catalog.json");
-        catalog << R"({"schema_version":1,"engine_version":"0.1.0","pages":[{"id":"getting-started","title":"Getting Started","path":"guides/start.md","category":"guide","summary":"Create your first project","locale":"en","engine_version":"0.1.0","tags":["beginner","project"]}]})";
+        catalog << R"({"schema_version":1,"engine_version":"0.1.0","pages":[{"id":"getting-started","title":"Getting Started","path":"guides/start.md","category":"guide","section":"getting-started","summary":"Create your first project","locale":"en","engine_version":"0.1.0","tags":["beginner","project"]}]})";
         std::ofstream page(root / "guides" / "start.md");
         page << "# Getting Started\nCreate your first project.\n";
     }
@@ -31,6 +31,7 @@ int main()
     ember::KnowledgeHub hub;
     Check(hub.Load(root), "loads a valid versioned documentation catalog");
     Check(hub.GetPages().size() == 1, "exposes catalog page metadata");
+    Check(hub.GetPages()[0].section == "getting-started", "loads the navigation section");
     Check(hub.Search("BEGINNER").size() == 1, "search is case-insensitive and includes tags");
     Check(hub.Search("missing").empty(), "search returns no unrelated pages");
     std::string content, error;
@@ -40,7 +41,7 @@ int main()
 
     {
         std::ofstream catalog(root / "knowledge-hub" / "catalog.json");
-        catalog << R"({"schema_version":1,"engine_version":"9.9.9","pages":[{"id":"bad","title":"Bad","path":"../outside.md","category":"guide","summary":"bad","locale":"en","engine_version":"9.9.9","tags":["bad"]}]})";
+        catalog << R"({"schema_version":1,"engine_version":"9.9.9","pages":[{"id":"bad","title":"Bad","path":"../outside.md","category":"guide","section":"not-a-section","summary":"bad","locale":"en","engine_version":"9.9.9","tags":["bad"]}]})";
     }
     Check(!hub.Load(root), "rejects a page whose path escapes the documentation root");
     Check(!hub.GetError().empty(), "reports catalog and page validation errors");

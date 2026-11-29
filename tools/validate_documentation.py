@@ -16,6 +16,10 @@ ALLOWED_CATEGORIES = {
     "overview", "guide", "reference", "design", "troubleshooting",
     "verification", "release-notes", "examples",
 }
+ALLOWED_SECTIONS = {
+    "getting-started", "tutorials", "feature-guides", "api-reference",
+    "troubleshooting", "release-notes", "example-projects", "verification",
+}
 ERRORS: list[str] = []
 
 
@@ -67,7 +71,7 @@ def main() -> int:
         if not isinstance(page, dict):
             fail(f"{label}: entry must be an object")
             continue
-        required = ("id", "title", "path", "category", "summary", "locale", "engine_version", "tags")
+        required = ("id", "title", "path", "category", "section", "summary", "locale", "engine_version", "tags")
         for key in required:
             if key not in page:
                 fail(f"{label}: missing {key}")
@@ -90,6 +94,8 @@ def main() -> int:
             fail(f"{label}: path must resolve to an existing Markdown file under docs/: {relative}")
         if page.get("category") not in ALLOWED_CATEGORIES:
             fail(f"{label}: unsupported category {page.get('category')}")
+        if page.get("section") not in ALLOWED_SECTIONS:
+            fail(f"{label}: unsupported navigation section {page.get('section')}")
         if page.get("locale") != "en":
             fail(f"{label}: locale must be en until translated content is added")
         if page.get("engine_version") != engine_version:

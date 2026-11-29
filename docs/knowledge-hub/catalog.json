@@ -15,7 +15,8 @@
         "architecture",
         "engine",
         "overview"
-      ]
+      ],
+      "section": "getting-started"
     },
     {
       "id": "asset-import",
@@ -29,7 +30,8 @@
         "assets",
         "import",
         "workflow"
-      ]
+      ],
+      "section": "feature-guides"
     },
     {
       "id": "audio-design",
@@ -43,7 +45,8 @@
         "audio",
         "runtime",
         "components"
-      ]
+      ],
+      "section": "api-reference"
     },
     {
       "id": "audio-verification",
@@ -56,7 +59,8 @@
       "tags": [
         "audio",
         "verification"
-      ]
+      ],
+      "section": "verification"
     },
     {
       "id": "editor-workspace",
@@ -70,7 +74,8 @@
         "editor",
         "workspace",
         "theme"
-      ]
+      ],
+      "section": "getting-started"
     },
     {
       "id": "input-actions",
@@ -83,7 +88,8 @@
       "tags": [
         "input",
         "verification"
-      ]
+      ],
+      "section": "verification"
     },
     {
       "id": "joints-design",
@@ -97,7 +103,8 @@
         "physics",
         "joints",
         "components"
-      ]
+      ],
+      "section": "api-reference"
     },
     {
       "id": "multiple-colliders",
@@ -111,7 +118,8 @@
         "physics",
         "colliders",
         "components"
-      ]
+      ],
+      "section": "api-reference"
     },
     {
       "id": "physics-design",
@@ -125,7 +133,8 @@
         "physics",
         "2d",
         "reference"
-      ]
+      ],
+      "section": "api-reference"
     },
     {
       "id": "physics-verification",
@@ -138,7 +147,8 @@
       "tags": [
         "physics",
         "verification"
-      ]
+      ],
+      "section": "verification"
     },
     {
       "id": "play-mode",
@@ -152,7 +162,8 @@
         "editor",
         "runtime",
         "play-mode"
-      ]
+      ],
+      "section": "getting-started"
     },
     {
       "id": "project-configuration",
@@ -166,7 +177,8 @@
         "project",
         "configuration",
         "serialization"
-      ]
+      ],
+      "section": "getting-started"
     },
     {
       "id": "scripting-design",
@@ -180,7 +192,8 @@
         "scripting",
         "lua",
         "cpp"
-      ]
+      ],
+      "section": "feature-guides"
     },
     {
       "id": "scripting-verification",
@@ -193,7 +206,8 @@
       "tags": [
         "scripting",
         "verification"
-      ]
+      ],
+      "section": "verification"
     },
     {
       "id": "studio-branding",
@@ -207,7 +221,8 @@
         "editor",
         "branding",
         "customization"
-      ]
+      ],
+      "section": "feature-guides"
     },
     {
       "id": "ui-verification",
@@ -221,7 +236,8 @@
         "ui",
         "runtime",
         "verification"
-      ]
+      ],
+      "section": "verification"
     }
   ]
 }

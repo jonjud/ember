@@ -4,7 +4,8 @@ This directory defines the first offline documentation bundle contract. The Edit
 
 ## Content layout
 
-- `catalog.json` is the authoritative page index. Each page has a stable ID, title, relative Markdown path, category, short summary, locale, Engine version and search tags.
+- `catalog.json` is the authoritative page index. Each page has a stable ID, title, relative Markdown path, navigation section, category, short summary, locale, Engine version and search tags.
+- Navigation sections are Getting Started, Tutorials, Feature Guides, API Reference / Technical Reference, Troubleshooting, Release Notes and Example Projects. Verification checklists are separate. Empty sections stay visible so users can distinguish planned content from a loading failure.
 - `../*.md` contains the current design references, guides and verification checklists.
 - `templates/GUIDE_TEMPLATE.md` is the required starting point for task-oriented user guides.
 - `templates/EXAMPLE_PROJECT_STANDARD.md` defines the acceptance criteria for runnable example projects.
@@ -32,4 +33,4 @@ CMake copies the complete `docs/` tree beside the Editor executable under `docum
 ## Validation
 
 Run `python tools/validate_documentation.py` from the repository root. The same validator is registered with CTest when a Python 3 interpreter is available.
-\n## Editor viewer\n\nThe Editor opens **Help → Documentation Center** (also available under Window). Search matches page titles, summaries, categories, stable IDs and tags. The initial Markdown renderer supports headings, paragraphs, lists, blockquotes and fenced code blocks; richer Markdown features and contextual help are follow-on work. The viewer loads the versioned catalog from the bundled offline documentation directory and does not make network requests.\n
+\n## Editor viewer\n\nThe Editor opens **Help → Documentation Center** (also available under Window). Search matches page titles, summaries, categories, stable IDs and tags. The viewer groups pages into the Knowledge Hub taxonomy and shows empty sections explicitly. Search filters pages within their sections. Contextual help and true API reference pages remain follow-on work. The viewer loads the versioned catalog from the bundled offline documentation directory and does not make network requests.\n
