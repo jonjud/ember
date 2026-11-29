@@ -59,6 +59,39 @@ public:
     void OnUIButtonClicked(ember::Entity&) noexcept override { ++uiClicks; }
 };
 
+class LifecycleReentrancyComponent final : public ember::Component
+{
+public:
+    enum class Action { None, StopOnCreate, StopOnUpdate, RecursiveUpdateOnUpdate, RestartOnDestroy };
+    ember::Scene* scene = nullptr;
+    Action action = Action::None;
+    int creates = 0;
+    int updates = 0;
+    int destroys = 0;
+
+    [[nodiscard]] std::unique_ptr<ember::Component> Clone() const override
+    {
+        return std::make_unique<LifecycleReentrancyComponent>(*this);
+    }
+    void OnCreate(ember::Entity&) noexcept override
+    {
+        ++creates;
+        if (scene != nullptr && action == Action::StopOnCreate) scene->Stop();
+    }
+    void OnUpdate(ember::Entity&, float) noexcept override
+    {
+        ++updates;
+        if (scene == nullptr) return;
+        if (action == Action::StopOnUpdate) scene->Stop();
+        else if (action == Action::RecursiveUpdateOnUpdate) scene->Update(0.016F);
+    }
+    void OnDestroy(ember::Entity&) noexcept override
+    {
+        ++destroys;
+        if (scene != nullptr && action == Action::RestartOnDestroy) scene->Start();
+    }
+};
+
 class LifecycleMutationGuardComponent final : public ember::Component
 {
 public:
@@ -230,6 +263,50 @@ int main()
         "OnCreate, OnUpdate and OnDestroy reject structural Entity and Component mutations");
     Check(callbackEntity.GetComponents().size() == 2,
         "Lifecycle mutation attempts leave component ownership and Scene membership unchanged");
+
+    ember::Scene stopDuringCreate("Stop During OnCreate");
+    auto& createEntity = stopDuringCreate.CreateEntity("Create callback");
+    auto& createStopper = createEntity.AddComponent<LifecycleReentrancyComponent>();
+    createStopper.scene = &stopDuringCreate;
+    createStopper.action = LifecycleReentrancyComponent::Action::StopOnCreate;
+    auto& createCounter = createEntity.AddComponent<CounterComponent>();
+    auto& neverStartedEntity = stopDuringCreate.CreateEntity("Not started");
+    auto& neverStartedCounter = neverStartedEntity.AddComponent<CounterComponent>();
+    stopDuringCreate.Start();
+    Check(!stopDuringCreate.IsStarted() && createStopper.creates == 1 &&
+          createStopper.destroys == 1 && createCounter.creates == 1 &&
+          createCounter.destroys == 1 && neverStartedCounter.creates == 0,
+        "Stop requested from OnCreate is deferred until the current Entity lifecycle completes");
+
+    ember::Scene stopDuringUpdate("Stop During OnUpdate");
+    auto& updateEntity = stopDuringUpdate.CreateEntity("Update callback");
+    auto& updateStopper = updateEntity.AddComponent<LifecycleReentrancyComponent>();
+    updateStopper.scene = &stopDuringUpdate;
+    updateStopper.action = LifecycleReentrancyComponent::Action::StopOnUpdate;
+    auto& updateCounter = updateEntity.AddComponent<CounterComponent>();
+    auto& skippedUpdateEntity = stopDuringUpdate.CreateEntity("Skipped update");
+    auto& skippedUpdateCounter = skippedUpdateEntity.AddComponent<CounterComponent>();
+    stopDuringUpdate.Start();
+    stopDuringUpdate.Update(0.016F);
+    Check(!stopDuringUpdate.IsStarted() && updateStopper.updates == 1 &&
+          updateCounter.updates == 1 && skippedUpdateCounter.updates == 0 &&
+          updateStopper.destroys == 1 && updateCounter.destroys == 1 &&
+          skippedUpdateCounter.destroys == 1,
+        "Stop requested from OnUpdate is deferred until the current Entity update completes");
+
+    ember::Scene recursiveUpdateScene("Recursive Update Guard");
+    auto& recursiveEntity = recursiveUpdateScene.CreateEntity("Recursive callback");
+    auto& recursiveUpdater = recursiveEntity.AddComponent<LifecycleReentrancyComponent>();
+    recursiveUpdater.scene = &recursiveUpdateScene;
+    recursiveUpdater.action = LifecycleReentrancyComponent::Action::RecursiveUpdateOnUpdate;
+    recursiveUpdateScene.Start();
+    recursiveUpdateScene.Update(0.016F);
+    Check(recursiveUpdater.updates == 1 && recursiveUpdateScene.IsStarted(),
+        "Recursive Scene::Update from a lifecycle callback is ignored");
+    recursiveUpdater.action = LifecycleReentrancyComponent::Action::RestartOnDestroy;
+    recursiveUpdateScene.Stop();
+    Check(!recursiveUpdateScene.IsStarted() && recursiveUpdater.destroys == 1,
+        "Scene::Start requested from OnDestroy cannot restart a Scene during teardown");
 
     ember::Scene inputScene("Input Action Runtime");
     auto& inputEntity = inputScene.CreateEntity("Input Consumer");

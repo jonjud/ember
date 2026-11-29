@@ -149,6 +149,10 @@ private:
     EntityId m_nextEntityId = 1;
     std::map<EntityId, std::unique_ptr<Entity>> m_entities;
     bool m_started = false;
+    bool m_starting = false;
+    bool m_updating = false;
+    bool m_stopping = false;
+    bool m_stopRequested = false;
     std::unique_ptr<PhysicsWorld> m_physicsWorld;
     AudioEngine* m_audioEngine = nullptr;
     std::map<EntityId, AudioSoundHandle> m_audioSources;

@@ -60,6 +60,10 @@ void Scene::MoveFrom(Scene&& other) noexcept
     m_nextEntityId = other.m_nextEntityId;
     m_entities = std::move(other.m_entities);
     m_started = other.m_started;
+    m_starting = other.m_starting;
+    m_updating = other.m_updating;
+    m_stopping = other.m_stopping;
+    m_stopRequested = other.m_stopRequested;
     m_physicsWorld = std::move(other.m_physicsWorld);
     m_audioEngine = other.m_audioEngine;
     m_audioSources = std::move(other.m_audioSources);
@@ -80,6 +84,10 @@ void Scene::MoveFrom(Scene&& other) noexcept
     other.m_audioSources.clear();
     other.m_nextEntityId = 1;
     other.m_started = false;
+    other.m_starting = false;
+    other.m_updating = false;
+    other.m_stopping = false;
+    other.m_stopRequested = false;
     other.m_physicsAccumulator = 0.0F;
 }
 
@@ -482,8 +490,10 @@ std::vector<EntityId> Scene::OverlapAABB(
 void Scene::Start(AudioEngine* audioEngine, const AssetRegistry* assets,
     ScriptRuntime* scriptRuntime) noexcept
 {
-    if (m_started) return;
+    if (m_started || m_starting || m_stopping) return;
     m_started = true;
+    m_starting = true;
+    m_stopRequested = false;
     m_audioEngine = audioEngine;
     m_scriptDiagnostics.clear();
     m_scriptRuntime = scriptRuntime;
@@ -512,15 +522,27 @@ void Scene::Start(AudioEngine* audioEngine, const AssetRegistry* assets,
             m_scriptRuntime = nullptr;
         }
     }
-    for (auto& [id, entity] : m_entities)
+
+    // A lifecycle callback may request Stop(). Finish the current Entity's
+    // OnCreate sequence, but do not start later Entities or build runtime systems.
+    if (!m_stopRequested)
     {
-        (void)id;
-        entity->StartComponents();
+        for (auto& [id, entity] : m_entities)
+        {
+            (void)id;
+            entity->StartComponents();
+            if (m_stopRequested) break;
+        }
     }
-    BuildPhysicsWorld();
-    BuildAudioSources(assets);
-    BuildScriptInstances();
+    if (!m_stopRequested)
+    {
+        BuildPhysicsWorld();
+        BuildAudioSources(assets);
+        BuildScriptInstances();
+    }
     FlushDiagnosticsToLogger();
+    m_starting = false;
+    if (m_stopRequested) Stop();
 }
 
 
@@ -760,7 +782,9 @@ void Scene::Update(float deltaSeconds, const InputActionState& input) noexcept
 
 void Scene::UpdateInternal(float deltaSeconds, const InputActionState* input) noexcept
 {
-    if (!m_started || !std::isfinite(deltaSeconds)) return;
+    if (!m_started || m_starting || m_updating || m_stopping || !std::isfinite(deltaSeconds))
+        return;
+    m_updating = true;
     const float safeDeltaSeconds = std::max(0.0F, deltaSeconds);
     static const InputActionState emptyInput{};
     const InputActionState& scriptInput = input != nullptr ? *input : emptyInput;
@@ -770,22 +794,38 @@ void Scene::UpdateInternal(float deltaSeconds, const InputActionState* input) no
         if (!entity->IsActive()) continue;
         if (input != nullptr) entity->UpdateComponents(safeDeltaSeconds, *input);
         else entity->UpdateComponents(safeDeltaSeconds);
+        if (m_stopRequested) break;
     }
-    UpdateScriptInstances(safeDeltaSeconds, scriptInput);
-    m_physicsContactEvents.clear();
-    StepPhysics(safeDeltaSeconds);
+    if (!m_stopRequested)
+    {
+        UpdateScriptInstances(safeDeltaSeconds, scriptInput);
+        m_physicsContactEvents.clear();
+        StepPhysics(safeDeltaSeconds);
+    }
     FlushDiagnosticsToLogger();
+    m_updating = false;
+    if (m_stopRequested) Stop();
 }
 
 void Scene::Stop() noexcept
 {
-    if (!m_started) return;
+    if (!m_started || m_stopping) return;
+    if (m_starting || m_updating)
+    {
+        m_stopRequested = true;
+        return;
+    }
+
+    m_stopping = true;
+    m_stopRequested = false;
     DestroyScriptInstances();
     DestroyAudioSources();
     DestroyPhysicsWorld();
     for (auto it = m_entities.rbegin(); it != m_entities.rend(); ++it)
         it->second->DestroyComponents();
     m_started = false;
+    m_stopping = false;
+    m_stopRequested = false;
 }
 
 Entity& Scene::CreateEntity(std::string name)
