@@ -2,6 +2,7 @@
 #include "Editor/EditorTheme.hpp"
 #include "Editor/EditorThemePreferences.hpp"
 #include "Editor/EditorThemeFile.hpp"
+#include "Editor/EditorStudioBranding.hpp"
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
@@ -177,8 +178,10 @@ namespace ember
 {
 EditorThemePalette EditorApplication::GetActiveThemePalette() const
 {
-    return m_customThemePalette ? *m_customThemePalette
-                                : GetEditorThemePalette(m_themeKind);
+    EditorThemePalette palette = m_customThemePalette ? *m_customThemePalette
+        : GetEditorThemePalette(m_themeKind);
+    if (m_studioAccentColor) palette.accent = *m_studioAccentColor;
+    return palette;
 }
 
 EditorApplication::~EditorApplication()
@@ -221,6 +224,7 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
             if (savedTheme && *savedTheme != EditorThemeKind::Custom)
             {
                 m_themeKind = *savedTheme;
+                m_hasUserThemePreference = true;
             }
             else if (savedTheme == EditorThemeKind::Custom)
             {
@@ -230,6 +234,7 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
                 if (customTheme)
                 {
                     m_themeKind = EditorThemeKind::Custom;
+                    m_hasUserThemePreference = true;
                     m_customThemePalette = customTheme->palette;
                     m_customThemeName = customTheme->name;
                     m_logger.Info("Appearance",
@@ -295,13 +300,44 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
         return false;
     }
 
+    char* executableDirectory = SDL_GetBasePath();
+    if (executableDirectory != nullptr)
+    {
+        const std::filesystem::path brandingPath =
+            std::filesystem::u8path(executableDirectory) / "ember-studio.json";
+        SDL_free(executableDirectory);
+        std::error_code brandingFileError;
+        if (std::filesystem::exists(brandingPath, brandingFileError))
+        {
+            std::string brandingError;
+            const auto branding = EditorStudioBrandingStore::Load(
+                brandingPath, &brandingError);
+            if (branding)
+            {
+                m_studioBrandName = branding->brandName;
+                m_studioAccentColor = branding->accentColor;
+                if (!m_hasUserThemePreference)
+                    m_themeKind = branding->defaultTheme;
+                m_logger.Info("Appearance",
+                    "Loaded studio branding: " + branding->brandName);
+            }
+            else
+            {
+                m_logger.Warning("Appearance",
+                    "Ignored invalid studio branding: " + brandingError);
+            }
+        }
+    }
+
     if (!m_audio.Initialize())
     {
         m_logger.Warning("Audio", "Audio device unavailable; continuing without audio");
         std::cerr << "EMBER Editor: Audio device unavailable; continuing without audio.\n";
     }
 
-    m_window = SDL_CreateWindow("EMBER Editor", kWindowWidth, kWindowHeight, SDL_WINDOW_RESIZABLE);
+    const std::string windowTitle = m_studioBrandName.empty()
+        ? "EMBER Editor" : "EMBER Editor - " + m_studioBrandName;
+    m_window = SDL_CreateWindow(windowTitle.c_str(), kWindowWidth, kWindowHeight, SDL_WINDOW_RESIZABLE);
     if (m_window == nullptr)
     {
         m_logger.Error("Platform", std::string("Window creation failed: ") + SDL_GetError());
@@ -1033,6 +1069,8 @@ void EditorApplication::DrawMenuBar()
         const std::string themeDirectory = PathToUtf8(
             m_projectFilePath.empty() ? std::filesystem::current_path()
                                       : m_projectFilePath.parent_path());
+        if (!m_studioBrandName.empty())
+            ImGui::TextDisabled("Studio: %s", m_studioBrandName.c_str());
         if (ImGui::MenuItem("Import Theme..."))
         {
             SDL_ShowOpenFileDialog(&EditorApplication::ImportThemeDialogCallback,

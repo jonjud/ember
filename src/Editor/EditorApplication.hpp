@@ -17,6 +17,7 @@
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
 #include "Editor/EditorTheme.hpp"
+#include "Editor/EditorStudioBranding.hpp"
 
 #include <array>
 #include <cstddef>
@@ -129,6 +130,9 @@ private:
     std::optional<EditorThemePalette> m_customThemePalette;
     std::string m_customThemeName;
     std::filesystem::path m_preferencesFilePath;
+    std::optional<EditorColor> m_studioAccentColor;
+    std::string m_studioBrandName;
+    bool m_hasUserThemePreference = false;
     bool m_sceneDirty = false;
     bool m_inspectorEditPending = false;
     SceneUndoHistory m_sceneUndoHistory;
