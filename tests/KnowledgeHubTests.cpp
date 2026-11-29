@@ -63,6 +63,9 @@ int main()
     Check(hub.GetVersionWarning().find("0.1.0") != std::string::npos &&
         hub.GetVersionWarning().find("0.2.0") != std::string::npos,
         "explains installed-versus-documentation version differences");
+    // Source-link tests below target the fallback catalog. Remove the matching
+    // versioned fixture so Load(root, "0.1.0") cannot keep selecting it.
+    std::filesystem::remove_all(versionedRoot, ignored);
     Check(!hub.Load(root, "../0.1.0"), "rejects unsafe installed-version path identifiers");
     {
         std::ofstream catalog(root / "knowledge-hub" / "catalog.json");

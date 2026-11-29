@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `99f3fe2` — source/API cross-links in Documentation Center |
-| Latest code HEAD | `99f3fe2b50ddd761486d7fa8724605d15a1747d8` — source/API cross-links in Documentation Center |
+| Last code commit | `75f4a31` — preserve source/API cross-link implementation |
+| Latest code HEAD | `75f4a311698f9f99c43472a05407f2139b933868` — source/API cross-links in Documentation Center |
 | Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46247966250) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for version-aware Documentation Center |
-| Latest CI | Source/API cross-links commit `99f3fe2` — pending Windows Debug + Release CI |
+| Latest CI | [Windows CI run 46249366428](https://github.com/jonjud/ember/actions/runs/46249366428) — Failed in `ember_knowledge_hub_tests`; source-link tests were accidentally reading the still-present versioned fixture instead of the modified fallback catalog. Fix committed; rerun pending. |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
 | Last completed milestone | Version-aware Documentation Center, stable contextual Help and Inspector property Help; latest verified CI run 46247966250 passed Debug + Release. |
-| Active milestone | Phase 7 Knowledge Hub: source/API cross-links for Architecture, Physics, Audio and Scripting; commit `99f3fe2`, CI pending. |
+| Active milestone | Phase 7 Knowledge Hub: source/API cross-links for Architecture, Physics, Audio and Scripting; correcting a test-fixture selection issue before CI verification. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -282,3 +282,6 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 
 | 2026-11-29 | [Documentation source/API cross-links, `99f3fe2`](https://github.com/jonjud/ember/commit/99f3fe2b50ddd761486d7fa8724605d15a1747d8) | Added validated source symbol metadata for Architecture, Physics, Audio and Scripting pages; Editor links open exact GitHub source lines, and public headers point back to stable documentation topic IDs. Windows CI pending. |
+
+
+| 2026-11-29 | [Knowledge Hub source-link test fixture fix](https://github.com/jonjud/ember/commit/PLACEHOLDER) | Removed the matching versioned test catalog before validating fallback-catalog source links; CI rerun pending. |
