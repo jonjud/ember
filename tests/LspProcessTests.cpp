@@ -3,6 +3,7 @@
 #include "Editor/ClangdSession.hpp"
 
 #include <chrono>
+#include <algorithm>
 #include <filesystem>
 #include <iostream>
 #include <fstream>
@@ -76,7 +77,7 @@ int RunFakeServer()
 
 int main(int argc, char** argv)
 {
-    if (argc == 2 && std::string_view(argv[1]) == "--fake-clangd")
+    if (std::find_if(argv + 1, argv + argc, [](const char* arg) { return std::string_view(arg) == "--fake-clangd"; }) != argv + argc)
     {
 #ifdef _WIN32
         // LSP framing is byte-oriented. Avoid Windows CRT newline translation
@@ -141,7 +142,7 @@ int main(int argc, char** argv)
         }).dump();
     }
     ember::ClangdSession session;
-    Check(session.Start(executable, fixtureRoot, databasePath),
+    Check(session.Start(executable, fixtureRoot, databasePath, {"--fake-clangd"}),
         "starts clangd session using the selected compilation database");
     bool diagnosticsReceived = false;
     for (int attempt = 0; attempt < 200 && !diagnosticsReceived; ++attempt)
