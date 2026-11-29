@@ -22,12 +22,13 @@ bool ReadSource(const std::filesystem::path& p,std::string& out,std::string& err
  out.assign(std::istreambuf_iterator<char>(f),{});if(!f.eof()&&f.fail()){error="Could not finish reading translation unit.";return false;}return true;
 }
 }
-bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath){
+bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath,const std::vector<std::string>& extraArguments){
  Stop();m_error.clear();m_codec.Reset();m_diagnostics=nlohmann::json::array();m_hasDiagnostics=false;m_nextRequestId=1;
  CompilationDatabase db;if(!db.Load(dbPath)){m_error=db.GetError();m_state=State::Failed;return false;}
  m_translationUnit=db.GetCommands().front().file;std::string source;if(!ReadSource(m_translationUnit,source,m_error)){m_state=State::Failed;return false;}
  auto dbDir=std::filesystem::absolute(dbPath.parent_path()).lexically_normal();auto project=std::filesystem::absolute(root).lexically_normal();
- if(!m_process.Start(exe,{"--compile-commands-dir="+PathUtf8(dbDir),"--background-index"},project)){m_error=m_process.GetError();m_state=State::Failed;return false;}
+ std::vector<std::string> arguments{"--compile-commands-dir="+PathUtf8(dbDir),"--background-index"};arguments.insert(arguments.end(),extraArguments.begin(),extraArguments.end());
+ if(!m_process.Start(exe,arguments,project)){m_error=m_process.GetError();m_state=State::Failed;return false;}
  m_documentUri=FileUri(m_translationUnit);
  nlohmann::json init={{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","initialize"},{"params",{{"processId",nullptr},{"rootUri",FileUri(project)},{"clientInfo",{{"name","EMBER Editor"},{"version","0.1.0"}}},{"capabilities",{{"workspace",{{"configuration",true},{"workspaceFolders",true}}},{"textDocument",{{"publishDiagnostics",{{"relatedInformation",true}}}}}}}}}};
  if(!Send(init)){m_state=State::Failed;m_process.Stop();return false;}m_state=State::Starting;return true;
