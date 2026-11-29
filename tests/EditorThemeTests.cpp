@@ -1,12 +1,26 @@
 #include "Editor/EditorTheme.hpp"
 
 #include <array>
-#include <cassert>
 #include <cmath>
 #include <iostream>
 
 namespace
 {
+int failures = 0;
+
+void Check(bool condition, const char* description)
+{
+    if (!condition)
+    {
+        std::cerr << "[FAIL] " << description << '\\n';
+        ++failures;
+    }
+    else
+    {
+        std::cout << "[PASS] " << description << '\\n';
+    }
+}
+
 float Linearize(float value)
 {
     return value <= 0.04045F
