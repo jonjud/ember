@@ -130,10 +130,16 @@ void ApplyEditorTheme(EditorThemeKind kind)
     colors[ImGuiCol_HeaderHovered] = ToImVec4(palette.headerHovered);
     colors[ImGuiCol_HeaderActive] = ToImVec4(palette.headerActive);
     colors[ImGuiCol_Separator] = ToImVec4(palette.separator);
+    colors[ImGuiCol_SeparatorHovered] = ToImVec4(palette.accent);
+    colors[ImGuiCol_SeparatorActive] = ToImVec4(palette.accent);
     colors[ImGuiCol_ResizeGrip] = ToImVec4(palette.resizeGrip);
+    colors[ImGuiCol_ResizeGripHovered] = ToImVec4(palette.accent);
+    colors[ImGuiCol_ResizeGripActive] = ToImVec4(palette.accent);
     colors[ImGuiCol_Tab] = ToImVec4(palette.tab);
     colors[ImGuiCol_TabHovered] = ToImVec4(palette.tabHovered);
     colors[ImGuiCol_TabActive] = ToImVec4(palette.tabActive);
+    colors[ImGuiCol_TextSelectedBg] = ToImVec4(palette.selection);
+    colors[ImGuiCol_DragDropTarget] = ToImVec4(palette.accent);
     colors[ImGuiCol_NavHighlight] = ToImVec4(palette.accent);
 
     style.WindowRounding = 6.0F;
