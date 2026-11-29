@@ -3832,56 +3832,8 @@ void EditorApplication::DrawDocumentationCenter()
                 ImGui::TextDisabled("%s · EMBER %s",
                     page.category.c_str(), page.engineVersion.c_str());
                 ImGui::Separator();
-                bool codeBlock = false;
-                std::size_t position = 0;
-                while (position < m_documentationContent.size())
-                {
-                    const std::size_t end = m_documentationContent.find('\n', position);
-                    std::string line = m_documentationContent.substr(position,
-                        end == std::string::npos ? std::string::npos : end - position);
-                    if (!line.empty() && line.back() == '\r') line.pop_back();
-                    if (line.rfind("```", 0) == 0)
-                    {
-                        codeBlock = !codeBlock;
-                        ImGui::Spacing();
-                    }
-                    else if (codeBlock)
-                    {
-                        ImGui::TextUnformatted(line.c_str());
-                    }
-                    else if (line.rfind("# ", 0) == 0)
-                    {
-                        ImGui::Spacing();
-                        ImGui::Text("%s", line.substr(2).c_str());
-                        ImGui::Separator();
-                    }
-                    else if (line.rfind("## ", 0) == 0)
-                    {
-                        ImGui::Spacing();
-                        ImGui::Text("%s", line.substr(3).c_str());
-                    }
-                    else if (line.rfind("### ", 0) == 0)
-                    {
-                        ImGui::Text("%s", line.substr(4).c_str());
-                    }
-                    else if (line.rfind("- ", 0) == 0 || line.rfind("* ", 0) == 0)
-                    {
-                        ImGui::BulletText("%s", line.substr(2).c_str());
-                    }
-                    else if (line.rfind("> ", 0) == 0)
-                    {
-                        ImGui::TextDisabled("%s", line.substr(2).c_str());
-                    }
-                    else if (!line.empty() && line != "---")
-                    {
-                        ImGui::TextWrapped("%s", line.c_str());
-                    }
-                    else if (line.empty())
-                    {
-                        ImGui::Spacing();
-                    }
-                    position = end == std::string::npos ? m_documentationContent.size() : end + 1;
-                }
+                m_markdownRenderer.Render(m_documentationContent,
+                    m_knowledgeHub.GetRoot(), m_renderer);
             }
             else
             {

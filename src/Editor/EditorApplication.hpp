@@ -19,6 +19,7 @@
 #include "Editor/EditorTheme.hpp"
 #include "Editor/EditorStudioBranding.hpp"
 #include "Editor/KnowledgeHub.hpp"
+#include "Editor/MarkdownRenderer.hpp"
 
 #include <array>
 #include <cstddef>
@@ -202,6 +203,7 @@ private:
     bool m_showConsoleWindow = true;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
+    MarkdownRenderer m_markdownRenderer;
     std::array<char, 128> m_documentationSearch{};
     std::size_t m_selectedDocumentationPage = 0;
     std::string m_documentationContent;

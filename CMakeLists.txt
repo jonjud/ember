@@ -209,12 +209,13 @@ add_executable(ember_editor
     src/main.cpp
     src/Editor/EditorApplication.cpp
     src/Editor/KnowledgeHub.cpp
+    src/Editor/MarkdownRenderer.cpp
     src/Editor/EditorThemePreferences.cpp
     src/Editor/EditorThemeFile.cpp
     src/Editor/EditorStudioBranding.cpp
 )
 target_include_directories(ember_editor PRIVATE src)
-target_link_libraries(ember_editor PRIVATE ember_engine ember_imgui SDL3::SDL3)
+target_link_libraries(ember_editor PRIVATE ember_engine ember_imgui SDL3::SDL3 SDL3_image::SDL3_image)
 
 add_custom_command(TARGET ember_editor POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:ember_editor>/documentation"
@@ -660,6 +661,16 @@ else()
     endforeach()
 endif()
 
+
+if(BUILD_TESTING)
+    add_executable(ember_markdown_renderer_tests
+        tests/MarkdownRendererTests.cpp
+        src/Editor/MarkdownRenderer.cpp
+    )
+    target_include_directories(ember_markdown_renderer_tests PRIVATE src)
+    target_link_libraries(ember_markdown_renderer_tests PRIVATE ember_imgui SDL3::SDL3 SDL3_image::SDL3_image)
+    add_test(NAME ember_markdown_renderer_tests COMMAND ember_markdown_renderer_tests)
+endif()
 
 if(BUILD_TESTING)
     add_executable(ember_knowledge_hub_tests
