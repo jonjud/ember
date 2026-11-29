@@ -177,7 +177,7 @@ namespace ember
 {
 EditorThemePalette EditorApplication::GetActiveThemePalette() const
 {
-    return m_customThemePalette.value_or(GetEditorThemePalette(m_themeKind));
+    return m_customThemePalette.value_or(GetActiveThemePalette());
 }
 
 EditorApplication::~EditorApplication()
@@ -753,12 +753,12 @@ void EditorApplication::DrawExportWindowsModal()
     if (m_sceneDirty)
     {
         ImGui::Spacing();
-        ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).warning),
+        ImGui::TextColored(ToImVec4(GetActiveThemePalette().warning),
             "Save the current scene before exporting.");
     }
     if (m_isPlaying)
     {
-        ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).warning),
+        ImGui::TextColored(ToImVec4(GetActiveThemePalette().warning),
             "Stop Play Mode before exporting.");
     }
 
@@ -979,6 +979,8 @@ void EditorApplication::DrawMenuBar()
                 this, m_window, themeFilters, 1, "ember-theme.embertheme");
         }
         ImGui::Separator();
+        if (m_customThemePalette)
+            ImGui::MenuItem("Custom", nullptr, true, false);
         const auto saveThemePreference = [this]()
         {
             if (m_preferencesFilePath.empty()) return;
@@ -1993,7 +1995,7 @@ void EditorApplication::DrawInputSettings()
         ImGui::TextDisabled("Play Mode keyboard actions");
         if (!m_rebindAction.empty())
         {
-            ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).warning),
+            ImGui::TextColored(ToImVec4(GetActiveThemePalette().warning),
                 "Press a key for %s (Esc to cancel)", m_rebindAction.c_str());
         }
 
@@ -2624,7 +2626,7 @@ void EditorApplication::DrawViewport()
         Scene& activeScene = GetActiveScene();
         if (m_isPlaying)
         {
-            ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).success),
+            ImGui::TextColored(ToImVec4(GetActiveThemePalette().success),
                 "PLAY MODE - isolated scene preview | UI input active");
         }
         ImGui::TextDisabled("Middle-drag: pan | Wheel: zoom | Click: select");
@@ -3431,7 +3433,7 @@ void EditorApplication::DrawLogWindow()
 
                 ++visibleCount;
                 ImGui::PushID(static_cast<int>(index));
-                const EditorThemePalette palette = GetEditorThemePalette(m_themeKind);
+                const EditorThemePalette palette = GetActiveThemePalette();
                 ImVec4 color = ToImVec4(palette.text);
                 if (entry.level == LogLevel::Warning) color = ToImVec4(palette.warning);
                 else if (entry.level == LogLevel::Error || entry.level == LogLevel::Critical)
@@ -4271,12 +4273,12 @@ void EditorApplication::DrawScriptSourceEditor()
             {
                 if (m_scriptValidationSucceeded)
                 {
-                    ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).success),
+                    ImGui::TextColored(ToImVec4(GetActiveThemePalette().success),
                         "Syntax valid — Lua source parsed successfully.");
                 }
                 else
                 {
-                    ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).error),
+                    ImGui::TextColored(ToImVec4(GetActiveThemePalette().error),
                         "Syntax error at line %zu, column %zu",
                         m_scriptValidationLine, m_scriptValidationColumn);
                     ImGui::TextWrapped("%s", m_scriptValidationMessage.c_str());
@@ -4284,7 +4286,7 @@ void EditorApplication::DrawScriptSourceEditor()
             }
             if (m_scriptSourceDirty)
             {
-                ImGui::TextColored(ToImVec4(GetEditorThemePalette(m_themeKind).warning),
+                ImGui::TextColored(ToImVec4(GetActiveThemePalette().warning),
                     "Unsaved changes — save before opening another Script asset.");
                 if (ImGui::Button("Discard Changes"))
                 {
