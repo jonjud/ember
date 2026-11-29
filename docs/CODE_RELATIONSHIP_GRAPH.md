@@ -127,3 +127,20 @@ node selection:
 The canvas remains a one-hop graph view. Multi-level expansion/collapse and
 symbol filtering are separate follow-up tasks. Windows Debug and Release CI
 verification for this navigation slice is pending.
+
+
+## Multi-level graph expansion
+
+Selecting any node and choosing **Expand Selected Node** asks clangd for that
+symbol's incoming and outgoing call relationships. Returned symbols and edges
+are merged into the existing graph; previously loaded nodes are not cleared.
+The canvas lays out connected nodes by breadth-first depth from the selected
+symbol, preserving the incoming/outgoing side of the first relationship.
+
+Incoming and outgoing requests are tracked independently. If either request
+cannot be started or its result cannot be merged, the corresponding coverage
+is marked partial rather than presenting the expansion as complete.
+
+This remains a query-driven graph: it only contains relationships returned by
+clangd for symbols the user explicitly expands. Collapse controls, symbol
+filters and real-clangd integration validation remain future work.

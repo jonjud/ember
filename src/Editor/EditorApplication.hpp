@@ -190,6 +190,9 @@ private:
     int m_graphQueryCharacter = 0;
     int m_graphSelectedSymbol = 0;
     bool m_graphAwaitingCalls = false;
+    bool m_graphIncomingPending = false;
+    bool m_graphOutgoingPending = false;
+    bool m_graphRequestHadFailure = false;
     std::string m_graphSelectedNodeId;
     float m_graphZoom = 1.0F;
     float m_graphPanX = 0.0F;

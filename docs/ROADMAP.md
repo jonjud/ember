@@ -151,7 +151,8 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
   - [x] Build a provenance-aware graph data model with stable symbol IDs, source ranges, directed call edges, deduplication and explicit query coverage; reject malformed call batches atomically (Windows CI run 46282245409 passed).
 - [x] First graph canvas: render selected symbol, incoming/outgoing call nodes and directed edges; click nodes to inspect and open their source location (Windows CI run 46285782852 passed).
 - [x] Add Graph Canvas pan/zoom: mouse-wheel zoom anchored at cursor, middle-mouse drag to pan, zoom buttons and Reset View.
-- [ ] Add graph expansion/collapse, symbol filtering and multi-level exploration.
+- [x] Add multi-level graph expansion: query incoming/outgoing calls for the selected node and merge results without clearing existing nodes; lay out connected nodes by graph depth.
+- [ ] Add graph collapse controls and symbol filtering.
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
 
 ### EMBER Art Studio (planned)

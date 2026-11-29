@@ -2683,6 +2683,21 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     : "Found " + std::to_string(items.size()) + " symbol candidate(s). Select one and load its calls.";
             }
 
+            const auto requestNodeCalls = [&](const nlohmann::json& item, const std::string& nodeId)
+            {
+                m_graphPreparedItem = item;
+                m_graphIncomingPending = m_clangdSession->RequestIncomingCalls(item);
+                m_graphOutgoingPending = m_clangdSession->RequestOutgoingCalls(item);
+                m_graphRequestHadFailure = !m_graphIncomingPending || !m_graphOutgoingPending;
+                if (!m_graphIncomingPending)
+                    (void)m_codeGraph.AddIncomingCalls(item, nlohmann::json::array(), CodeGraphCoverage::Partial);
+                if (!m_graphOutgoingPending)
+                    (void)m_codeGraph.AddOutgoingCalls(item, nlohmann::json::array(), CodeGraphCoverage::Partial);
+                m_graphAwaitingCalls = m_graphIncomingPending || m_graphOutgoingPending;
+                m_graphStatus = m_graphAwaitingCalls ? "Loading call relationships..." :
+                    m_clangdSession->GetCallHierarchyError();
+            };
+
             const auto& items = m_clangdSession->GetCallHierarchyItems();
             if (m_clangdSession->IsCallHierarchyComplete() && !items.empty())
             {
@@ -2704,27 +2719,29 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     std::string nodeId;
                     (void)m_codeGraph.AddSymbol(m_graphPreparedItem, &nodeId);
                     m_graphSelectedNodeId = nodeId;
-                    const bool incoming = m_clangdSession->RequestIncomingCalls(m_graphPreparedItem);
-                    const bool outgoing = m_clangdSession->RequestOutgoingCalls(m_graphPreparedItem);
-                    m_graphAwaitingCalls = incoming || outgoing;
-                    m_graphStatus = m_graphAwaitingCalls ? "Loading call relationships..." :
-                        m_clangdSession->GetCallHierarchyError();
+                    requestNodeCalls(m_graphPreparedItem, nodeId);
                 }
                 ImGui::EndDisabled();
             }
 
-            if (m_graphAwaitingCalls && m_clangdSession->AreIncomingCallsComplete() &&
-                m_clangdSession->AreOutgoingCallsComplete())
+            if (m_graphIncomingPending && m_clangdSession->AreIncomingCallsComplete())
             {
-                const bool incoming = m_codeGraph.AddIncomingCalls(
-                    m_graphPreparedItem, m_clangdSession->GetIncomingCalls());
-                const bool outgoing = m_codeGraph.AddOutgoingCalls(
-                    m_graphPreparedItem, m_clangdSession->GetOutgoingCalls());
+                if (!m_codeGraph.AddIncomingCalls(m_graphPreparedItem, m_clangdSession->GetIncomingCalls()))
+                    m_graphRequestHadFailure = true;
+                m_graphIncomingPending = false;
+            }
+            if (m_graphOutgoingPending && m_clangdSession->AreOutgoingCallsComplete())
+            {
+                if (!m_codeGraph.AddOutgoingCalls(m_graphPreparedItem, m_clangdSession->GetOutgoingCalls()))
+                    m_graphRequestHadFailure = true;
+                m_graphOutgoingPending = false;
+            }
+            if (m_graphAwaitingCalls && !m_graphIncomingPending && !m_graphOutgoingPending)
+            {
                 m_graphAwaitingCalls = false;
-                if (incoming && outgoing)
-                    m_graphStatus = "Graph updated. Empty results mean no calls were returned for this query, not project-wide completeness.";
-                else
-                    m_graphStatus = m_codeGraph.GetError();
+                m_graphStatus = m_graphRequestHadFailure
+                    ? "Graph expanded with partial call-hierarchy coverage. Check the clangd response and coverage indicators."
+                    : "Graph expanded. Empty results mean no calls were returned for this query, not project-wide completeness.";
             }
 
             if (!m_graphStatus.empty()) ImGui::TextWrapped("%s", m_graphStatus.c_str());
@@ -2787,36 +2804,67 @@ void EditorApplication::DrawCodeRelationshipGraph()
                 const float centerY = canvasCenter.y + m_graphPanY;
                 const float columnOffset = std::max(105.0F, std::min(230.0F, canvasSize.x * 0.31F)) * m_graphZoom;
                 std::map<std::string, ImVec2> nodeCenters;
-                std::vector<std::string> incomingIds;
-                std::vector<std::string> outgoingIds;
+                std::map<std::string, std::vector<std::pair<std::string, int>>> adjacency;
                 for (const auto& [edgeId, edge] : m_codeGraph.GetEdges())
                 {
                     (void)edgeId;
-                    if (edge.to == m_graphSelectedNodeId && edge.from != m_graphSelectedNodeId)
-                        incomingIds.push_back(edge.from);
-                    if (edge.from == m_graphSelectedNodeId && edge.to != m_graphSelectedNodeId)
-                        outgoingIds.push_back(edge.to);
+                    adjacency[edge.from].emplace_back(edge.to, 1);
+                    adjacency[edge.to].emplace_back(edge.from, -1);
                 }
-                std::sort(incomingIds.begin(), incomingIds.end());
-                incomingIds.erase(std::unique(incomingIds.begin(), incomingIds.end()), incomingIds.end());
-                std::sort(outgoingIds.begin(), outgoingIds.end());
-                outgoingIds.erase(std::unique(outgoingIds.begin(), outgoingIds.end()), outgoingIds.end());
+
+                // Assign each connected node a depth and the side of the first edge
+                // from the selected symbol, so expanded layers remain readable.
+                std::map<std::string, int> nodeDepth;
+                std::map<std::string, int> nodeSide;
+                std::vector<std::string> traversal;
                 if (m_codeGraph.GetNodes().contains(m_graphSelectedNodeId))
-                    nodeCenters[m_graphSelectedNodeId] = ImVec2(centerX, centerY);
-                const auto placeColumn = [&](const std::vector<std::string>& ids, float x)
                 {
+                    nodeDepth[m_graphSelectedNodeId] = 0;
+                    nodeSide[m_graphSelectedNodeId] = 0;
+                    traversal.push_back(m_graphSelectedNodeId);
+                    for (std::size_t cursor = 0; cursor < traversal.size(); ++cursor)
+                    {
+                        const std::string current = traversal[cursor];
+                        const auto neighbors = adjacency.find(current);
+                        if (neighbors == adjacency.end()) continue;
+                        for (const auto& [neighbor, direction] : neighbors->second)
+                        {
+                            if (nodeDepth.contains(neighbor)) continue;
+                            nodeDepth[neighbor] = nodeDepth[current] + 1;
+                            nodeSide[neighbor] = nodeDepth[current] == 0
+                                ? direction : nodeSide[current];
+                            traversal.push_back(neighbor);
+                        }
+                    }
+                }
+                if (nodeDepth.contains(m_graphSelectedNodeId))
+                    nodeCenters[m_graphSelectedNodeId] = ImVec2(centerX, centerY);
+
+                std::map<std::pair<int, int>, std::vector<std::string>> graphLayers;
+                for (const auto& [id, node] : m_codeGraph.GetNodes())
+                {
+                    (void)node;
+                    const auto depth = nodeDepth.find(id);
+                    if (depth != nodeDepth.end() && depth->second > 0)
+                        graphLayers[{nodeSide[id], depth->second}].push_back(id);
+                }
+                for (const auto& [layer, ids] : graphLayers)
+                {
+                    const int side = layer.first;
+                    const int depth = layer.second;
+                    const float x = centerX + static_cast<float>(side * depth) * columnOffset;
                     const float count = static_cast<float>(ids.size());
+                    const float spacing = std::min(76.0F * m_graphZoom,
+                        std::max(56.0F * m_graphZoom,
+                            (canvasSize.y - nodeHeight - 16.0F * m_graphZoom) /
+                                std::max(1.0F, count)));
                     for (std::size_t i = 0; i < ids.size(); ++i)
                     {
-                        const float spacing = std::min(76.0F, std::max(56.0F,
-                            (canvasSize.y - nodeHeight - 16.0F) / std::max(1.0F, count)));
-                        const float y = centerY + (static_cast<float>(i) - (count - 1.0F) * 0.5F) *
-                            spacing * m_graphZoom;
+                        const float y = centerY + (static_cast<float>(i) - (count - 1.0F) * 0.5F) * spacing;
                         nodeCenters[ids[i]] = ImVec2(x, y);
                     }
-                };
-                placeColumn(incomingIds, centerX - columnOffset);
-                placeColumn(outgoingIds, centerX + columnOffset);
+                }
+
                 float fallbackY = centerY - canvasSize.y * 0.5F * m_graphZoom + 34.0F * m_graphZoom;
                 for (const auto& [id, node] : m_codeGraph.GetNodes())
                 {
@@ -2892,6 +2940,34 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     selectedNode->second.range.start.character + 1,
                     selectedNode->second.range.end.line + 1,
                     selectedNode->second.range.end.character + 1);
+                ImGui::BeginDisabled(m_graphAwaitingCalls);
+                if (ImGui::Button("Expand Selected Node"))
+                {
+                    const auto toJsonPosition = [](const CodeGraphPosition& position)
+                    {
+                        return nlohmann::json{
+                            {"line", position.line},
+                            {"character", position.character}
+                        };
+                    };
+                    const CodeGraphNode& node = selectedNode->second;
+                    const nlohmann::json item = {
+                        {"name", node.name},
+                        {"kind", node.symbolKind},
+                        {"uri", node.uri},
+                        {"range", {
+                            {"start", toJsonPosition(node.range.start)},
+                            {"end", toJsonPosition(node.range.end)}
+                        }},
+                        {"selectionRange", {
+                            {"start", toJsonPosition(node.selectionRange.start)},
+                            {"end", toJsonPosition(node.selectionRange.end)}
+                        }}
+                    };
+                    requestNodeCalls(item, node.id);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
                 if (ImGui::Button("Open Source Location"))
                     (void)SDL_OpenURL(selectedNode->second.uri.c_str());
             }

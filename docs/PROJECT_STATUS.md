@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `0b73614` — first directed graph canvas; Windows Debug + Release CI passed. Pan/zoom follow-up is in progress. |
-| Latest verified code HEAD | `0b7361404039b03be5e1bda3ff7a6d4568d1985c` on `develop`; pan/zoom follow-up pending CI |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46285782852) — **Success**; Windows Debug and Release passed for Code Relationship Graph Explorer and model linkage |
-| Latest verified CI | Success — first Graph Canvas, Windows Debug + Release; pan/zoom follow-up pending CI |
+| Last code commit | `2acf41e` — Graph Canvas pan/zoom; Windows Debug + Release CI passed. Multi-level expansion is the current implementation slice. |
+| Latest verified code HEAD | `2acf41e7908db3782e041385a6f1d21fc0ea2b9e` on `develop`; Windows Debug + Release CI passed |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46288251018) — **Success**; Windows Debug and Release passed for Graph Canvas pan/zoom |
+| Latest verified CI | Success — Graph Canvas pan/zoom, Windows Debug + Release (run 46288251018) |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | First directed Code Relationship Graph canvas; Windows CI run 46286859210 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: first canvas and pan/zoom controls are implemented in the current work; CI verification is pending, then continue with multi-level graph expansion and real-clangd validation. See CODE_RELATIONSHIP_GRAPH.md. |
+| Last completed milestone | Graph Canvas pan/zoom; Windows CI run 46288251018 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: multi-level expansion is implemented in the current work; CI verification is pending, then add collapse/filter controls and validate against real clangd. See CODE_RELATIONSHIP_GRAPH.md. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -336,3 +336,7 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 - Next slice: Editor-only graph data model with stable symbol identity, source ranges, directed call edges, provenance and explicit partial/complete coverage. No graph visualization exists yet.
 
 | 2026-11-29 | [Code Relationship Graph Explorer model-link fix, `74ab931`, CI run 46285782852](https://github.com/jonjud/ember/actions/runs/46285782852) | Success; Windows Debug and Release passed. Added `CodeGraphDataModel.cpp` to the Editor target after the initial Explorer commit exposed a linker omission. |
+
+
+| 2026-11-30 | [Graph Canvas pan/zoom, `2acf41e`, CI run 46288251018](https://github.com/jonjud/ember/actions/runs/46288251018) | Success; Windows Debug and Release passed. Added cursor-anchored wheel zoom, middle-mouse pan, zoom buttons and Reset View. |
+
