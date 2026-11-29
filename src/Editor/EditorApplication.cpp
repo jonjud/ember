@@ -32,6 +32,7 @@
 #include <imgui_impl_sdlrenderer3.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstdlib>
 #include <cmath>
 #include <cstdio>
@@ -2847,6 +2848,14 @@ void EditorApplication::DrawCodeRelationshipGraph()
                                 ? direction : nodeSide[current];
                             traversal.push_back(neighbor);
                         }
+                    }
+                }
+                if (!m_graphCollapsedNodes.empty())
+                {
+                    for (auto it = visibleNodeIds.begin(); it != visibleNodeIds.end();)
+                    {
+                        if (!nodeDepth.contains(*it)) it = visibleNodeIds.erase(it);
+                        else ++it;
                     }
                 }
                 if (nodeDepth.contains(m_graphSelectedNodeId))
