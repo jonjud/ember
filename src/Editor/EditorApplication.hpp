@@ -81,6 +81,7 @@ private:
     void ApplyPendingSceneChange();
     [[nodiscard]] bool LoadSceneFromPath(const std::filesystem::path& path);
     void MarkSceneDirty();
+    void TrackInspectorEdit(bool changed);
     void CommitViewportTransformHistory();
     void ResetSceneHistory();
     void UndoScene();
@@ -119,6 +120,7 @@ private:
     UIInputRouter2D m_uiInputRouter;
     bool m_isPlaying = false;
     bool m_sceneDirty = false;
+    bool m_inspectorEditPending = false;
     SceneUndoHistory m_sceneUndoHistory;
     int m_pendingSceneChange = 0;
     std::filesystem::path m_pendingScenePath;
