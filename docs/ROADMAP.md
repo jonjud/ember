@@ -1,7 +1,7 @@
 # EMBER Engine Roadmap
 
 > Live status, latest commit/CI and handoff: [PROJECT_STATUS.md](PROJECT_STATUS.md).  
-> Physics design decisions: [PHYSICS_DESIGN.md](PHYSICS_DESIGN.md).
+> Physics design decisions: [PHYSICS_DESIGN.md](PHYSICS_DESIGN.md). Editor workspace details: [EDITOR_WORKSPACE.md](EDITOR_WORKSPACE.md).
 
 EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, testable vertical slice.
 
@@ -55,6 +55,12 @@ EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, tes
 - [x] Windows Editor smoke test: launch/layout, hierarchy, Inspector, viewport, Entity/Transform editing, duplicate/delete (user-confirmed 2026-11-27)
 - [x] Windows Physics Inspector workflow: PhysicsBody2D add/edit/remove and ColliderSet2D editing (user-confirmed 2026-11-27)
 - [x] Windows Physics Debug Overlay, scene persistence, and Play/Stop verification (user-confirmed 2026-11-27)
+- [x] SDL file-dialog callbacks enqueue copied results under a mutex; the Editor main loop performs all project/theme file I/O and state changes
+- [x] Studio Branding modal uses a one-shot OpenPopup request and calls BeginPopupModal every frame
+- [x] Bundle Noto Sans Thai under OFL 1.1, load it in the Editor and scale font/layout metrics for display DPI changes
+- [x] Pin Dear ImGui docking release; add DockSpace workspace, Reset Layout and bottom status bar
+- [x] Move fixed viewport/diagnostic colors and ImGui padding/spacing/rounding metrics into EditorThemePalette; preserve legacy .embertheme import compatibility
+- [x] Combine Log and Script Diagnostics into a dockable Console with tabs
 
 ## Phase 4 — Game Systems
 - [x] General component lifecycle and cloning API
@@ -167,6 +173,6 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - Scene lifecycle safety is now complete: Component ownership is read-only, structural mutation is rejected during lifecycle callbacks, `Stop()`/`Clear()` teardown is deferred safely when callbacks are active, recursive `Update()` and invalid `Start()` transitions are guarded, and regression coverage passes Windows CI #5 in Debug + Release. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. C++20 remains the primary Engine/Editor/native language; Lua is an optional gameplay scripting backend.
 - Custom theme persistence is now complete through commit `b7553e1`; Windows CI run `46229517980` passed Debug + Release. The Editor stores an independent copy in the per-user Preferences directory and safely falls back to Dark if restoration fails.
 - Studio branding foundation v1 is implemented through commit `32c7f93`: an optional versioned `ember-studio.json` beside the Editor executable sets studio name, default Dark/Light theme and accent color. Invalid configurations are ignored safely; saved user theme preferences override the studio default. The feature and tests are Editor-only.
-- Studio Branding Authoring v1 is complete through `9dd6ed5`; Windows CI run `46231936127` passed Debug + Release. The Editor can edit, validate and atomically save the studio branding JSON. Manual visual verification remains pending. Next strategic work is planned under Phase 7: establish the EMBER Knowledge Hub documentation structure and example-quality rules before implementing the integrated viewer; code relationship graph follows as a separate, compiler-aware milestone. Keep additional scripting backends, Extension API/SDK and studio-custom Engine distributions as later strategic goals.
+- Editor workspace hardening is implemented through `7f3ba1a`: SDL dialog result queue, one-shot Studio Branding popup, bundled OFL Thai font with DPI-aware scaling, pinned ImGui docking workspace, Reset Layout, bottom status bar, expanded theme palette/metrics and Console tabs. Windows CI run `46234817544` passed Debug + Release for the workspace feature set; DPI-change follow-up run `46235011269` has Debug passed and Release pending at handoff. See [EDITOR_WORKSPACE.md](EDITOR_WORKSPACE.md). Manual visual verification of docking, Thai glyph rendering and DPI transitions remains pending. Next strategic work is Phase 7 Knowledge Hub: establish documentation structure and example-quality rules before implementing the integrated viewer; code relationship graph follows as a separate compiler-aware milestone. Keep additional scripting backends, Extension API/SDK and studio-custom Engine distributions as later strategic goals.
 
 - [x] Scene lifecycle safety: reject structural Entity/Component mutation during lifecycle callbacks; defer `Stop()` and `Clear()` safely during `OnCreate`, `OnUpdate` and `OnDestroy`; ignore recursive `Update()` and invalid `Start()` transitions; regression tests cover reentrant transitions and deferred teardown (Windows CI #5, Debug + Release Success).

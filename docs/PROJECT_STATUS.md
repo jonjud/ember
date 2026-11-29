@@ -10,12 +10,12 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`9dd6ed5`](https://github.com/jonjud/ember/commit/9dd6ed56395e09a4803261014d656a71b12d944b) — fix studio branding JSON newline |
-| Latest repository HEAD | `9dd6ed56395e09a4803261014d656a71b12d944b` — Studio Branding Authoring v1 |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46231936127) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
-| Latest CI | [Run 46231936127](https://github.com/jonjud/ember/actions/runs/46231936127) — **Success**; Windows Debug + Release passed |
-| Latest documentation CI | Documentation refresh will be verified by the next Windows CI run |
-| Last completed milestone | Studio Branding Authoring v1: Editor dialog edits brand name, default theme and RGBA accent; validates and atomically exports JSON. CI run 46231936127 passed Debug + Release. |
+| Last code commit | [`7f3ba1a`](https://github.com/jonjud/ember/commit/7f3ba1a835483ea90431753d43ea512e5a5b6395) — update font and layout scale when DPI changes |
+| Latest code HEAD | `7f3ba1a835483ea90431753d43ea512e5a5b6395` — Editor workspace and DPI-aware font scaling |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46234817544) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for the workspace feature set |
+| Latest CI | [Run 46235011269](https://github.com/jonjud/ember/actions/runs/46235011269) — Windows Debug **Success**; Windows Release in progress for DPI-scale follow-up |
+| Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
+| Last completed milestone | Editor workspace hardening: SDL dialog queue, Thai OFL font/DPI scaling, ImGui docking, themed viewport colors/metrics and unified Console. Windows CI run 46234817544 passed Debug + Release; DPI follow-up run 46235011269 Debug passed, Release pending. |
 | Active milestone | Plan/sequence Phase 7 Knowledge Hub foundations: documentation structure, version metadata, detailed guides and runnable-example standards. Integrated viewer and semantic Code Relationship Graph are planned follow-on slices. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
@@ -250,7 +250,7 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 ---
 
-**Handoff:** Latest `develop` HEAD is `9dd6ed56395e09a4803261014d656a71b12d944b`; Windows CI run [46231936127](https://github.com/jonjud/ember/actions/runs/46231936127) completed with **Success** (Windows Debug and Release). Studio Branding Authoring v1 is complete: Editor dialog supports brand name, default Dark/Light theme, RGBA accent, validation and atomic JSON export; manual visual verification remains pending. Theme System v1, theme import/export, custom-theme persistence and Studio Branding foundation are complete. Next strategic roadmap is Phase 7 — EMBER Knowledge Hub and Developer Experience: detailed version-aware documentation, integrated searchable Documentation Center, contextual help, source/API cross-links, runnable example projects and a compiler-aware Code Relationship Graph. Deliver this incrementally; do not block the first Documentation Center on the code graph. Every user-facing feature and public API should ship with detailed guidance and validated examples. Keep C++20 as the primary Engine/Editor/native language and Lua as an optional gameplay scripting backend. Continue on `develop`; never merge to `main` without explicit approval. Existing pending manual Windows verification for project templates, Play Mode movement and exported-runtime launch remains pending until user confirmation.
+**Handoff:** Latest code HEAD is `7f3ba1a835483ea90431753d43ea512e5a5b6395` on `develop`. Editor workspace hardening includes the SDL dialog-result queue, Studio Branding popup lifetime fix, bundled Noto Sans Thai OFL font with DPI scaling, pinned ImGui docking, DockSpace/Reset Layout, bottom status bar, expanded theme colors/spacing, backward-compatible .embertheme import and unified Console tabs. Windows CI [46234817544](https://github.com/jonjud/ember/actions/runs/46234817544) passed Debug + Release for the full workspace feature set; DPI-change follow-up [46235011269](https://github.com/jonjud/ember/actions/runs/46235011269) has Debug passed and Release pending. See `docs/EDITOR_WORKSPACE.md`. Visual verification of docking, Thai glyphs and moving the Editor between different-DPI displays remains pending. Next strategic work is Phase 7 — EMBER Knowledge Hub: detailed version-aware docs, integrated searchable Documentation Center, contextual help, source/API cross-links, runnable examples and compiler-aware Code Relationship Graph. Keep C++20 primary, Lua optional, work on `develop`, and never merge to `main` without explicit approval.
 
 | 2026-11-29 | [Multi-edit setter rollback, `9062fba`, CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) | Success; Debug and Release passed. Failed or throwing setters now trigger rollback including the component that failed after partial mutation. |
 
@@ -273,3 +273,5 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | Studio Branding Authoring v1 | Editor dialog provides brand name, Dark/Light default and RGBA accent editing, validation, and atomic JSON save/export. Manual visual verification pending until user confirmation. |
 
 | 2026-11-29 | [Studio Branding Authoring v1, `9dd6ed5`, CI run 46231936127](https://github.com/jonjud/ember/actions/runs/46231936127) | Success; Windows Debug and Release passed. Editor-side branding authoring, validation and atomic JSON export are implemented; visual verification remains pending. |
+
+| 2026-11-29 | [Editor workspace hardening, `7f3ba1a`, CI run 46235011269](https://github.com/jonjud/ember/actions/runs/46235011269) | Windows Debug passed; Windows Release was still running at documentation update. Includes DPI-change font scaling follow-up. |
