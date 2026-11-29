@@ -4,6 +4,7 @@
 #include <chrono>
 #include <filesystem>
 #include <iostream>
+#include <fstream>
 #include <string>
 #include <thread>
 
@@ -46,14 +47,25 @@ int RunFakeServer()
         std::cin.read(body.data(), static_cast<std::streamsize>(length));
         if (static_cast<std::size_t>(std::cin.gcount()) != length) return 4;
         const auto request = nlohmann::json::parse(body);
-        if (request.value("method", std::string{}) == "initialize")
+        const std::string method = request.value("method", std::string{});
+        nlohmann::json outgoing;
+        if (method == "initialize")
+            outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+                {"result", {{"capabilities", {{"callHierarchyProvider", true}}}}}};
+        else if (method == "textDocument/didOpen")
         {
-            const nlohmann::json response = {
-                {"jsonrpc", "2.0"}, {"id", request.at("id")},
-                {"result", {{"capabilities", {{"callHierarchyProvider", true}}}}}
-            };
+            const std::string uri = request.at("params").at("textDocument").at("uri");
+            outgoing = {{"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"},
+                {"params", {{"uri", uri}, {"diagnostics", nlohmann::json::array({
+                    {{"range", {{"start", {{"line", 0}, {"character", 0}}},
+                                {"end", {{"line", 0}, {"character", 1}}}}},
+                     {"severity", 1}, {"message", "fixture diagnostic"}}
+                })}}}};
+        }
+        if (!outgoing.is_null())
+        {
             std::string frame;
-            if (!ember::LspMessageCodec::Encode(response, frame)) return 5;
+            if (!ember::LspMessageCodec::Encode(outgoing, frame)) return 5;
             std::cout.write(frame.data(), static_cast<std::streamsize>(frame.size()));
             std::cout.flush();
         }
@@ -111,5 +123,37 @@ int main(int argc, char** argv)
     Check(received, "receives initialize result and negotiated call-hierarchy capability");
     process.Stop();
     Check(!process.IsRunning(), "stops and reaps the child process cleanly");
+
+    const auto fixtureRoot = std::filesystem::temp_directory_path() / "ember-clangd-session-fixture";
+    std::error_code fixtureError;
+    std::filesystem::remove_all(fixtureRoot, fixtureError);
+    std::filesystem::create_directories(fixtureRoot, fixtureError);
+    const auto sourcePath = fixtureRoot / "sample.cpp";
+    const auto databasePath = fixtureRoot / "compile_commands.json";
+    {
+        std::ofstream source(sourcePath, std::ios::binary);
+        source << "int main() { return 0; }\\n";
+        std::ofstream database(databasePath, std::ios::binary);
+        database << nlohmann::json::array({
+            {{"directory", fixtureRoot.string()}, {"file", "sample.cpp"},
+             {"arguments", nlohmann::json::array({"clang++", "-c", "sample.cpp"})}}
+        }).dump();
+    }
+    ember::ClangdSession session;
+    Check(session.Start(executable, fixtureRoot, databasePath),
+        "starts clangd session using the selected compilation database");
+    bool diagnosticsReceived = false;
+    for (int attempt = 0; attempt < 200 && !diagnosticsReceived; ++attempt)
+    {
+        if (!session.Pump()) break;
+        diagnosticsReceived = session.HasDiagnostics();
+        if (!diagnosticsReceived) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    Check(session.GetState() == ember::ClangdSession::State::Ready,
+        "initializes LSP and opens its first translation unit");
+    Check(diagnosticsReceived && session.GetDiagnostics().size() == 1,
+        "collects publishDiagnostics for the opened translation unit");
+    session.Stop();
+    std::filesystem::remove_all(fixtureRoot, fixtureError);
     return failures == 0 ? 0 : 1;
 }

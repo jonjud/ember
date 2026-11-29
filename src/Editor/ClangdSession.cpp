@@ -1,0 +1,63 @@
+#include "Editor/ClangdSession.hpp"
+#include "Editor/CompilationDatabase.hpp"
+#include <fstream>
+#include <iterator>
+#include <system_error>
+#include <vector>
+namespace ember {
+namespace {
+std::string PathUtf8(const std::filesystem::path& p){const auto v=p.u8string();return std::string(reinterpret_cast<const char*>(v.data()),v.size());}
+std::string FileUri(const std::filesystem::path& p){
+ std::string v=PathUtf8(std::filesystem::absolute(p).lexically_normal());
+#ifdef _WIN32
+ if(!v.empty()&&v.front()!='/')v.insert(v.begin(),'/');
+#endif
+ constexpr char h[]="0123456789ABCDEF";std::string out="file://";
+ for(unsigned char c:v){bool safe=(c>='a'&&c<='z')||(c>='A'&&c<='Z')||(c>='0'&&c<='9')||c=='-'||c=='_'||c=='.'||c=='~'||c=='/'||c==':';if(safe)out.push_back(static_cast<char>(c));else{out.push_back('%');out.push_back(h[c>>4U]);out.push_back(h[c&15U]);}}
+ return out;
+}
+bool ReadSource(const std::filesystem::path& p,std::string& out,std::string& error){
+ std::error_code ec;auto n=std::filesystem::file_size(p,ec);if(ec||n>LspMessageCodec::MaxBodyBytes/2U){error="Translation unit is unavailable or exceeds the LSP document size limit.";return false;}
+ std::ifstream f(p,std::ios::binary);if(!f){error="Could not read translation unit: "+PathUtf8(p);return false;}
+ out.assign(std::istreambuf_iterator<char>(f),{});if(!f.eof()&&f.fail()){error="Could not finish reading translation unit.";return false;}return true;
+}
+}
+bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath){
+ Stop();m_error.clear();m_codec.Reset();m_diagnostics=nlohmann::json::array();m_hasDiagnostics=false;m_nextRequestId=1;
+ CompilationDatabase db;if(!db.Load(dbPath)){m_error=db.GetError();m_state=State::Failed;return false;}
+ m_translationUnit=db.GetCommands().front().file;std::string source;if(!ReadSource(m_translationUnit,source,m_error)){m_state=State::Failed;return false;}
+ auto dbDir=std::filesystem::absolute(dbPath.parent_path()).lexically_normal();auto project=std::filesystem::absolute(root).lexically_normal();
+ if(!m_process.Start(exe,{"--compile-commands-dir="+PathUtf8(dbDir),"--background-index"},project)){m_error=m_process.GetError();m_state=State::Failed;return false;}
+ m_documentUri=FileUri(m_translationUnit);
+ nlohmann::json init={{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","initialize"},{"params",{{"processId",nullptr},{"rootUri",FileUri(project)},{"clientInfo",{{"name","EMBER Editor"},{"version","0.1.0"}}},{"capabilities",{{"workspace",{{"configuration",true},{"workspaceFolders",true}}},{"textDocument",{{"publishDiagnostics",{{"relatedInformation",true}}}}}}}}}};
+ if(!Send(init)){m_state=State::Failed;m_process.Stop();return false;}m_state=State::Starting;return true;
+}
+bool ClangdSession::Send(const nlohmann::json& m){std::string frame;if(!LspMessageCodec::Encode(m,frame,&m_error))return false;if(!m_process.Write(frame)){m_error=m_process.GetError();return false;}return true;}
+bool ClangdSession::SendNotification(const std::string& method,nlohmann::json params){return Send({{"jsonrpc","2.0"},{"method",method},{"params",std::move(params)}});}
+bool ClangdSession::OpenFirstTranslationUnit(){std::string source;if(!ReadSource(m_translationUnit,source,m_error))return false;return SendNotification("textDocument/didOpen",{{"textDocument",{{"uri",m_documentUri},{"languageId","cpp"},{"version",1},{"text",std::move(source)}}}});}
+bool ClangdSession::Pump(){
+ if(m_state==State::Stopped||m_state==State::Failed)return false;
+ if(!m_process.IsRunning()){m_error="clangd process exited unexpectedly.";m_state=State::Failed;return false;}
+ std::string bytes;if(!m_process.ReadAvailable(bytes)){m_error=m_process.GetError();m_state=State::Failed;return false;}
+ auto messages=m_codec.Feed(bytes);if(m_codec.HasError()){m_error=m_codec.GetError();m_state=State::Failed;return false;}
+ for(const auto& msg:messages){
+  if(msg.contains("id")&&msg["id"].is_number_integer()&&msg["id"].get<int>()==1&&m_state==State::Starting){
+   if(msg.contains("error")||!msg.contains("result")){m_error="clangd rejected the LSP initialize request.";m_state=State::Failed;return false;}
+   if(!SendNotification("initialized",nlohmann::json::object())||!OpenFirstTranslationUnit()){m_state=State::Failed;return false;}m_state=State::Ready;continue;
+  }
+  if(msg.value("method",std::string{})=="textDocument/publishDiagnostics"){
+   auto p=msg.find("params");if(p==msg.end()||!p->is_object()||!p->contains("uri")||!(*p)["uri"].is_string()||!p->contains("diagnostics")||!(*p)["diagnostics"].is_array())continue;
+   if((*p)["uri"].get<std::string>()==m_documentUri){m_diagnostics=(*p)["diagnostics"];m_hasDiagnostics=true;}continue;
+  }
+  if(msg.contains("id")&&msg.contains("method")){if(!Send({{"jsonrpc","2.0"},{"id",msg["id"]},{"result",nlohmann::json::array()}})){m_state=State::Failed;return false;}}
+ }
+ return true;
+}
+void ClangdSession::Stop() noexcept{
+ if(m_process.IsRunning()){
+  std::string frame;(void)LspMessageCodec::Encode({{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","shutdown"}},frame);if(!frame.empty())(void)m_process.Write(frame);
+  std::string exitFrame;(void)LspMessageCodec::Encode({{"jsonrpc","2.0"},{"method","exit"},{"params",nlohmann::json::object()}},exitFrame);if(!exitFrame.empty())(void)m_process.Write(exitFrame);
+ }
+ m_process.Stop();m_codec.Reset();m_state=State::Stopped;m_hasDiagnostics=false;m_diagnostics=nlohmann::json::array();
+}
+} // namespace ember

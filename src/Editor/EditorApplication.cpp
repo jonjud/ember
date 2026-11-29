@@ -5,6 +5,7 @@
 #include "Editor/EditorStudioBranding.hpp"
 #include "Editor/KnowledgeHub.hpp"
 #include "Editor/ClangdDiscovery.hpp"
+#include "Editor/ClangdSession.hpp"
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
@@ -576,6 +577,8 @@ void EditorApplication::UpdatePlayMode()
 
 void EditorApplication::Shutdown()
 {
+    if (m_clangdSession) m_clangdSession->Stop();
+    m_clangdSession.reset();
     if (m_isPlaying) StopPlayMode();
     if (m_isPlaying)
     {
@@ -797,6 +800,9 @@ void EditorApplication::OpenProjectFromPath(const std::filesystem::path& path)
         return;
     }
 
+    if (m_clangdSession) m_clangdSession->Stop();
+    m_clangdSession.reset();
+    m_clangdSessionStatus.clear();
     StopAudioPreview();
     ClearPreviewTextures();
     m_projectFilePath = absolutePath;
@@ -950,6 +956,22 @@ void EditorApplication::ProcessEvents()
 
 void EditorApplication::Render()
 {
+    if (m_clangdSession && m_clangdSession->GetState() != ClangdSession::State::Stopped &&
+        m_clangdSession->GetState() != ClangdSession::State::Failed)
+    {
+        if (!m_clangdSession->Pump())
+        {
+            m_clangdSessionStatus = "clangd failed: " + m_clangdSession->GetError();
+            m_logger.Warning("Code Intelligence", m_clangdSessionStatus);
+        }
+        else if (m_clangdSession->GetState() == ClangdSession::State::Ready)
+        {
+            if (m_clangdSession->HasDiagnostics())
+                m_clangdSessionStatus = "clangd ready; " + std::to_string(m_clangdSession->GetDiagnostics().size()) + " diagnostics reported for the first translation unit.";
+            else
+                m_clangdSessionStatus = "clangd ready; waiting for diagnostics (indexing may still be in progress).";
+        }
+    }
     const float currentDpiScale = std::max(SDL_GetWindowDisplayScale(m_window), 1.0F);
     if (std::abs(currentDpiScale - m_dpiScale) > 0.01F)
     {
@@ -2657,6 +2679,41 @@ void EditorApplication::DrawProjectSettings()
             ImGui::TextWrapped("Available: %s", detectedClangd->string().c_str());
         else
             ImGui::TextDisabled("clangd not found. Semantic code indexing will remain unavailable.");
+
+        const auto configuredDatabase = ProjectConfigurationStore::ResolveCompilationDatabase(
+            m_projectFilePath, candidate);
+        const bool sessionActive = m_clangdSession &&
+            m_clangdSession->GetState() != ClangdSession::State::Stopped;
+        ImGui::BeginDisabled(sessionActive || !detectedClangd || !configuredDatabase);
+        if (ImGui::Button("Start clangd"))
+        {
+            auto session = std::make_unique<ClangdSession>();
+            const auto projectRoot = m_projectFilePath.parent_path().empty()
+                ? std::filesystem::current_path() : m_projectFilePath.parent_path();
+            if (session->Start(*detectedClangd, projectRoot, *configuredDatabase))
+            {
+                m_clangdSession = std::move(session);
+                m_clangdSessionStatus = "clangd starting; waiting for LSP initialize response.";
+                m_logger.Info("Code Intelligence", "Started optional clangd session.");
+            }
+            else
+            {
+                m_clangdSessionStatus = "Could not start clangd: " + session->GetError();
+                m_logger.Warning("Code Intelligence", m_clangdSessionStatus);
+            }
+        }
+        ImGui::EndDisabled();
+        ImGui::SameLine();
+        ImGui::BeginDisabled(!sessionActive);
+        if (ImGui::Button("Stop clangd"))
+        {
+            m_clangdSession->Stop();
+            m_clangdSession.reset();
+            m_clangdSessionStatus = "clangd stopped.";
+        }
+        ImGui::EndDisabled();
+        if (!m_clangdSessionStatus.empty())
+            ImGui::TextWrapped("%s", m_clangdSessionStatus.c_str());
         if (ImGui::Button("Save Project Settings"))
         {
             if (SaveProjectSettings())

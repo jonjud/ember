@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `57ee9ea` — Editor Project Settings clangd path; CI passed |
-| Latest code HEAD | `57ee9ea4b0a9f00235fb0699d12416c875e375e8` on `develop` |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46265539519) — **Success**; Windows Debug and Release passed for Editor Project Settings clangd path |
-| Latest CI | Success — clangd Project Settings, Windows Debug + Release |
+| Last code commit | `7dc60a2` — project compilation database setting; Windows Debug + Release CI passed |
+| Latest code HEAD | `7dc60a2b1f0a67edd834ea9624d79a1d4b45a910` on `develop` |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46267757176) — **Success**; Windows Debug and Release passed for project compilation database selection |
+| Latest CI | Success — project compilation database selection, Windows Debug + Release |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | Optional clangd discovery and Editor Project Settings path override; Windows CI run 46264409365 passed Debug + Release for discovery. Project Settings UI follow-up CI pending. |
-| Active milestone | Phase 7 Code Relationship Graph: persist and validate compilation database selection, then connect a real clangd LSP session. |
+| Last completed milestone | Project-relative compilation database selection and validation; Windows CI run 46267757176 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: opt-in clangd LSP session, asynchronous initialization and first translation-unit diagnostics, then call hierarchy. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้

@@ -21,6 +21,7 @@
 #include "Editor/KnowledgeHub.hpp"
 #include "Editor/MarkdownRenderer.hpp"
 #include "Editor/CompilationDatabase.hpp"
+#include "Editor/ClangdSession.hpp"
 
 #include <array>
 #include <cstddef>
@@ -180,6 +181,8 @@ private:
     char m_clangdPath[1024]{};
     char m_compilationDatabasePath[260] = "build/compile_commands.json";
     std::string m_compilationDatabaseStatus;
+    std::unique_ptr<ClangdSession> m_clangdSession;
+    std::string m_clangdSessionStatus;
     char m_exportOutputDirectory[1024]{};
     char m_newProjectName[128] = "New Project";
     char m_newProjectDirectory[1024]{};

@@ -58,8 +58,10 @@ Important constraints:
 - [x] Add optional clangd executable discovery: `EMBER_CLANGD_PATH` explicit file/directory override takes priority, then search `PATH`; report availability in the Editor log without blocking startup.
 - [x] Add Editor Project Settings UI to view the discovered clangd executable and persist an optional project-level path override; environment override remains highest priority, followed by project setting and PATH discovery.
 - [x] Add project-relative compilation database selection and Editor validation that reports the number of translation units; Windows CI pending.
-- [ ] Launch clangd from the validated database, initialize LSP and open a translation unit to collect diagnostics.
+- [x] Launch clangd from the validated database, initialize LSP asynchronously, open the first translation unit and collect `publishDiagnostics`; report waiting separately from an empty diagnostic list (Windows CI pending).
 - [ ] Probe call hierarchy against overload/declaration fixtures.
+
+The first Editor integration is explicit and opt-in from Project Settings; it never blocks normal startup. The session is pumped incrementally from the Editor frame loop, and this slice opens only the first translation unit.
 
 ### Prototype acceptance criteria
 

@@ -102,6 +102,7 @@ EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, tes
 - [x] Built-in Project Templates: Blank 2D and 2D Starter, atomic creation, default movement bindings and Editor New Project workflow (Windows CI #332–#336 Success)
 - [x] Automated tests executed in CI
 - [ ] Profiler
+- [ ] Code Relationship Graph: optional clangd LSP session, per-project compilation database and first translation-unit diagnostics; call hierarchy is the next slice (active; see [CODE_RELATIONSHIP_GRAPH.md](CODE_RELATIONSHIP_GRAPH.md))
 - [ ] User documentation and samples: detailed, task-oriented guides for every user-facing workflow, API references, troubleshooting, and runnable examples/projects that are validated against the Engine version
 
 ## Phase 6 — Extensibility and Studio Customization (planned)

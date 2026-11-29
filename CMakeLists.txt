@@ -213,6 +213,7 @@ add_executable(ember_editor
     src/Editor/LspMessageCodec.cpp
     src/Editor/LspProcess.cpp
     src/Editor/ClangdDiscovery.cpp
+    src/Editor/ClangdSession.cpp
     src/Editor/MarkdownRenderer.cpp
     src/Editor/EditorThemePreferences.cpp
     src/Editor/EditorThemeFile.cpp
@@ -713,6 +714,8 @@ if(BUILD_TESTING)
         tests/LspProcessTests.cpp
         src/Editor/LspMessageCodec.cpp
         src/Editor/LspProcess.cpp
+        src/Editor/ClangdSession.cpp
+        src/Editor/CompilationDatabase.cpp
     )
     target_include_directories(ember_lsp_process_tests PRIVATE src)
     target_link_libraries(ember_lsp_process_tests PRIVATE nlohmann_json::nlohmann_json)
