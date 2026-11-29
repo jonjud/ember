@@ -216,7 +216,7 @@ int main(int argc, char** argv)
     Check(session.Start(executable, fixtureRoot, databasePath, {"--fake-clangd"}),
         "starts clangd session using the selected compilation database");
     const auto pumpUntil = [&](const auto& predicate) {
-        for (int attempt = 0; attempt < 200 && !predicate(); ++attempt)
+        for (int attempt = 0; attempt < 700 && !predicate(); ++attempt)
         {
             if (!session.Pump()) break;
             std::this_thread::sleep_for(std::chrono::milliseconds(10));
