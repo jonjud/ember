@@ -37,6 +37,7 @@
 #include <optional>
 #include <vector>
 #include <string>
+#include <string_view>
 #include <filesystem>
 #include <system_error>
 
