@@ -145,10 +145,10 @@ void ApplyEditorTheme(const ember::EditorThemePalette& palette, float dpiScale)
     colors[ImGuiCol_ResizeGripActive] = ToImVec4(palette.accent);
     colors[ImGuiCol_Tab] = ToImVec4(palette.tab);
     colors[ImGuiCol_TabHovered] = ToImVec4(palette.tabHovered);
-    colors[ImGuiCol_TabActive] = ToImVec4(palette.tabActive);
+    colors[ImGuiCol_TabSelected] = ToImVec4(palette.tabActive);
     colors[ImGuiCol_TextSelectedBg] = ToImVec4(palette.selection);
     colors[ImGuiCol_DragDropTarget] = ToImVec4(palette.accent);
-    colors[ImGuiCol_NavHighlight] = ToImVec4(palette.accent);
+    colors[ImGuiCol_NavCursor] = ToImVec4(palette.accent);
 
     style.WindowRounding = palette.windowRounding * dpiScale;
     style.ChildRounding = palette.childRounding * dpiScale;
@@ -955,7 +955,8 @@ void EditorApplication::DrawDockSpace()
         m_resetDockLayoutRequested = false;
         ImGui::DockBuilderRemoveNode(dockspaceId);
         ImGui::DockBuilderAddNode(dockspaceId,
-            ImGuiDockNodeFlags_DockSpace | ImGuiDockNodeFlags_PassthruCentralNode);
+            static_cast<ImGuiDockNodeFlags>(
+                ImGuiDockNodeFlags_DockSpace | ImGuiDockNodeFlags_PassthruCentralNode));
         ImGui::DockBuilderSetNodeSize(dockspaceId, hostSize);
 
         ImGuiID center = dockspaceId;
