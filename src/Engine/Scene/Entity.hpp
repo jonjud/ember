@@ -67,9 +67,17 @@ public:
         return result;
     }
 
-    [[nodiscard]] std::vector<std::unique_ptr<Component>>& GetComponents() { return m_components; }
+    // Expose component ownership as read-only. Structural changes must pass
+    // through AddComponent/RemoveComponent so Scene lifecycle guards cannot be bypassed.
     [[nodiscard]] const std::vector<std::unique_ptr<Component>>& GetComponents() const { return m_components; }
     [[nodiscard]] bool CanModifyComponents() const { return !m_componentsStarted; }
+
+    void ReserveComponentCapacity(std::size_t capacity)
+    {
+        if (m_componentsStarted)
+            throw std::logic_error("Component storage cannot be prepared while the Scene is running.");
+        m_components.reserve(capacity);
+    }
 
     bool RemoveComponent(const Component* component)
     {

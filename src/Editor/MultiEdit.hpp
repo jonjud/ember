@@ -139,7 +139,7 @@ namespace ember::editor
     try
     {
         for (auto& item : pending)
-            item.entity->GetComponents().reserve(item.entity->GetComponents().size() + 1);
+            item.entity->ReserveComponentCapacity(item.entity->GetComponents().size() + 1);
     }
     catch (...) { return false; }
 

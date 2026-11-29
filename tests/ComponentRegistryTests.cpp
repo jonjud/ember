@@ -7,7 +7,14 @@
 #include <memory>
 #include <string>
 #include <stdexcept>
+#include <type_traits>
+#include <utility>
 #include <vector>
+
+static_assert(
+    std::is_const_v<std::remove_reference_t<
+        decltype(std::declval<ember::Entity&>().GetComponents())>>,
+    "Entity::GetComponents must not expose mutable component ownership");
 
 namespace
 {
