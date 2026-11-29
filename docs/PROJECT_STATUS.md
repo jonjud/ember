@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`7f3ba1a`](https://github.com/jonjud/ember/commit/7f3ba1a835483ea90431753d43ea512e5a5b6395) — update font and layout scale when DPI changes |
-| Latest code HEAD | `PENDING_SHA` — Editor workspace and DPI-aware font scaling |
+| Last code commit | `PENDING` — integrated offline Documentation Center |
+| Latest code HEAD | `PENDING` — integrated offline Documentation Center |
 | Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46234817544) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for the workspace feature set |
 | Latest CI | [Run 46235011269](https://github.com/jonjud/ember/actions/runs/46235011269) — **Success**; Windows Debug + Release passed, including DPI-scale follow-up |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
 | Last completed milestone | Editor workspace hardening: SDL dialog queue, Thai OFL font/DPI scaling, ImGui docking, themed viewport colors/metrics and unified Console. Windows CI runs 46234817544 and 46235011269 passed Debug + Release. |
-| Active milestone | Phase 7 Knowledge Hub: catalog, authoring standards, example metadata and offline documentation bundle implemented; next is integrated searchable Documentation Center. |
+| Active milestone | Phase 7 Knowledge Hub: versioned offline catalog and searchable in-Editor Documentation Center implemented; next is Markdown completeness and contextual help. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -275,3 +275,4 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [Studio Branding Authoring v1, `9dd6ed5`, CI run 46231936127](https://github.com/jonjud/ember/actions/runs/46231936127) | Success; Windows Debug and Release passed. Editor-side branding authoring, validation and atomic JSON export are implemented; visual verification remains pending. |
 
 | 2026-11-29 | [Editor workspace hardening, `7f3ba1a`, CI run 46235011269](https://github.com/jonjud/ember/actions/runs/46235011269) | Success; Windows Debug + Release passed. Includes DPI-change font scaling follow-up. |
+\n| 2026-11-29 | Integrated offline Documentation Center | Searchable in-Editor viewer loads the versioned catalog, searches titles/summaries/categories/tags, validates safe page paths and renders Markdown headings, lists, quotes and code blocks. Windows CI pending. |\n

@@ -3,6 +3,7 @@
 #include "Editor/EditorThemePreferences.hpp"
 #include "Editor/EditorThemeFile.hpp"
 #include "Editor/EditorStudioBranding.hpp"
+#include "Editor/KnowledgeHub.hpp"
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
@@ -322,6 +323,20 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     const char* executableDirectory = SDL_GetBasePath();
     if (executableDirectory != nullptr)
     {
+        const std::filesystem::path documentationPath =
+            std::filesystem::u8path(executableDirectory) / "documentation";
+        if (!m_knowledgeHub.Load(documentationPath))
+        {
+            const auto sourceDocs = std::filesystem::current_path() / "docs";
+            if (!m_knowledgeHub.Load(sourceDocs))
+                m_logger.Warning("Documentation", m_knowledgeHub.GetError());
+        }
+        else
+        {
+            m_logger.Info("Documentation", "Loaded offline documentation for EMBER " +
+                m_knowledgeHub.GetEngineVersion());
+        }
+
         const std::filesystem::path brandingPath =
             std::filesystem::u8path(executableDirectory) / "ember-studio.json";
         std::error_code brandingFileError;
@@ -917,6 +932,7 @@ void EditorApplication::Render()
     DrawInputSettings();
     DrawProjectSettings();
     DrawConsoleWindow();
+    DrawDocumentationCenter();
     DrawScriptSourceEditor();
     DrawViewport();
     DrawUnsavedChangesModal();
@@ -1298,6 +1314,7 @@ void EditorApplication::DrawMenuBar()
             m_resetDockLayoutRequested = true;
         ImGui::Separator();
         ImGui::MenuItem("Console", nullptr, &m_showConsoleWindow);
+        ImGui::MenuItem("Documentation Center", "F1", &m_showDocumentationCenter);
         if (ImGui::MenuItem("Script Source Editor", nullptr, m_showScriptSourceEditor))
         {
             if (m_showScriptSourceEditor && m_scriptSourceDirty)
@@ -1313,7 +1330,7 @@ void EditorApplication::DrawMenuBar()
         ImGui::EndMenu();
     }
 
-    if (ImGui::BeginMenu("Assets"))
+    if (ImGui::BeginMenu("Help"))\n    {\n        if (ImGui::MenuItem("Documentation Center", "F1"))\n            m_showDocumentationCenter = true;\n        ImGui::EndMenu();\n    }\n\n    if (ImGui::BeginMenu("Assets"))
     {
         if (ImGui::MenuItem("Refresh Asset Browser")) RefreshAssets();
         ImGui::EndMenu();
@@ -3738,6 +3755,126 @@ void EditorApplication::DrawViewport()
         const char* toolName = m_gizmoMode == 1 ? "Rotate" : (m_gizmoMode == 2 ? "Scale" : "Move");
         ImGui::TextDisabled("%zu entities | Active tool: %s | Drag the handles to edit the selected transform.",
             activeScene.GetEntityCount(), toolName);
+    }
+    ImGui::End();
+}
+
+void EditorApplication::DrawDocumentationCenter()
+{
+    if (!m_showDocumentationCenter) return;
+
+    ImGui::SetNextWindowSize(ImVec2(1000.0F, 680.0F), ImGuiCond_FirstUseEver);
+    if (ImGui::Begin("EMBER Documentation Center", &m_showDocumentationCenter))
+    {
+        ImGui::TextDisabled("Offline documentation · EMBER %s",
+            m_knowledgeHub.GetEngineVersion().empty()
+                ? "version unavailable" : m_knowledgeHub.GetEngineVersion().c_str());
+        ImGui::SetNextItemWidth(-1.0F);
+        ImGui::InputTextWithHint("##DocumentationSearch",
+            "Search guides, features, categories and tags...",
+            m_documentationSearch.data(), m_documentationSearch.size());
+        ImGui::Separator();
+
+        if (!m_documentationError.empty())
+        {
+            ImGui::TextWrapped("Documentation error: %s", m_documentationError.c_str());
+        }
+        else if (m_knowledgeHub.GetPages().empty())
+        {
+            ImGui::TextWrapped("Documentation is unavailable. Ensure the documentation folder is beside the Editor executable.");
+        }
+        else
+        {
+            const auto matches = m_knowledgeHub.Search(m_documentationSearch.data());
+            ImGui::BeginChild("DocumentationNavigation", ImVec2(265.0F, 0.0F),
+                ImGuiChildFlags_Borders);
+            ImGui::TextDisabled("%zu pages", matches.size());
+            ImGui::Separator();
+            for (const std::size_t index : matches)
+            {
+                const auto& page = m_knowledgeHub.GetPages()[index];
+                ImGui::PushID(page.id.c_str());
+                if (ImGui::Selectable(page.title.c_str(),
+                    index == m_selectedDocumentationPage))
+                {
+                    m_selectedDocumentationPage = index;
+                    std::string error;
+                    if (!m_knowledgeHub.ReadPage(index, m_documentationContent, error))
+                        m_documentationError = std::move(error);
+                    else
+                        m_documentationError.clear();
+                }
+                ImGui::TextDisabled("%s", page.category.c_str());
+                ImGui::PopID();
+            }
+            ImGui::EndChild();
+            ImGui::SameLine();
+
+            ImGui::BeginChild("DocumentationArticle", ImVec2(0.0F, 0.0F),
+                ImGuiChildFlags_Borders);
+            if (!m_documentationContent.empty())
+            {
+                const auto& page = m_knowledgeHub.GetPages()[m_selectedDocumentationPage];
+                ImGui::TextDisabled("%s · EMBER %s",
+                    page.category.c_str(), page.engineVersion.c_str());
+                ImGui::Separator();
+                bool codeBlock = false;
+                std::size_t position = 0;
+                while (position < m_documentationContent.size())
+                {
+                    const std::size_t end = m_documentationContent.find('\n', position);
+                    std::string line = m_documentationContent.substr(position,
+                        end == std::string::npos ? std::string::npos : end - position);
+                    if (!line.empty() && line.back() == '\r') line.pop_back();
+                    if (line.rfind("```", 0) == 0)
+                    {
+                        codeBlock = !codeBlock;
+                        ImGui::Spacing();
+                    }
+                    else if (codeBlock)
+                    {
+                        ImGui::TextUnformatted(line.c_str());
+                    }
+                    else if (line.rfind("# ", 0) == 0)
+                    {
+                        ImGui::Spacing();
+                        ImGui::Text("%s", line.substr(2).c_str());
+                        ImGui::Separator();
+                    }
+                    else if (line.rfind("## ", 0) == 0)
+                    {
+                        ImGui::Spacing();
+                        ImGui::Text("%s", line.substr(3).c_str());
+                    }
+                    else if (line.rfind("### ", 0) == 0)
+                    {
+                        ImGui::Text("%s", line.substr(4).c_str());
+                    }
+                    else if (line.rfind("- ", 0) == 0 || line.rfind("* ", 0) == 0)
+                    {
+                        ImGui::BulletText("%s", line.substr(2).c_str());
+                    }
+                    else if (line.rfind("> ", 0) == 0)
+                    {
+                        ImGui::TextDisabled("%s", line.substr(2).c_str());
+                    }
+                    else if (!line.empty() && line != "---")
+                    {
+                        ImGui::TextWrapped("%s", line.c_str());
+                    }
+                    else if (line.empty())
+                    {
+                        ImGui::Spacing();
+                    }
+                    position = end == std::string::npos ? m_documentationContent.size() : end + 1;
+                }
+            }
+            else
+            {
+                ImGui::TextWrapped("Select a page to read. Search by title, summary, category or tag.");
+            }
+            ImGui::EndChild();
+        }
     }
     ImGui::End();
 }

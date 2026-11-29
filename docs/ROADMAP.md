@@ -130,7 +130,7 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Define a versioned documentation catalog with stable page IDs, categories, locale, tags and Engine-version metadata; validate every referenced Markdown page and version against CMake project version.
 - [x] Establish task-oriented guide and runnable-example authoring standards, plus a versioned example-project catalog.
 - [x] Bundle the complete Markdown documentation tree beside the Editor for offline distribution; add catalog validation to CTest when Python 3 is available.
-- [ ] Add an integrated Documentation Center inside the Editor with searchable Getting Started, Tutorials, Feature Guides, API Reference, Troubleshooting, Release Notes and Example Projects.
+- [x] Add an integrated offline Documentation Center window with searchable page titles, summaries, categories and tags; render Markdown headings, lists, quotes and code blocks from the versioned catalog.\n- [ ] Expand Markdown rendering (tables, links, images and syntax highlighting) and organize navigation into Getting Started, Tutorials, Feature Guides, API Reference, Troubleshooting, Release Notes and Example Projects.
 - [ ] Add contextual help: selecting a Component, Inspector property or Editor tool can open the matching documentation; provide a consistent F1/help action where practical.
 - [ ] Make documentation version-aware so the Editor opens content matching the installed Engine version and clearly identifies version differences.
 - [ ] Link documentation to source code and source symbols where available; provide a clear path from API pages to declarations/implementations and back.

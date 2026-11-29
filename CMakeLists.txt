@@ -659,6 +659,17 @@ else()
     endforeach()
 endif()
 
+
+if(BUILD_TESTING)
+    add_executable(ember_knowledge_hub_tests
+        tests/KnowledgeHubTests.cpp
+        src/Editor/KnowledgeHub.cpp
+    )
+    target_include_directories(ember_knowledge_hub_tests PRIVATE src)
+    target_link_libraries(ember_knowledge_hub_tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME ember_knowledge_hub_tests COMMAND ember_knowledge_hub_tests)
+endif()
+
 if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     add_test(
         NAME ember_documentation_catalog_tests

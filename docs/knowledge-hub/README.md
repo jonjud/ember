@@ -32,3 +32,4 @@ CMake copies the complete `docs/` tree beside the Editor executable under `docum
 ## Validation
 
 Run `python tools/validate_documentation.py` from the repository root. The same validator is registered with CTest when a Python 3 interpreter is available.
+\n## Editor viewer\n\nThe Editor opens **Help → Documentation Center** (also available under Window). Search matches page titles, summaries, categories, stable IDs and tags. The initial Markdown renderer supports headings, paragraphs, lists, blockquotes and fenced code blocks; richer Markdown features and contextual help are follow-on work. The viewer loads the versioned catalog from the bundled offline documentation directory and does not make network requests.\n
