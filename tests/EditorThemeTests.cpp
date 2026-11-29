@@ -76,17 +76,22 @@ int main()
     const auto dark = ember::GetEditorThemePalette(ember::EditorThemeKind::Dark);
     const auto light = ember::GetEditorThemePalette(ember::EditorThemeKind::Light);
 
-    assert(ValidatePalette(dark));
-    assert(ValidatePalette(light));
-    assert(dark.windowBg.r < dark.text.r);
-    assert(light.windowBg.r > light.text.r);
-    assert(dark.accent.r != light.accent.r ||
+    Check(ValidatePalette(dark), "Dark palette colors are normalized and text contrast is readable");
+    Check(ValidatePalette(light), "Light palette colors are normalized and text contrast is readable");
+    Check(dark.windowBg.r < dark.text.r, "Dark theme uses a dark surface and light text");
+    Check(light.windowBg.r > light.text.r, "Light theme uses a light surface and dark text");
+    Check(dark.accent.r != light.accent.r ||
         dark.accent.g != light.accent.g ||
-        dark.accent.b != light.accent.b);
-    assert(dark.warning.r > dark.warning.g);
-    assert(light.error.r > light.error.g);
-    assert(dark.success.g > dark.success.r);
+        dark.accent.b != light.accent.b, "Dark and light themes define distinct accents");
+    Check(dark.warning.r > dark.warning.g, "Dark theme warning token is distinct and warm");
+    Check(light.error.r > light.error.g, "Light theme error token is distinct and red");
+    Check(dark.success.g > dark.success.r, "Dark theme success token is distinct and green");
 
+    if (failures != 0)
+    {
+        std::cerr << failures << " editor theme test(s) failed.\n";
+        return 1;
+    }
     std::cout << "Editor theme palette tests passed.\n";
     return 0;
 }
