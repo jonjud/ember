@@ -207,6 +207,7 @@ target_link_libraries(ember_imgui PUBLIC SDL3::SDL3)
 add_executable(ember_editor
     src/main.cpp
     src/Editor/EditorApplication.cpp
+    src/Editor/EditorThemePreferences.cpp
 )
 target_include_directories(ember_editor PRIVATE src)
 target_link_libraries(ember_editor PRIVATE ember_engine ember_imgui SDL3::SDL3)
@@ -235,6 +236,15 @@ if(BUILD_TESTING)
     add_executable(ember_editor_theme_tests tests/EditorThemeTests.cpp)
     target_include_directories(ember_editor_theme_tests PRIVATE src)
     add_test(NAME ember_editor_theme_tests COMMAND ember_editor_theme_tests)
+
+    add_executable(ember_editor_theme_preferences_tests
+        tests/EditorThemePreferencesTests.cpp
+        src/Editor/EditorThemePreferences.cpp
+        src/Engine/Core/FileSystem.cpp
+    )
+    target_include_directories(ember_editor_theme_preferences_tests PRIVATE src)
+    target_link_libraries(ember_editor_theme_preferences_tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME ember_editor_theme_preferences_tests COMMAND ember_editor_theme_preferences_tests)
 
     add_executable(ember_logging_tests
         tests/LoggingTests.cpp

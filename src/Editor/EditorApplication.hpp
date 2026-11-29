@@ -122,6 +122,7 @@ private:
     UIInputRouter2D m_uiInputRouter;
     bool m_isPlaying = false;
     EditorThemeKind m_themeKind = EditorThemeKind::Dark;
+    std::filesystem::path m_preferencesFilePath;
     bool m_sceneDirty = false;
     bool m_inspectorEditPending = false;
     SceneUndoHistory m_sceneUndoHistory;

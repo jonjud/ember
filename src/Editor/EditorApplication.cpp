@@ -1,5 +1,6 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorTheme.hpp"
+#include "Editor/EditorThemePreferences.hpp"
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
@@ -200,9 +201,26 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     char* preferencePath = SDL_GetPrefPath("EMBER", "EMBER");
     if (preferencePath != nullptr)
     {
-        const std::filesystem::path logDirectory =
-            std::filesystem::u8path(preferencePath) / "logs";
+        const std::filesystem::path preferenceDirectory =
+            std::filesystem::u8path(preferencePath);
+        m_preferencesFilePath = preferenceDirectory / "editor-preferences.json";
         SDL_free(preferencePath);
+
+        std::error_code preferenceFileError;
+        if (std::filesystem::exists(m_preferencesFilePath, preferenceFileError))
+        {
+            std::string preferenceError;
+            const auto savedTheme = EditorThemePreferencesStore::Load(
+                m_preferencesFilePath, &preferenceError);
+            if (savedTheme)
+                m_themeKind = *savedTheme;
+            else
+                m_logger.Warning("Appearance",
+                    "Could not load Editor theme preference; using Dark theme: " +
+                    preferenceError);
+        }
+
+        const std::filesystem::path logDirectory = preferenceDirectory / "logs";
         std::error_code logDirectoryError;
         std::filesystem::create_directories(logDirectory, logDirectoryError);
         if (!logDirectoryError)
@@ -879,10 +897,25 @@ void EditorApplication::DrawMenuBar()
 
     if (ImGui::BeginMenu("Appearance"))
     {
+        const auto saveThemePreference = [this]()
+        {
+            if (m_preferencesFilePath.empty()) return;
+            std::string error;
+            if (!EditorThemePreferencesStore::Save(
+                    m_preferencesFilePath, m_themeKind, &error))
+                m_logger.Warning("Appearance",
+                    "Could not save Editor theme preference: " + error);
+        };
         if (ImGui::MenuItem("Dark", nullptr, m_themeKind == EditorThemeKind::Dark))
+        {
             m_themeKind = EditorThemeKind::Dark;
+            saveThemePreference();
+        }
         if (ImGui::MenuItem("Light", nullptr, m_themeKind == EditorThemeKind::Light))
+        {
             m_themeKind = EditorThemeKind::Light;
+            saveThemePreference();
+        }
         ImGui::EndMenu();
     }
 
