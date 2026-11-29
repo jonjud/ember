@@ -122,11 +122,14 @@ These are strategic goals after the core engine, scripting workflow and packagin
 - Define API/ABI versioning, module compatibility, licensing, platform support and packaging before promising third-party binary extensions.
 - Treat studio-specific engine distributions as a long-term capability, not a requirement for the first usable EMBER release.
 
-## Phase 7 — Knowledge Hub and Developer Experience (planned)
+## Phase 7 — Knowledge Hub and Developer Experience (active)
 
 EMBER documentation is a product feature, not an afterthought. The goal is for users to learn, build, troubleshoot and understand the Engine without depending on external tutorials or undocumented community knowledge.
 
 ### EMBER Knowledge Hub
+- [x] Define a versioned documentation catalog with stable page IDs, categories, locale, tags and Engine-version metadata; validate every referenced Markdown page and version against CMake project version.
+- [x] Establish task-oriented guide and runnable-example authoring standards, plus a versioned example-project catalog.
+- [x] Bundle the complete Markdown documentation tree beside the Editor for offline distribution; add catalog validation to CTest when Python 3 is available.
 - [ ] Add an integrated Documentation Center inside the Editor with searchable Getting Started, Tutorials, Feature Guides, API Reference, Troubleshooting, Release Notes and Example Projects.
 - [ ] Add contextual help: selecting a Component, Inspector property or Editor tool can open the matching documentation; provide a consistent F1/help action where practical.
 - [ ] Make documentation version-aware so the Editor opens content matching the installed Engine version and clearly identifies version differences.
@@ -140,6 +143,7 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
 
 ### Example Ecosystem and Documentation Quality
+- [x] Define required example project contents, metadata and runnable-status validation rules.
 - [ ] Provide runnable, progressively structured examples: minimal feature examples, complete gameplay patterns and small sample games (for example platformer, top-down RPG and shooter).
 - [ ] Every example includes prerequisites, step-by-step instructions, complete source/assets, expected result, common mistakes and the supported Engine version.
 - [ ] Add copyable code snippets and downloadable/openable example projects where appropriate.
@@ -173,6 +177,6 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - Scene lifecycle safety is now complete: Component ownership is read-only, structural mutation is rejected during lifecycle callbacks, `Stop()`/`Clear()` teardown is deferred safely when callbacks are active, recursive `Update()` and invalid `Start()` transitions are guarded, and regression coverage passes Windows CI #5 in Debug + Release. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. C++20 remains the primary Engine/Editor/native language; Lua is an optional gameplay scripting backend.
 - Custom theme persistence is now complete through commit `b7553e1`; Windows CI run `46229517980` passed Debug + Release. The Editor stores an independent copy in the per-user Preferences directory and safely falls back to Dark if restoration fails.
 - Studio branding foundation v1 is implemented through commit `32c7f93`: an optional versioned `ember-studio.json` beside the Editor executable sets studio name, default Dark/Light theme and accent color. Invalid configurations are ignored safely; saved user theme preferences override the studio default. The feature and tests are Editor-only.
-- Editor workspace hardening is implemented through `7f3ba1a`: SDL dialog result queue, one-shot Studio Branding popup, bundled OFL Thai font with DPI-aware scaling, pinned ImGui docking workspace, Reset Layout, bottom status bar, expanded theme palette/metrics and Console tabs. Windows CI runs `46234817544` and `46235011269` passed Debug + Release, including the DPI-change follow-up. See [EDITOR_WORKSPACE.md](EDITOR_WORKSPACE.md). Manual visual verification of docking, Thai glyph rendering and DPI transitions remains pending. Next strategic work is Phase 7 Knowledge Hub: establish documentation structure and example-quality rules before implementing the integrated viewer; code relationship graph follows as a separate compiler-aware milestone. Keep additional scripting backends, Extension API/SDK and studio-custom Engine distributions as later strategic goals.
+- Editor workspace hardening is implemented through `7f3ba1a`: SDL dialog result queue, one-shot Studio Branding popup, bundled OFL Thai font with DPI-aware scaling, pinned ImGui docking workspace, Reset Layout, bottom status bar, expanded theme palette/metrics and Console tabs. Windows CI runs `46234817544` and `46235011269` passed Debug + Release, including the DPI-change follow-up. See [EDITOR_WORKSPACE.md](EDITOR_WORKSPACE.md). Manual visual verification of docking, Thai glyph rendering and DPI transitions remains pending. Phase 7 Knowledge Hub foundations are now in place: versioned documentation catalog, metadata validation, authoring templates, example catalog contract and offline Editor documentation bundle. Next: implement the integrated searchable Documentation Center; code relationship graph remains a separate compiler-aware milestone. Keep additional scripting backends, Extension API/SDK and studio-custom Engine distributions as later strategic goals.
 
 - [x] Scene lifecycle safety: reject structural Entity/Component mutation during lifecycle callbacks; defer `Stop()` and `Clear()` safely during `OnCreate`, `OnUpdate` and `OnDestroy`; ignore recursive `Update()` and invalid `Start()` transitions; regression tests cover reentrant transitions and deferred teardown (Windows CI #5, Debug + Release Success).

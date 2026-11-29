@@ -18,6 +18,7 @@ if(MSVC)
 endif()
 
 include(CTest)
+find_package(Python3 COMPONENTS Interpreter QUIET)
 include(FetchContent)
 find_package(Threads REQUIRED)
 
@@ -213,6 +214,14 @@ add_executable(ember_editor
 )
 target_include_directories(ember_editor PRIVATE src)
 target_link_libraries(ember_editor PRIVATE ember_engine ember_imgui SDL3::SDL3)
+
+add_custom_command(TARGET ember_editor POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:ember_editor>/documentation"
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/docs"
+        "$<TARGET_FILE_DIR:ember_editor>/documentation"
+    VERBATIM
+)
 
 # Bundle the SIL Open Font License Noto Sans Thai font with the Editor.
 add_custom_command(TARGET ember_editor POST_BUILD
@@ -648,6 +657,13 @@ else()
             target_precompile_headers(${test_target} PRIVATE tests/TestSupport.hpp)
         endif()
     endforeach()
+endif()
+
+if(BUILD_TESTING AND Python3_Interpreter_FOUND)
+    add_test(
+        NAME ember_documentation_catalog_tests
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_documentation.py"
+    )
 endif()
 
 set_target_properties(ember_editor PROPERTIES
