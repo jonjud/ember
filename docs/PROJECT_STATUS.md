@@ -249,3 +249,5 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [Editor transition safeguards documentation, `ed4be70`, CI #401](https://github.com/jonjud/ember/actions/runs/46215764440) | Success; Debug and Release build/tests passed. |
 
 | 2026-11-29 | [Component ownership hardening, `6d95ace`, CI #404](https://github.com/jonjud/ember/actions/runs/46218049206) | Success; Windows Debug and Release Configure/Build/Engine Tests passed. Removed mutable `GetComponents()` collection access, added guarded capacity reservation and compile-time regression coverage. |
+
+| 2026-11-29 | [Scene lifecycle callback mutation guards, `aa0b617`](https://github.com/jonjud/ember/commit/aa0b617a369cb7a0a14abac38bf450dc77ff83a5) | Added regression coverage for rejected Entity/Component structural mutations during `OnCreate`, `OnUpdate` and `OnDestroy`. CI #406 hit GitHub `startup_failure` before creating jobs; rerun via a fresh workflow trigger is pending. |
