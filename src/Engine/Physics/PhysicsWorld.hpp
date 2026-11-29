@@ -10,6 +10,7 @@
 
 namespace ember
 {
+// Documentation topic: physics-design
 enum class PhysicsBodyType2D
 {
     Static,

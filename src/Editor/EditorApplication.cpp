@@ -3888,6 +3888,24 @@ void EditorApplication::DrawDocumentationCenter()
             {
                 const auto& page = m_knowledgeHub.GetPages()[m_selectedDocumentationPage];
                 ImGui::TextDisabled("%s · %s · EMBER %s", page.section.c_str(), page.category.c_str(), page.engineVersion.c_str());
+                if (!page.sources.empty())
+                {
+                    ImGui::SeparatorText("Source / API");
+                    for (std::size_t sourceIndex = 0; sourceIndex < page.sources.size(); ++sourceIndex)
+                    {
+                        const auto& source = page.sources[sourceIndex];
+                        ImGui::PushID(static_cast<int>(sourceIndex));
+                        const std::string label = source.symbol + " · " + source.path +
+                            ":" + std::to_string(source.line) + " [" + source.kind + "]";
+                        if (ImGui::SmallButton(label.c_str()))
+                        {
+                            const std::string url = "https://github.com/jonjud/ember/blob/develop/" +
+                                source.path + "#L" + std::to_string(source.line);
+                            SDL_OpenURL(url.c_str());
+                        }
+                        ImGui::PopID();
+                    }
+                }
                 ImGui::Separator();
                 m_markdownRenderer.Render(m_documentationContent, m_knowledgeHub.GetRoot(), m_renderer);
             }
