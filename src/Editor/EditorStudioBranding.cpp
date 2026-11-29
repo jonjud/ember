@@ -68,7 +68,7 @@ bool EditorStudioBrandingStore::Save(const std::filesystem::path& path,
             {"accent_color", {branding.accentColor.r, branding.accentColor.g,
                 branding.accentColor.b, branding.accentColor.a}}
         };
-        const std::string contents = document.dump(2) + "\\n";
+        const std::string contents = document.dump(2) + "\n";
         if (contents.size() > 4096)
         {
             if (error != nullptr) *error = "Studio branding file exceeds the 4 KiB limit.";
