@@ -7,6 +7,11 @@
 #include <string>
 #include <thread>
 
+#ifdef _WIN32
+#include <fcntl.h>
+#include <io.h>
+#endif
+
 namespace
 {
 int failures = 0;
@@ -59,7 +64,15 @@ int RunFakeServer()
 int main(int argc, char** argv)
 {
     if (argc == 2 && std::string_view(argv[1]) == "--fake-clangd")
+    {
+#ifdef _WIN32
+        // LSP framing is byte-oriented. Avoid Windows CRT newline translation
+        // on the child process pipes.
+        (void)_setmode(_fileno(stdin), _O_BINARY);
+        (void)_setmode(_fileno(stdout), _O_BINARY);
+#endif
         return RunFakeServer();
+    }
 
     ember::LspProcess process;
     const auto executable = std::filesystem::absolute(argv[0]);
