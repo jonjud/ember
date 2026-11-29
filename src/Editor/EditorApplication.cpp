@@ -385,8 +385,9 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     {
         const std::filesystem::path thaiFontPath =
             std::filesystem::u8path(fontBasePath) / "fonts" / "NotoSansThai-VF.ttf";
+        const std::string thaiFontPathUtf8 = PathToUtf8(thaiFontPath);
         ImFont* thaiFont = imguiIO.Fonts->AddFontFromFileTTF(
-            thaiFontPath.string().c_str(), 16.0F * dpiScale, nullptr,
+            thaiFontPathUtf8.c_str(), 16.0F * dpiScale, nullptr,
             imguiIO.Fonts->GetGlyphRangesThai());
         if (thaiFont != nullptr) imguiIO.FontDefault = thaiFont;
         else m_logger.Warning("Editor", "Could not load bundled Noto Sans Thai font; using ImGui default font");
@@ -949,9 +950,6 @@ void EditorApplication::DrawDockSpace()
     ImGui::PopStyleVar(3);
 
     const ImGuiID dockspaceId = ImGui::GetID("EMBERMainDockSpace");
-    ImGui::DockSpace(dockspaceId, ImVec2(0.0F, 0.0F),
-        ImGuiDockNodeFlags_PassthruCentralNode);
-
     if (m_resetDockLayoutRequested || ImGui::DockBuilderGetNode(dockspaceId) == nullptr)
     {
         m_resetDockLayoutRequested = false;
@@ -976,6 +974,8 @@ void EditorApplication::DrawDockSpace()
         ImGui::DockBuilderDockWindow("Console", bottom);
         ImGui::DockBuilderFinish(dockspaceId);
     }
+    ImGui::DockSpace(dockspaceId, ImVec2(0.0F, 0.0F),
+        ImGuiDockNodeFlags_PassthruCentralNode);
     ImGui::End();
 }
 
@@ -1242,7 +1242,7 @@ void EditorApplication::DrawMenuBar()
             m_studioBrandingAccent[0] = accent.r; m_studioBrandingAccent[1] = accent.g;
             m_studioBrandingAccent[2] = accent.b; m_studioBrandingAccent[3] = accent.a;
             m_studioBrandingValidation.clear();
-            m_showStudioBrandingModal = true;
+            m_openStudioBrandingPopup = true;
         }
         if (ImGui::MenuItem("Import Theme..."))
         {

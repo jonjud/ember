@@ -59,10 +59,45 @@ bool SamePalette(const ember::EditorThemePalette& a, const ember::EditorThemePal
     if (!SameColor(a.success, b.success)) return false;
     if (!SameColor(a.info, b.info)) return false;
     if (!SameColor(a.logDebug, b.logDebug)) return false;
-    return std::abs(a.windowPaddingX - b.windowPaddingX) < 0.00001F &&
-        std::abs(a.itemSpacingY - b.itemSpacingY) < 0.00001F &&
-        std::abs(a.windowRounding - b.windowRounding) < 0.00001F &&
-        true;
+    if (!SameColor(a.viewportGrid, b.viewportGrid)) return false;
+    if (!SameColor(a.viewportAxis, b.viewportAxis)) return false;
+    if (!SameColor(a.missingTexture, b.missingTexture)) return false;
+    if (!SameColor(a.entityOutline, b.entityOutline)) return false;
+    if (!SameColor(a.entitySelected, b.entitySelected)) return false;
+    if (!SameColor(a.entitySelectedLabel, b.entitySelectedLabel)) return false;
+    if (!SameColor(a.uiCanvasOutline, b.uiCanvasOutline)) return false;
+    if (!SameColor(a.uiPanelOutline, b.uiPanelOutline)) return false;
+    if (!SameColor(a.uiButtonDisabledOutline, b.uiButtonDisabledOutline)) return false;
+    if (!SameColor(a.uiButtonPressedOutline, b.uiButtonPressedOutline)) return false;
+    if (!SameColor(a.uiButtonHoveredOutline, b.uiButtonHoveredOutline)) return false;
+    if (!SameColor(a.uiButtonOutline, b.uiButtonOutline)) return false;
+    if (!SameColor(a.uiButtonText, b.uiButtonText)) return false;
+    if (!SameColor(a.physicsSensor, b.physicsSensor)) return false;
+    if (!SameColor(a.physicsSolid, b.physicsSolid)) return false;
+    if (!SameColor(a.gizmoRotate, b.gizmoRotate)) return false;
+    if (!SameColor(a.gizmoRotateHandle, b.gizmoRotateHandle)) return false;
+    if (!SameColor(a.gizmoRotateLabel, b.gizmoRotateLabel)) return false;
+    if (!SameColor(a.gizmoMoveX, b.gizmoMoveX)) return false;
+    if (!SameColor(a.gizmoMoveY, b.gizmoMoveY)) return false;
+    if (!SameColor(a.gizmoScaleX, b.gizmoScaleX)) return false;
+    if (!SameColor(a.gizmoScaleY, b.gizmoScaleY)) return false;
+    if (!SameColor(a.gizmoPivot, b.gizmoPivot)) return false;
+    if (!SameColor(a.scriptDiagnostic, b.scriptDiagnostic)) return false;
+    const float* metricsA[] = {&a.windowRounding, &a.childRounding, &a.frameRounding,
+        &a.popupRounding, &a.scrollbarRounding, &a.grabRounding, &a.windowBorderSize,
+        &a.frameBorderSize, &a.popupBorderSize, &a.windowPaddingX, &a.windowPaddingY,
+        &a.framePaddingX, &a.framePaddingY, &a.itemSpacingX, &a.itemSpacingY,
+        &a.itemInnerSpacingX, &a.itemInnerSpacingY, &a.indentSpacing, &a.scrollbarSize,
+        &a.grabMinSize};
+    const float* metricsB[] = {&b.windowRounding, &b.childRounding, &b.frameRounding,
+        &b.popupRounding, &b.scrollbarRounding, &b.grabRounding, &b.windowBorderSize,
+        &b.frameBorderSize, &b.popupBorderSize, &b.windowPaddingX, &b.windowPaddingY,
+        &b.framePaddingX, &b.framePaddingY, &b.itemSpacingX, &b.itemSpacingY,
+        &b.itemInnerSpacingX, &b.itemInnerSpacingY, &b.indentSpacing, &b.scrollbarSize,
+        &b.grabMinSize};
+    for (std::size_t i = 0; i < std::size(metricsA); ++i)
+        if (std::abs(*metricsA[i] - *metricsB[i]) >= 0.00001F) return false;
+    return true;
 }
 }
 int main()

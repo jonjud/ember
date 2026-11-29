@@ -147,7 +147,6 @@ private:
     std::filesystem::path m_preferencesFilePath;
     std::optional<EditorColor> m_studioAccentColor;
     std::string m_studioBrandName;
-    bool m_showStudioBrandingModal = false;
     bool m_openStudioBrandingPopup = false;
     std::mutex m_dialogResultMutex;
     std::deque<PendingDialogResult> m_dialogResults;
