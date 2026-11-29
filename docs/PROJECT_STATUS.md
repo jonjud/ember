@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`ed96fb3`](https://github.com/jonjud/ember/commit/ed96fb3144eaff9999278400e5f261ce07cec894) — isolate FetchContent source cache from CMake generator state |
-| Latest repository HEAD | [`ed96fb3`](https://github.com/jonjud/ember/commit/ed96fb3144eaff9999278400e5f261ce07cec894) — lifecycle safety fixes plus corrected Windows CI dependency cache |
-| Last verified code CI | [EMBER Windows CI #5](https://github.com/jonjud/ember/actions/runs/46221074695) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
-| Latest CI | [EMBER Windows CI #5](https://github.com/jonjud/ember/actions/runs/46221074695) — **Success**; latest `develop` HEAD verified |
+| Last code commit | [`a9c8053`](https://github.com/jonjud/ember/commit/a9c8053168e36795e04e3267e53156601dc3c50f) — qualify theme types in Editor anonymous namespace |
+| Latest repository HEAD | [`a9c8053`](https://github.com/jonjud/ember/commit/a9c8053168e36795e04e3267e53156601dc3c50f) — fix Theme type namespace lookup |
+| Last verified code CI | [EMBER Windows CI #12](https://github.com/jonjud/ember/actions/runs/46223608000) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed |
+| Latest CI | [EMBER Windows CI #12](https://github.com/jonjud/ember/actions/runs/46223608000) — **Success**; latest code HEAD verified |
 | Latest documentation CI | [Windows CI #403](https://github.com/jonjud/ember/actions/runs/46218001245) — **Success**; earlier docs state superseded by this refresh |
-| Last completed milestone | Scene lifecycle safety: guarded component ownership and callback mutation, deferred teardown during callbacks, and reentrant transition protection; Windows CI #5 Debug + Release Success |
-| Active milestone | Theme System v1: establish shared theme tokens and consistent Dark/Light theming across Editor panels, Inspector, Hierarchy and viewport. Combined manual Windows project-template/export verification remains pending. |
+| Last completed milestone | Theme System v1: shared Dark/Light palette tokens applied across Editor UI and viewport; Windows CI #12 Debug + Release Success |
+| Active milestone | Theme persistence and exchange: save user/project Dark/Light selection, then add validated theme-file import/export. Manual visual verification of Theme switching remains pending. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -195,6 +195,8 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 ## 6. Recent milestone log
 
+| 2026-11-29 | [Theme System v1, `a9c8053`, CI #12](https://github.com/jonjud/ember/actions/runs/46223608000) | Success; Windows Debug and Release Configure/Build/Engine Tests passed. Shared Dark/Light palette tokens now style Editor panels, Inspector, Hierarchy, accents, semantic diagnostics and viewport. Manual visual verification remains pending. |
+
 | 2026-11-29 | [Undo/Redo saved-position tracking, `92df060`, CI #398](https://github.com/jonjud/ember/actions/runs/46213863485) | Success; Windows Debug and Release Configure/Build/Engine Tests passed. History now tracks the exact saved cursor position across Undo/Redo, redo-branch replacement, history eviction and oversized snapshots. |
 | 2026-11-29 | [Flush pending Inspector transactions, `444c4e4`, CI #397](https://github.com/jonjud/ember/actions/runs/46212213837) | Success; pending continuous Inspector edits are committed before Undo/Redo, Play Mode and Save. |
 
@@ -246,7 +248,7 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 ---
 
-**Handoff:** Latest repository HEAD is `ed96fb3144eaff9999278400e5f261ce07cec894`; EMBER Windows CI #5 (`46221074695`) passed Debug and Release Configure/Build/Engine Tests. The lifecycle audit is complete: Component ownership is protected, callback-time structural mutations are rejected, teardown is deferred safely, and reentrant Scene transitions are guarded. Undo/Redo transaction batching and saved-position tracking, multi-selection, Parent/Child hierarchy and atomic multi-edit Inspector are implemented and automated-tested. Next focus: Theme System v1 (shared tokens and consistent Dark/Light themes across Editor UI). Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language; Lua remains an optional gameplay scripting backend. Continue on `develop`; do not merge to `main`.
+**Handoff:** Latest code HEAD is `a9c8053168e36795e04e3267e53156601dc3c50f`; EMBER Windows CI #12 (`46223608000`) passed Debug and Release Configure/Build/Engine Tests. Theme System v1 is complete: Component ownership is protected, callback-time structural mutations are rejected, teardown is deferred safely, and reentrant Scene transitions are guarded. Undo/Redo transaction batching and saved-position tracking, multi-selection, Parent/Child hierarchy and atomic multi-edit Inspector are implemented and automated-tested. Next focus: Theme persistence and exchange (user/project selection persistence, followed by validated theme-file import/export). Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language; Lua remains an optional gameplay scripting backend. Continue on `develop`; do not merge to `main`.
 
 | 2026-11-29 | [Multi-edit setter rollback, `9062fba`, CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) | Success; Debug and Release passed. Failed or throwing setters now trigger rollback including the component that failed after partial mutation. |
 
