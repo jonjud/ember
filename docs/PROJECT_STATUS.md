@@ -299,3 +299,12 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [Code Relationship Graph compiler database foundation, `b8e46de`, CI run 46254035808](https://github.com/jonjud/ember/commit/b8e46ded581e3cc864f5c8be84da02421734df01) | Initial CI failed because the test fixture used a POSIX `/tmp` absolute path on Windows. Fixed the fixture to generate platform-native absolute paths; follow-up commit [`eeb4e84`](https://github.com/jonjud/ember/commit/eeb4e848ac71c5b442ba100889e91775a9e7b3b4) passed Windows Debug + Release, including Configure, Build and engine tests (run [46255002122](https://github.com/jonjud/ember/actions/runs/46255002122)). Loader remains strict metadata ingestion; AST semantic indexing is not implemented yet. |
 
 **Latest handoff:** Code Relationship Graph foundation is CI-validated: `compile_commands.json` is loaded as compiler metadata only. Next: evaluate Clang tooling integration options and dependency/build impact before implementing AST-backed indexing. EMBER Art Studio is now an approved planned Editor subsystem; begin with a scoped architecture/design slice before pixel-canvas implementation. Continue on `develop`; C++20 primary, Lua optional, and never merge to `main` without explicit approval.
+
+
+## 2026-11-29 — Code Relationship Graph tooling decision
+
+- Evaluated compiler-aware indexing options. Preferred first prototype: run external `clangd` over LSP, isolated behind an Editor-side adapter; do not add LLVM/Clang to the Engine build or runtime.
+- Rationale: clangd consumes compilation databases and maintains a background project index; LSP call hierarchy can supply incoming/outgoing call edges from known symbols. However, LSP is query-oriented and asynchronous indexing can be partial, so coverage/provenance must be explicit.
+- Prototype must validate call hierarchy, overloads, declaration/definition identity, Windows Visual Studio compilation-database generation, missing-tool/timeout/partial-index behavior before any production commitment.
+- Official references: [clangd index design](https://clangd.llvm.org/design/indexing.html), [clangd configuration](https://clangd.llvm.org/config), [LSP 3.17 Call Hierarchy](https://github.com/microsoft/language-server-protocol/blob/gh-pages/_specifications/lsp/3.17/language/callHierarchy.md).
+- Next implementation slice: a small Editor-side clangd process/LSP capability probe and fixture-based integration test; keep it optional and avoid changing runtime dependencies.
