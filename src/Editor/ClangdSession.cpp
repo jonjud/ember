@@ -41,7 +41,7 @@ bool ClangdSession::OpenFirstTranslationUnit(){std::string source;if(!ReadSource
 bool ClangdSession::SendCallHierarchyRequest(RequestKind kind,const std::string& method,nlohmann::json params){
  if(m_state!=State::Ready||!m_supportsCallHierarchy){m_callHierarchyError="clangd call hierarchy is not available in the current session.";return false;}
  const int id=m_nextRequestId++;if(!Send({{"jsonrpc","2.0"},{"id",id},{"method",method},{"params",std::move(params)}}))return false;
- m_pendingRequests.emplace(id,kind);return true;
+ m_pendingRequests.emplace(id,PendingRequest{kind,std::chrono::steady_clock::now()+RequestTimeout});return true;
 }
 bool ClangdSession::RequestCallHierarchy(int line,int character){
  if(line<0||character<0){m_callHierarchyError="Call hierarchy position must be non-negative.";return false;}
@@ -74,7 +74,7 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
   m_state=State::Ready;return;
  }
  const auto pending=m_pendingRequests.find(id);if(pending==m_pendingRequests.end())return;
- const RequestKind kind=pending->second;m_pendingRequests.erase(pending);
+ const RequestKind kind=pending->second.kind;m_pendingRequests.erase(pending);
  const bool failed=msg.contains("error");
  const nlohmann::json result=(!failed&&msg.contains("result"))?msg["result"]:nlohmann::json(nullptr);
  const std::string responseError=failed?"clangd call hierarchy request failed: "+msg["error"].dump():std::string{};
@@ -90,9 +90,25 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
   m_outgoingCalls=result.is_array()?result:nlohmann::json::array();m_outgoingCallsComplete=true;break;
  }
 }
+void ClangdSession::FailPendingRequests(const std::string& reason){
+ for(const auto& [id,pending]:m_pendingRequests){
+  (void)id;
+  switch(pending.kind){
+  case RequestKind::PrepareCallHierarchy:m_callHierarchyError=reason;m_callHierarchyComplete=true;break;
+  case RequestKind::IncomingCalls:m_incomingCallsError=reason;m_incomingCallsComplete=true;break;
+  case RequestKind::OutgoingCalls:m_outgoingCallsError=reason;m_outgoingCallsComplete=true;break;
+  }
+ }
+ m_pendingRequests.clear();
+}
 bool ClangdSession::Pump(){
  if(m_state==State::Stopped||m_state==State::Failed)return false;
- if(!m_process.IsRunning()){m_error="clangd process exited unexpectedly.";m_state=State::Failed;return false;}
+ if(!m_process.IsRunning()){
+  m_error="clangd process exited unexpectedly.";
+  FailPendingRequests(m_error);
+  m_state=State::Failed;
+  return false;
+ }
  std::string bytes;if(!m_process.ReadAvailable(bytes)){m_error=m_process.GetError();m_state=State::Failed;return false;}
  auto messages=m_codec.Feed(bytes);if(m_codec.HasError()){m_error=m_codec.GetError();m_state=State::Failed;return false;}
  for(const auto& msg:messages){
@@ -102,6 +118,20 @@ bool ClangdSession::Pump(){
    if((*p)["uri"].get<std::string>()==m_documentUri){m_diagnostics=(*p)["diagnostics"];m_hasDiagnostics=true;}continue;
   }
   if(msg.contains("id")&&msg.contains("method")){if(!Send({{"jsonrpc","2.0"},{"id",msg["id"]},{"result",nlohmann::json::array()}})){m_state=State::Failed;return false;}}
+ }
+ const auto now=std::chrono::steady_clock::now();
+ for(auto it=m_pendingRequests.begin();it!=m_pendingRequests.end();){
+  if(now<it->second.deadline){++it;continue;}
+  const int requestId=it->first;
+  const RequestKind kind=it->second.kind;
+  it=m_pendingRequests.erase(it);
+  const std::string reason="clangd request timed out after 5 seconds.";
+  (void)SendNotification("$/cancelRequest",{{"id",requestId}});
+  switch(kind){
+  case RequestKind::PrepareCallHierarchy:m_callHierarchyError=reason;m_callHierarchyComplete=true;break;
+  case RequestKind::IncomingCalls:m_incomingCallsError=reason;m_incomingCallsComplete=true;break;
+  case RequestKind::OutgoingCalls:m_outgoingCallsError=reason;m_outgoingCallsComplete=true;break;
+  }
  }
  return true;
 }

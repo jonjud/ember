@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `0bb28ca` — Graph filtering and branch collapse; Windows Debug + Release CI passed. Query error isolation is the active implementation slice. |
-| Latest verified code HEAD | `0bb28cae21a600dba41ef0ff8c544b641fe22f67` on `develop`; Windows Debug + Release CI passed |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46291486740) — **Success**; Windows Debug and Release passed for graph filtering/collapse |
+| Last code commit | `7d13ae8` — Isolated incoming/outgoing call-hierarchy errors; Windows Debug + Release CI passed. Request timeout and process-exit handling are the active implementation slice. |
+| Latest verified code HEAD | `7d13ae8e4b5c6f4b529e9b069b63582f9d87e0fb` on `develop`; Windows Debug + Release CI passed |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46292884852) — **Success**; Windows Debug and Release passed for query error isolation |
 | Latest verified CI | Success — Graph Canvas pan/zoom, Windows Debug + Release (run 46288251018) |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
 | Last completed milestone | Graph Canvas pan/zoom; Windows CI run 46288251018 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: collapse/filter controls are implemented; isolate incoming/outgoing query errors and partial coverage, then add request timeouts and validate against real clangd. See CODE_RELATIONSHIP_GRAPH.md. |
+| Active milestone | Phase 7 Code Relationship Graph: query error isolation is complete; add request timeouts/process-exit handling, then validate against real clangd. See CODE_RELATIONSHIP_GRAPH.md. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้

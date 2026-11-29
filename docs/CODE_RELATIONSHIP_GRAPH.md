@@ -148,4 +148,4 @@ filters and real-clangd integration validation remain future work.
 
 ## Query error isolation
 
-Incoming and outgoing call-hierarchy requests retain independent error messages. A failed LSP response completes only its own request with an empty result and marks only that direction Partial; successful sibling requests remain Complete. The Editor displays each error beside coverage. Request timeouts and validation against real clangd remain open.
+Incoming and outgoing call-hierarchy requests retain independent error messages. A failed LSP response completes only its own request with an empty result and marks only that direction Partial; successful sibling requests remain Complete. The Editor displays each error beside coverage. A five-second per-request deadline now cancels stalled LSP requests and completes their direction as Partial. Unexpected clangd process exit also completes all outstanding requests with an error. Validation against a real clangd installation remains open.

@@ -1,6 +1,7 @@
 #pragma once
 #include "Editor/LspMessageCodec.hpp"
 #include "Editor/LspProcess.hpp"
+#include <chrono>
 #include <filesystem>
 #include <map>
 #include <nlohmann/json.hpp>
@@ -34,6 +35,9 @@ public:
  [[nodiscard]] const std::string& GetOutgoingCallsError()const noexcept{return m_outgoingCallsError;}
 private:
  enum class RequestKind { PrepareCallHierarchy, IncomingCalls, OutgoingCalls };
+ struct PendingRequest { RequestKind kind; std::chrono::steady_clock::time_point deadline; };
+ static constexpr std::chrono::seconds RequestTimeout{5};
+ void FailPendingRequests(const std::string& reason);
  [[nodiscard]] bool Send(const nlohmann::json& message);
  [[nodiscard]] bool SendNotification(const std::string& method,nlohmann::json params);
  [[nodiscard]] bool OpenFirstTranslationUnit();
@@ -44,6 +48,6 @@ private:
  nlohmann::json m_diagnostics=nlohmann::json::array();int m_nextRequestId=1;bool m_hasDiagnostics=false;
  bool m_supportsCallHierarchy=false,m_callHierarchyComplete=false,m_incomingCallsComplete=false,m_outgoingCallsComplete=false;
  nlohmann::json m_callHierarchyItems=nlohmann::json::array(),m_incomingCalls=nlohmann::json::array(),m_outgoingCalls=nlohmann::json::array();
- std::string m_callHierarchyError,m_incomingCallsError,m_outgoingCallsError;std::map<int,RequestKind> m_pendingRequests;
+ std::string m_callHierarchyError,m_incomingCallsError,m_outgoingCallsError;std::map<int,PendingRequest> m_pendingRequests;
 };
 } // namespace ember

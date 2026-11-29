@@ -152,7 +152,9 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] First graph canvas: render selected symbol, incoming/outgoing call nodes and directed edges; click nodes to inspect and open their source location (Windows CI run 46285782852 passed).
 - [x] Add Graph Canvas pan/zoom: mouse-wheel zoom anchored at cursor, middle-mouse drag to pan, zoom buttons and Reset View.
 - [x] Add multi-level graph expansion: query incoming/outgoing calls for the selected node and merge results without clearing existing nodes; lay out connected nodes by graph depth.
-- [ ] Add graph collapse controls and symbol filtering.
+- [x] Add graph collapse controls and symbol filtering (Windows Debug + Release CI run 46291486740 passed).
+- [x] Isolate incoming/outgoing call-hierarchy query errors and preserve successful sibling results (Windows Debug + Release CI run 46292884852 passed).
+- [ ] Add request timeout, cancellation and pending-request completion on clangd process exit.
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
 
 ### EMBER Art Studio (planned)

@@ -96,6 +96,7 @@ int RunFakeServer()
         else if (method == "callHierarchy/incomingCalls")
         {
             const auto item = request.at("params").at("item");
+            if (item.value("name", std::string{}) == "timeoutIncoming") continue;
             if (item.value("name", std::string{}) == "errorIncoming")
             {
                 outgoing = {
@@ -258,6 +259,14 @@ int main(int argc, char** argv)
     Check(pumpUntil([&] { return session.AreIncomingCallsComplete(); }), "completes failed incoming query");
     Check(!session.GetIncomingCallsError().empty() && session.GetOutgoingCallsError().empty(),
         "isolates incoming and outgoing query errors");
+
+    auto timeoutItem = item;
+    timeoutItem["name"] = "timeoutIncoming";
+    Check(session.RequestIncomingCalls(timeoutItem), "starts an incoming query that intentionally never responds");
+    Check(pumpUntil([&] { return session.AreIncomingCallsComplete(); }),
+        "completes a stalled incoming query after its request timeout");
+    Check(session.GetIncomingCallsError().find("timed out") != std::string::npos,
+        "reports a clear timeout error for the stalled request");
 
     session.Stop();
     std::filesystem::remove_all(fixtureRoot, fixtureError);
