@@ -294,3 +294,8 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | Knowledge Hub beginner documentation refresh | Updated Play Mode instructions for named Input Actions and Lua; added the first 2D project walkthrough for Blank 2D / 2D Starter templates and registered it in the versioned catalog. |
 
 **Latest handoff:** Documentation bundle distribution is validated by Windows Debug + Release CI. The Knowledge Hub now includes a current Play Mode guide and a first-project 2D walkthrough. Next Phase 7 slice: design and implement the Code Relationship Graph in small compiler-aware steps, keeping uncertain text-derived links clearly labeled. Continue on develop; C++20 remains primary, Lua optional, and do not merge to main without explicit approval.
+
+
+| 2026-11-29 | Code Relationship Graph foundation | Added Clang compilation database ingestion as build metadata only, with path resolution, strict validation and dedicated automated tests. AST-backed semantic relationships remain the next step; Windows CI pending. |
+
+**Latest handoff:** The first Code Relationship Graph slice now loads and validates `compile_commands.json` without pretending to infer C++ symbols or calls. Next: evaluate and integrate Clang tooling for AST-backed indexing, preserving explicit provenance between semantic and approximate links. Continue on `develop`; C++20 primary, Lua optional.

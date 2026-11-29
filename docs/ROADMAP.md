@@ -185,3 +185,10 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - Editor workspace hardening is implemented through `7f3ba1a`: SDL dialog result queue, one-shot Studio Branding popup, bundled OFL Thai font with DPI-aware scaling, pinned ImGui docking workspace, Reset Layout, bottom status bar, expanded theme palette/metrics and Console tabs. Windows CI runs `46234817544` and `46235011269` passed Debug + Release, including the DPI-change follow-up. See [EDITOR_WORKSPACE.md](EDITOR_WORKSPACE.md). Manual visual verification of docking, Thai glyph rendering and DPI transitions remains pending. Phase 7 Knowledge Hub foundations are now in place: versioned documentation catalog, metadata validation, authoring templates, example catalog contract and offline Editor documentation bundle. Next: implement the integrated searchable Documentation Center; code relationship graph remains a separate compiler-aware milestone. Keep additional scripting backends, Extension API/SDK and studio-custom Engine distributions as later strategic goals.
 
 - [x] Scene lifecycle safety: reject structural Entity/Component mutation during lifecycle callbacks; defer `Stop()` and `Clear()` safely during `OnCreate`, `OnUpdate` and `OnDestroy`; ignore recursive `Update()` and invalid `Start()` transitions; regression tests cover reentrant transitions and deferred teardown (Windows CI #5, Debug + Release Success).
+
+
+### Code Relationship Graph — compiler-aware foundation
+- [x] Add a validated loader for standard Clang `compile_commands.json` entries, preserving raw command or argument arrays and resolving relative paths.
+- [x] Add isolated automated tests for valid entries, path resolution, optional output metadata and malformed input.
+- [ ] Integrate Clang tooling/AST parsing; do not label compilation metadata as semantic relationships.
+- [ ] Add stable symbol identities, source ranges and provenance-tagged semantic edges.

@@ -209,6 +209,7 @@ add_executable(ember_editor
     src/main.cpp
     src/Editor/EditorApplication.cpp
     src/Editor/KnowledgeHub.cpp
+    src/Editor/CompilationDatabase.cpp
     src/Editor/MarkdownRenderer.cpp
     src/Editor/EditorThemePreferences.cpp
     src/Editor/EditorThemeFile.cpp
@@ -681,6 +682,14 @@ if(BUILD_TESTING)
     target_include_directories(ember_knowledge_hub_tests PRIVATE src)
     target_link_libraries(ember_knowledge_hub_tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME ember_knowledge_hub_tests COMMAND ember_knowledge_hub_tests)
+
+    add_executable(ember_compilation_database_tests
+        tests/CompilationDatabaseTests.cpp
+        src/Editor/CompilationDatabase.cpp
+    )
+    target_include_directories(ember_compilation_database_tests PRIVATE src)
+    target_link_libraries(ember_compilation_database_tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME ember_compilation_database_tests COMMAND ember_compilation_database_tests)
 endif()
 
 if(BUILD_TESTING AND Python3_Interpreter_FOUND)
