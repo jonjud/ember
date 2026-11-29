@@ -6,6 +6,7 @@
 #include "Editor/KnowledgeHub.hpp"
 #include "Editor/ClangdDiscovery.hpp"
 #include "Editor/ClangdSession.hpp"
+#include "Editor/CodeGraphDataModel.hpp"
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
@@ -993,6 +994,7 @@ void EditorApplication::Render()
     DrawAssetBrowser();
     DrawInputSettings();
     DrawProjectSettings();
+    DrawCodeRelationshipGraph();
     DrawConsoleWindow();
     DrawDocumentationCenter();
     DrawScriptSourceEditor();
@@ -1377,6 +1379,7 @@ void EditorApplication::DrawMenuBar()
         ImGui::Separator();
         ImGui::MenuItem("Console", nullptr, &m_showConsoleWindow);
         ImGui::MenuItem("Documentation Center", "F1", &m_showDocumentationCenter);
+        ImGui::MenuItem("Code Relationship Graph", nullptr, &m_showCodeRelationshipGraph);
         if (ImGui::MenuItem("Script Source Editor", nullptr, m_showScriptSourceEditor))
         {
             if (m_showScriptSourceEditor && m_scriptSourceDirty)
@@ -2628,6 +2631,140 @@ void EditorApplication::DrawInputSettings()
                 "Input actions restored to default bindings");
         }
         ImGui::TextDisabled("Keys cannot be shared by different actions. Settings save to the project.");
+    }
+    ImGui::End();
+}
+
+
+void EditorApplication::DrawCodeRelationshipGraph()
+{
+    if (!m_showCodeRelationshipGraph) return;
+    if (ImGui::Begin("Code Relationship Graph", &m_showCodeRelationshipGraph))
+    {
+        if (!m_clangdSession || m_clangdSession->GetState() != ClangdSession::State::Ready)
+        {
+            ImGui::TextDisabled("Start clangd in Project Settings and wait until it is ready.");
+        }
+        else if (!m_clangdSession->SupportsCallHierarchy())
+        {
+            ImGui::TextDisabled("The configured language server does not support call hierarchy.");
+        }
+        else
+        {
+            ImGui::TextWrapped("Query a symbol in the first translation unit opened by clangd. Results are compiler-aware call relationships, not a complete project-wide graph.");
+            ImGui::SetNextItemWidth(110.0F);
+            ImGui::InputInt("Line (0-based)", &m_graphQueryLine);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(110.0F);
+            ImGui::InputInt("Character", &m_graphQueryCharacter);
+            ImGui::SameLine();
+            ImGui::BeginDisabled(m_graphQueryLine < 0 || m_graphQueryCharacter < 0 ||
+                m_graphAwaitingCalls || !m_clangdSession->IsCallHierarchyComplete() &&
+                m_graphStatus == "Preparing symbol candidates...");
+            if (ImGui::Button("Find Symbol"))
+            {
+                m_codeGraph.Clear();
+                m_graphPreparedItem = nlohmann::json();
+                m_graphSelectedSymbol = 0;
+                m_graphSelectedNodeId.clear();
+                m_graphAwaitingCalls = false;
+                if (m_clangdSession->RequestCallHierarchy(m_graphQueryLine, m_graphQueryCharacter))
+                    m_graphStatus = "Preparing symbol candidates...";
+                else
+                    m_graphStatus = m_clangdSession->GetCallHierarchyError();
+            }
+            ImGui::EndDisabled();
+
+            if (m_graphStatus == "Preparing symbol candidates..." &&
+                m_clangdSession->IsCallHierarchyComplete())
+            {
+                const auto& items = m_clangdSession->GetCallHierarchyItems();
+                m_graphStatus = items.empty() ? "No symbol found at that source position."
+                    : "Found " + std::to_string(items.size()) + " symbol candidate(s). Select one and load its calls.";
+            }
+
+            const auto& items = m_clangdSession->GetCallHierarchyItems();
+            if (m_clangdSession->IsCallHierarchyComplete() && !items.empty())
+            {
+                ImGui::SeparatorText("Symbol Candidates");
+                for (std::size_t i = 0; i < items.size(); ++i)
+                {
+                    const std::string label = items[i].value("name", std::string("<unnamed>")) +
+                        "  [" + items[i].value("uri", std::string{}) + "]";
+                    ImGui::PushID(static_cast<int>(i));
+                    if (ImGui::Selectable(label.c_str(), m_graphSelectedSymbol == static_cast<int>(i)))
+                        m_graphSelectedSymbol = static_cast<int>(i);
+                    ImGui::PopID();
+                }
+                ImGui::BeginDisabled(m_graphAwaitingCalls || m_graphSelectedSymbol < 0 ||
+                    m_graphSelectedSymbol >= static_cast<int>(items.size()));
+                if (ImGui::Button("Load Incoming + Outgoing Calls"))
+                {
+                    m_graphPreparedItem = items[static_cast<std::size_t>(m_graphSelectedSymbol)];
+                    std::string nodeId;
+                    (void)m_codeGraph.AddSymbol(m_graphPreparedItem, &nodeId);
+                    m_graphSelectedNodeId = nodeId;
+                    const bool incoming = m_clangdSession->RequestIncomingCalls(m_graphPreparedItem);
+                    const bool outgoing = m_clangdSession->RequestOutgoingCalls(m_graphPreparedItem);
+                    m_graphAwaitingCalls = incoming || outgoing;
+                    m_graphStatus = m_graphAwaitingCalls ? "Loading call relationships..." :
+                        m_clangdSession->GetCallHierarchyError();
+                }
+                ImGui::EndDisabled();
+            }
+
+            if (m_graphAwaitingCalls && m_clangdSession->AreIncomingCallsComplete() &&
+                m_clangdSession->AreOutgoingCallsComplete())
+            {
+                const bool incoming = m_codeGraph.AddIncomingCalls(
+                    m_graphPreparedItem, m_clangdSession->GetIncomingCalls());
+                const bool outgoing = m_codeGraph.AddOutgoingCalls(
+                    m_graphPreparedItem, m_clangdSession->GetOutgoingCalls());
+                m_graphAwaitingCalls = false;
+                if (incoming && outgoing)
+                    m_graphStatus = "Graph updated. Empty results mean no calls were returned for this query, not project-wide completeness.";
+                else
+                    m_graphStatus = m_codeGraph.GetError();
+            }
+
+            if (!m_graphStatus.empty()) ImGui::TextWrapped("%s", m_graphStatus.c_str());
+            ImGui::SeparatorText("Graph Nodes");
+            if (m_codeGraph.GetNodes().empty()) ImGui::TextDisabled("No graph nodes yet.");
+            for (const auto& [id, node] : m_codeGraph.GetNodes())
+            {
+                const std::string label = node.name + "  (" + node.uri + ":" +
+                    std::to_string(node.selectionRange.start.line + 1) + ")";
+                if (ImGui::Selectable(label.c_str(), m_graphSelectedNodeId == id))
+                    m_graphSelectedNodeId = id;
+            }
+            const auto selectedNode = m_codeGraph.GetNodes().find(m_graphSelectedNodeId);
+            if (selectedNode != m_codeGraph.GetNodes().end())
+            {
+                ImGui::TextDisabled("Selected: %s", selectedNode->second.name.c_str());
+                ImGui::TextDisabled("Range: %d:%d - %d:%d",
+                    selectedNode->second.range.start.line + 1,
+                    selectedNode->second.range.start.character + 1,
+                    selectedNode->second.range.end.line + 1,
+                    selectedNode->second.range.end.character + 1);
+                if (ImGui::Button("Open Source Location"))
+                    (void)SDL_OpenURL(selectedNode->second.uri.c_str());
+            }
+            ImGui::SeparatorText("Call Edges");
+            if (m_codeGraph.GetEdges().empty()) ImGui::TextDisabled("No call edges returned yet.");
+            for (const auto& [id, edge] : m_codeGraph.GetEdges())
+            {
+                const auto from = m_codeGraph.GetNodes().find(edge.from);
+                const auto to = m_codeGraph.GetNodes().find(edge.to);
+                if (from == m_codeGraph.GetNodes().end() || to == m_codeGraph.GetNodes().end()) continue;
+                ImGui::BulletText("%s -> %s  (%zu call site(s))",
+                    from->second.name.c_str(), to->second.name.c_str(), edge.callSites.size());
+            }
+            ImGui::TextDisabled("Coverage: incoming %s | outgoing %s",
+                m_codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Complete ? "complete" :
+                m_codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",
+                m_codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Complete ? "complete" :
+                m_codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried");
+        }
     }
     ImGui::End();
 }

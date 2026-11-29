@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `aeaebeb` — include Code Graph Data Model sources; Windows Debug + Release CI passed |
-| Latest code HEAD | `aeaebeb5996cb4bac1d6ce7ad8e2dc71d282aba5` on `develop` |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46282245409) — **Success**; Windows Debug and Release passed for Code Graph Data Model |
-| Latest CI | Success — Code Graph Data Model, Windows Debug + Release |
+| Last code commit | `d43f4d4` — atomic Code Graph Data Model validation; Windows Debug + Release CI passed |
+| Latest code HEAD | `d43f4d462bd057e2f73d3d42ac1f3e11e3064554` on `develop` |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46283499499) — **Success**; Windows Debug and Release passed for atomic Code Graph Data Model validation |
+| Latest CI | Success — atomic Code Graph Data Model validation, Windows Debug + Release |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | clangd Call Hierarchy API and provenance-aware Code Graph Data Model; Windows CI run 46282245409 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: validate graph import robustness and build Editor graph exploration UI; see CODE_RELATIONSHIP_GRAPH.md. |
+| Last completed milestone | clangd Call Hierarchy API and atomic provenance-aware Code Graph Data Model; Windows CI run 46283499499 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: first dockable Graph Exploration UI is implemented; next validate with real clangd and expand symbol/project navigation. See CODE_RELATIONSHIP_GRAPH.md. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้

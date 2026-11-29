@@ -22,6 +22,7 @@
 #include "Editor/MarkdownRenderer.hpp"
 #include "Editor/CompilationDatabase.hpp"
 #include "Editor/ClangdSession.hpp"
+#include "Editor/CodeGraphDataModel.hpp"
 
 #include <array>
 #include <cstddef>
@@ -86,6 +87,7 @@ private:
     void DrawAssetBrowser();
     void DrawInputSettings();
     void DrawProjectSettings();
+    void DrawCodeRelationshipGraph();
     void DrawConsoleWindow();
     void DrawDocumentationCenter();
     void OpenContextualHelp(const std::string& topic);
@@ -183,6 +185,15 @@ private:
     std::string m_compilationDatabaseStatus;
     std::unique_ptr<ClangdSession> m_clangdSession;
     std::string m_clangdSessionStatus;
+    bool m_showCodeRelationshipGraph = false;
+    int m_graphQueryLine = 0;
+    int m_graphQueryCharacter = 0;
+    int m_graphSelectedSymbol = 0;
+    bool m_graphAwaitingCalls = false;
+    std::string m_graphSelectedNodeId;
+    std::string m_graphStatus;
+    nlohmann::json m_graphPreparedItem;
+    CodeGraphDataModel m_codeGraph;
     char m_exportOutputDirectory[1024]{};
     char m_newProjectName[128] = "New Project";
     char m_newProjectDirectory[1024]{};
