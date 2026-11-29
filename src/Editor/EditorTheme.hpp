@@ -5,7 +5,8 @@ namespace ember
 enum class EditorThemeKind
 {
     Dark,
-    Light
+    Light,
+    Custom
 };
 
 struct EditorColor

@@ -48,6 +48,13 @@ int main()
     Check(loaded == ember::EditorThemeKind::Dark,
         "Dark theme preference survives restart round-trip");
 
+    Check(ember::EditorThemePreferencesStore::Save(
+        path, ember::EditorThemeKind::Custom, &error),
+        "Custom theme selection can be saved");
+    loaded = ember::EditorThemePreferencesStore::Load(path, &error);
+    Check(loaded == ember::EditorThemeKind::Custom,
+        "Custom theme selection survives restart round-trip");
+
     std::ofstream(path, std::ios::trunc)
         << R"({"schema_version":99,"theme":"light"})";
     Check(!ember::EditorThemePreferencesStore::Load(path, &error).has_value(),

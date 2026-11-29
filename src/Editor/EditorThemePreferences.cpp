@@ -31,6 +31,7 @@ bool EditorThemePreferencesStore::Save(const std::filesystem::path& path,
     {
     case EditorThemeKind::Dark: themeName = "dark"; break;
     case EditorThemeKind::Light: themeName = "light"; break;
+    case EditorThemeKind::Custom: themeName = "custom"; break;
     default: return Fail(error, "Unsupported Editor theme.");
     }
 
@@ -93,6 +94,11 @@ std::optional<EditorThemeKind> EditorThemePreferencesStore::Load(
         {
             if (error != nullptr) error->clear();
             return EditorThemeKind::Light;
+        }
+        if (theme == "custom")
+        {
+            if (error != nullptr) error->clear();
+            return EditorThemeKind::Custom;
         }
 
         if (error != nullptr) *error = "Editor preferences contain an unknown theme.";

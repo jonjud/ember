@@ -218,12 +218,44 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
             std::string preferenceError;
             const auto savedTheme = EditorThemePreferencesStore::Load(
                 m_preferencesFilePath, &preferenceError);
-            if (savedTheme)
+            if (savedTheme && *savedTheme != EditorThemeKind::Custom)
+            {
                 m_themeKind = *savedTheme;
+            }
+            else if (savedTheme == EditorThemeKind::Custom)
+            {
+                const auto customTheme = EditorThemeFileStore::Load(
+                    preferenceDirectory / "custom-theme.embertheme",
+                    &preferenceError);
+                if (customTheme)
+                {
+                    m_themeKind = EditorThemeKind::Custom;
+                    m_customThemePalette = customTheme->palette;
+                    m_customThemeName = customTheme->name;
+                    m_logger.Info("Appearance",
+                        "Restored custom theme: " + customTheme->name);
+                }
+                else
+                {
+                    m_themeKind = EditorThemeKind::Dark;
+                    m_logger.Warning("Appearance",
+                        "Could not restore custom theme; using Dark theme: " +
+                        preferenceError);
+                    std::string saveError;
+                    if (!EditorThemePreferencesStore::Save(
+                            m_preferencesFilePath, m_themeKind, &saveError))
+                        m_logger.Warning("Appearance",
+                            "Could not reset missing custom theme preference: " +
+                            saveError);
+                }
+            }
             else
+            {
+                m_themeKind = EditorThemeKind::Dark;
                 m_logger.Warning("Appearance",
                     "Could not load Editor theme preference; using Dark theme: " +
                     preferenceError);
+            }
         }
 
         const std::filesystem::path logDirectory = preferenceDirectory / "logs";
@@ -471,8 +503,40 @@ void SDLCALL EditorApplication::ImportThemeDialogCallback(
         return;
     }
 
+    application->m_themeKind = EditorThemeKind::Custom;
     application->m_customThemePalette = theme->palette;
     application->m_customThemeName = theme->name;
+
+    if (!application->m_preferencesFilePath.empty())
+    {
+        const auto storedThemePath =
+            application->m_preferencesFilePath.parent_path() / "custom-theme.embertheme";
+        std::string saveError;
+        if (EditorThemeFileStore::Save(storedThemePath, theme->name,
+                theme->palette, &saveError))
+        {
+            if (!EditorThemePreferencesStore::Save(
+                    application->m_preferencesFilePath,
+                    EditorThemeKind::Custom, &saveError))
+            {
+                application->m_logger.Warning("Appearance",
+                    "Custom theme is active for this session but its preference could not be saved: " +
+                    saveError);
+            }
+        }
+        else
+        {
+            application->m_logger.Warning("Appearance",
+                "Custom theme is active for this session but could not be stored: " +
+                saveError);
+        }
+    }
+    else
+    {
+        application->m_logger.Warning("Appearance",
+            "Custom theme is active for this session only because the preferences directory is unavailable");
+    }
+
     std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
         "Imported theme: %.200s", theme->name.c_str());
     application->m_logger.Info("Appearance", "Imported theme: " + theme->name);
