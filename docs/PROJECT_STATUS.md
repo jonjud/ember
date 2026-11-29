@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `7dc60a2` — project compilation database setting; Windows Debug + Release CI passed |
-| Latest code HEAD | `7dc60a2b1f0a67edd834ea9624d79a1d4b45a910` on `develop` |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46267757176) — **Success**; Windows Debug and Release passed for project compilation database selection |
-| Latest CI | Success — project compilation database selection, Windows Debug + Release |
+| Last code commit | `a2a29ea` — call hierarchy LSP fixture; Windows Debug + Release CI passed |
+| Latest code HEAD | `a2a29eaabc05ab73b8d03f10ff0cc6937e7611c2` on `develop` |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46280274489) — **Success**; Windows Debug and Release passed for call-hierarchy LSP fixture |
+| Latest CI | Success — Call Hierarchy LSP API fixture, Windows Debug + Release |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | Project-relative compilation database selection and validation; Windows CI run 46267757176 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: opt-in clangd LSP session, asynchronous initialization and first translation-unit diagnostics, then call hierarchy. |
+| Last completed milestone | clangd Call Hierarchy API and fake-LSP integration fixture; Windows CI run 46280274489 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: build a provenance-aware graph data model from clangd call-hierarchy results; graph UI follows later. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -327,3 +327,10 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 | 2026-11-29 | Editor Project Settings: optional clangd path override | Added UI for viewing discovered clangd and saving a project-level executable/folder override; project schema v3 migrates v1/v2 files. Windows CI run 46265539519 passed Debug + Release. |
 | 2026-11-29 | Compilation database selection | Added project-relative compile_commands.json path persistence and Editor validation of translation-unit entries. Project schema v4 migrates v1-v3. CI pending. |
+
+## 2026-11-29 — Call hierarchy API validated
+
+- Added asynchronous LSP prepare/incoming/outgoing call-hierarchy requests and capability detection to the optional clangd session.
+- Fake LSP integration fixture validates the request/response flow and source-range-bearing relationships.
+- Windows Debug + Release CI run [46280274489](https://github.com/jonjud/ember/actions/runs/46280274489) passed.
+- Next slice: Editor-only graph data model with stable symbol identity, source ranges, directed call edges, provenance and explicit partial/complete coverage. No graph visualization exists yet.

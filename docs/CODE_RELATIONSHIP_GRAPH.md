@@ -73,3 +73,21 @@ The first Editor integration is explicit and opt-in from Project Settings; it ne
 6. Keep clangd integration behind an Editor-side adapter; no clangd/LLVM types in public Engine/runtime APIs and no required runtime dependency.
 
 If the prototype cannot provide reliable enough graph coverage, retain the compilation database foundation and reassess a dedicated LibTooling/clangd-indexer path as an optional offline indexing tool.
+
+## Call hierarchy and graph data model
+
+The optional clangd session negotiates LSP call-hierarchy capability and supports
+asynchronous prepare, incoming-call and outgoing-call requests. This is a
+query-oriented API, not a complete project-wide graph export.
+
+The Editor-only `CodeGraphDataModel` converts LSP CallHierarchyItems into
+nodes and call results into directed edges. It retains file URIs, symbol and
+call-site ranges, and `ClangdCallHierarchy` provenance. Symbol IDs are
+deterministic within the URI/range/kind/name tuple. Repeated symbols and edges
+are merged. Incoming and outgoing query coverage is tracked separately as
+Unqueried, Complete or Partial; an empty result alone does not prove indexing
+is complete.
+
+The model is independent of clangd process/session classes and Engine runtime
+APIs. It does not yet provide class, inheritance, include, ownership or graph UI
+relationships.

@@ -721,6 +721,14 @@ if(BUILD_TESTING)
     target_link_libraries(ember_lsp_process_tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME ember_lsp_process_tests COMMAND ember_lsp_process_tests)
     set_tests_properties(ember_lsp_process_tests PROPERTIES TIMEOUT 10)
+
+    add_executable(ember_code_graph_data_model_tests
+        tests/CodeGraphDataModelTests.cpp
+        src/Editor/CodeGraphDataModel.cpp
+    )
+    target_include_directories(ember_code_graph_data_model_tests PRIVATE src)
+    target_link_libraries(ember_code_graph_data_model_tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME ember_code_graph_data_model_tests COMMAND ember_code_graph_data_model_tests)
 endif()
 
 if(BUILD_TESTING AND Python3_Interpreter_FOUND)
