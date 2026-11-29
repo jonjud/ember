@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | Pending — offline documentation distribution and override support |
-| Latest code HEAD | Pending — offline documentation distribution and override support |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46250614959) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for source/API cross-links and fixture fix |
-| Latest CI | Pending — offline documentation install/override support |
+| Last code commit | `a7e77f5` — bounded LSP message codec and Windows Debug/Release CI passed |
+| Latest code HEAD | `a7e77f52934d7b27dc7da8bb39dfccfd6074e079` on `develop` |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46261213939) — **Success**; Windows Debug and Release passed for LSP message codec |
+| Latest CI | Success — LSP message codec, Windows Debug + Release |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | Source/API cross-links in Documentation Center; Windows CI run 46250614959 passed Debug + Release. |
-| Active milestone | Phase 7 Knowledge Hub: offline documentation installation and optional local override for separately downloaded documentation bundles. |
+| Last completed milestone | LSP message framing codec; Windows CI run 46261213939 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: optional clangd process and LSP initialization/capability negotiation. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -315,3 +315,6 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 - Added an Editor-side, transport-independent LSP message codec. It frames JSON-RPC messages using byte-accurate Content-Length, incrementally accepts partial input, decodes multiple messages per chunk, bounds header/body sizes, and rejects malformed headers or non-object JSON payloads.
 - Added dedicated automated tests for fragmented/coalesced frames, optional headers, malformed lengths/JSON, body limits and reset/recovery.
 - This does not launch clangd, communicate with a process, or claim symbol/call indexing. Next slice is optional process lifecycle and initialize/capability negotiation.
+
+
+| 2026-11-29 | LSP process adapter and handshake fixture | Added portable child-process stdio adapter, bounded shutdown and fake-server initialize/capability test. Windows CI pending. |

@@ -211,6 +211,7 @@ add_executable(ember_editor
     src/Editor/KnowledgeHub.cpp
     src/Editor/CompilationDatabase.cpp
     src/Editor/LspMessageCodec.cpp
+    src/Editor/LspProcess.cpp
     src/Editor/MarkdownRenderer.cpp
     src/Editor/EditorThemePreferences.cpp
     src/Editor/EditorThemeFile.cpp
@@ -699,6 +700,16 @@ if(BUILD_TESTING)
     target_include_directories(ember_lsp_message_codec_tests PRIVATE src)
     target_link_libraries(ember_lsp_message_codec_tests PRIVATE nlohmann_json::nlohmann_json)
     add_test(NAME ember_lsp_message_codec_tests COMMAND ember_lsp_message_codec_tests)
+
+    add_executable(ember_lsp_process_tests
+        tests/LspProcessTests.cpp
+        src/Editor/LspMessageCodec.cpp
+        src/Editor/LspProcess.cpp
+    )
+    target_include_directories(ember_lsp_process_tests PRIVATE src)
+    target_link_libraries(ember_lsp_process_tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME ember_lsp_process_tests COMMAND ember_lsp_process_tests)
+    set_tests_properties(ember_lsp_process_tests PROPERTIES TIMEOUT 10)
 endif()
 
 if(BUILD_TESTING AND Python3_Interpreter_FOUND)

@@ -54,7 +54,8 @@ Important constraints:
 
 - [x] Add a transport-independent LSP message codec with incremental framing, byte-accurate Content-Length handling, multiple-message decoding, bounded header/body sizes and strict JSON-object validation.
 - [x] Add automated coverage for chunk boundaries, coalesced messages, optional headers, malformed frames, size limits and recovery after reset.
-- [ ] Add an optional external clangd process adapter and initialize/capability negotiation.
+- [x] Add a portable optional child-process adapter with redirected stdio, bounded shutdown and an initialize/capability-negotiation integration fixture.
+- [ ] Connect the adapter to Editor project settings and discover/configure an installed clangd executable.
 - [ ] Probe call hierarchy and validate results against a fixture with overloads and declaration/definition pairs.
 
 ### Prototype acceptance criteria
