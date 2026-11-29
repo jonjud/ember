@@ -91,3 +91,23 @@ is complete.
 The model is independent of clangd process/session classes and Engine runtime
 APIs. It does not yet provide class, inheritance, include, ownership or graph UI
 relationships.
+
+
+## First dockable Graph Explorer UI
+
+The Editor now provides `Window → Code Relationship Graph`. It can query a symbol
+at a 0-based line/character position in the first translation unit opened by
+clangd, let the user choose among returned symbol candidates, and request
+incoming and outgoing calls. The Explorer displays node metadata, call edges,
+query coverage and a source-location action.
+
+The graph canvas renders the selected symbol in the center, incoming callers
+to the left and outgoing callees to the right, with directed arrows. Clicking
+a node selects it for source inspection. This is a focused one-hop view, not
+a whole-project graph: it does not yet support pan/zoom, multi-level expansion,
+filtering, class/inheritance/include/ownership edges, or bulk indexing.
+
+Windows Debug and Release CI passed in run
+[46285782852](https://github.com/jonjud/ember/actions/runs/46285782852).
+The initial UI commit required a follow-up CMake source-list fix to link
+`CodeGraphDataModel.cpp` into `ember_editor`.

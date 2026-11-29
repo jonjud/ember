@@ -149,7 +149,8 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
   - [x] Persist project-relative compile_commands.json selection and validate entries from Editor Project Settings (Windows CI passed).
   - [x] Launch clangd against the selected database, open a translation unit, capture LSP diagnostics and query prepare/incoming/outgoing call hierarchy (Windows Debug + Release CI run 46280274489 passed).
   - [x] Build a provenance-aware graph data model with stable symbol IDs, source ranges, directed call edges, deduplication and explicit query coverage; reject malformed call batches atomically (Windows CI run 46282245409 passed).
-- [ ] Support search, filtering, graph expansion/collapse, incoming/outgoing relationships and opening the exact source location.
+- [x] First graph canvas: render selected symbol, incoming/outgoing call nodes and directed edges; click nodes to inspect and open their source location (Windows CI run 46285782852 passed).
+- [ ] Add canvas pan/zoom, graph expansion/collapse, symbol filtering and multi-level exploration.
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
 
 ### EMBER Art Studio (planned)

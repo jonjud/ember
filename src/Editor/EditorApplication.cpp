@@ -2728,6 +2728,110 @@ void EditorApplication::DrawCodeRelationshipGraph()
             }
 
             if (!m_graphStatus.empty()) ImGui::TextWrapped("%s", m_graphStatus.c_str());
+            ImGui::SeparatorText("Graph Canvas");
+            if (m_codeGraph.GetNodes().empty())
+            {
+                ImGui::TextDisabled("Load a symbol's call relationships to display the graph.");
+            }
+            else
+            {
+                ImGui::BeginChild("CodeRelationshipGraphCanvas", ImVec2(0.0F, 320.0F), true);
+                const ImVec2 canvasOrigin = ImGui::GetCursorScreenPos();
+                const ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                const ImVec2 canvasEnd(canvasOrigin.x + canvasSize.x, canvasOrigin.y + canvasSize.y);
+                drawList->AddRectFilled(canvasOrigin, canvasEnd, IM_COL32(24, 28, 36, 255), 5.0F);
+                const float nodeWidth = 176.0F;
+                const float nodeHeight = 48.0F;
+                const float centerX = canvasOrigin.x + canvasSize.x * 0.5F;
+                const float centerY = canvasOrigin.y + canvasSize.y * 0.5F;
+                const float columnOffset = std::max(105.0F, std::min(230.0F, canvasSize.x * 0.31F));
+                std::map<std::string, ImVec2> nodeCenters;
+                std::vector<std::string> incomingIds;
+                std::vector<std::string> outgoingIds;
+                for (const auto& [edgeId, edge] : m_codeGraph.GetEdges())
+                {
+                    (void)edgeId;
+                    if (edge.to == m_graphSelectedNodeId && edge.from != m_graphSelectedNodeId)
+                        incomingIds.push_back(edge.from);
+                    if (edge.from == m_graphSelectedNodeId && edge.to != m_graphSelectedNodeId)
+                        outgoingIds.push_back(edge.to);
+                }
+                std::sort(incomingIds.begin(), incomingIds.end());
+                incomingIds.erase(std::unique(incomingIds.begin(), incomingIds.end()), incomingIds.end());
+                std::sort(outgoingIds.begin(), outgoingIds.end());
+                outgoingIds.erase(std::unique(outgoingIds.begin(), outgoingIds.end()), outgoingIds.end());
+                if (m_codeGraph.GetNodes().contains(m_graphSelectedNodeId))
+                    nodeCenters[m_graphSelectedNodeId] = ImVec2(centerX, centerY);
+                const auto placeColumn = [&](const std::vector<std::string>& ids, float x)
+                {
+                    const float count = static_cast<float>(ids.size());
+                    for (std::size_t i = 0; i < ids.size(); ++i)
+                    {
+                        const float y = centerY + (static_cast<float>(i) - (count - 1.0F) * 0.5F) *
+                            std::min(76.0F, std::max(56.0F, (canvasSize.y - nodeHeight - 16.0F) /
+                                std::max(1.0F, count)));
+                        nodeCenters[ids[i]] = ImVec2(x, y);
+                    }
+                };
+                placeColumn(incomingIds, centerX - columnOffset);
+                placeColumn(outgoingIds, centerX + columnOffset);
+                float fallbackY = canvasOrigin.y + 34.0F;
+                for (const auto& [id, node] : m_codeGraph.GetNodes())
+                {
+                    (void)node;
+                    if (!nodeCenters.contains(id))
+                    {
+                        nodeCenters[id] = ImVec2(centerX, fallbackY);
+                        fallbackY += nodeHeight + 8.0F;
+                    }
+                }
+
+                for (const auto& [edgeId, edge] : m_codeGraph.GetEdges())
+                {
+                    (void)edgeId;
+                    const auto from = nodeCenters.find(edge.from);
+                    const auto to = nodeCenters.find(edge.to);
+                    if (from == nodeCenters.end() || to == nodeCenters.end()) continue;
+                    const ImVec2 start(from->second.x + (from->second.x < to->second.x ? nodeWidth * 0.5F : -nodeWidth * 0.5F),
+                        from->second.y);
+                    const ImVec2 finish(to->second.x + (from->second.x < to->second.x ? -nodeWidth * 0.5F : nodeWidth * 0.5F),
+                        to->second.y);
+                    drawList->AddLine(start, finish, IM_COL32(112, 145, 190, 220), 2.0F);
+                    const float direction = finish.x >= start.x ? 1.0F : -1.0F;
+                    const ImVec2 tip(finish.x, finish.y);
+                    drawList->AddTriangleFilled(tip,
+                        ImVec2(tip.x - direction * 9.0F, tip.y - 5.0F),
+                        ImVec2(tip.x - direction * 9.0F, tip.y + 5.0F),
+                        IM_COL32(150, 185, 230, 255));
+                }
+
+                for (const auto& [id, node] : m_codeGraph.GetNodes())
+                {
+                    const ImVec2 center = nodeCenters.at(id);
+                    const ImVec2 minimum(center.x - nodeWidth * 0.5F, center.y - nodeHeight * 0.5F);
+                    const ImVec2 maximum(center.x + nodeWidth * 0.5F, center.y + nodeHeight * 0.5F);
+                    const bool selected = id == m_graphSelectedNodeId;
+                    const ImU32 fill = selected ? IM_COL32(48, 91, 145, 255) : IM_COL32(48, 55, 68, 255);
+                    const ImU32 border = selected ? IM_COL32(125, 180, 245, 255) : IM_COL32(95, 108, 128, 255);
+                    drawList->AddRectFilled(minimum, maximum, fill, 6.0F);
+                    drawList->AddRect(minimum, maximum, border, 6.0F, 0, selected ? 2.0F : 1.0F);
+                    const std::string label = node.name.size() > 22 ? node.name.substr(0, 19) + "..." : node.name;
+                    const ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
+                    drawList->AddText(ImVec2(center.x - textSize.x * 0.5F, center.y - textSize.y * 0.5F),
+                        IM_COL32(240, 244, 250, 255), label.c_str());
+                    if (ImGui::IsMouseHoveringRect(minimum, maximum))
+                    {
+                        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                        ImGui::SetTooltip("%s\n%s", node.name.c_str(), node.uri.c_str());
+                        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                            m_graphSelectedNodeId = id;
+                    }
+                }
+                ImGui::EndChild();
+                ImGui::TextDisabled("Selected node is centered; incoming calls are on the left and outgoing calls are on the right. Click a node to inspect it.");
+            }
+
             ImGui::SeparatorText("Graph Nodes");
             if (m_codeGraph.GetNodes().empty()) ImGui::TextDisabled("No graph nodes yet.");
             for (const auto& [id, node] : m_codeGraph.GetNodes())
