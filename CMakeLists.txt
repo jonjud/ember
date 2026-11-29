@@ -251,6 +251,7 @@ if(BUILD_TESTING)
     add_executable(ember_editor_studio_branding_tests
         tests/EditorStudioBrandingTests.cpp
         src/Editor/EditorStudioBranding.cpp
+        src/Engine/Core/FileSystem.cpp
     )
     target_include_directories(ember_editor_studio_branding_tests PRIVATE src)
     target_link_libraries(ember_editor_studio_branding_tests PRIVATE nlohmann_json::nlohmann_json)
