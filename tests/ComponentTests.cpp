@@ -58,6 +58,55 @@ public:
     void OnDestroy(ember::Entity&) noexcept override { ++destroys; }
     void OnUIButtonClicked(ember::Entity&) noexcept override { ++uiClicks; }
 };
+
+class LifecycleMutationGuardComponent final : public ember::Component
+{
+public:
+    ember::Scene* scene = nullptr;
+    bool createBlocked = false;
+    bool updateBlocked = false;
+    bool destroyBlocked = false;
+
+    [[nodiscard]] std::unique_ptr<ember::Component> Clone() const override
+    {
+        return std::make_unique<LifecycleMutationGuardComponent>(*this);
+    }
+
+    static bool VerifyBlocked(ember::Entity& entity, ember::Scene* scene)
+    {
+        if (entity.CanModifyComponents()) return false;
+        bool addRejected = false, removeRejected = false, reserveRejected = false;
+        bool createEntityRejected = scene == nullptr, destroyEntityRejected = scene == nullptr;
+        try { (void)entity.AddComponent<CounterComponent>(); }
+        catch (const std::logic_error&) { addRejected = true; }
+        try { (void)entity.RemoveComponent<CounterComponent>(); }
+        catch (const std::logic_error&) { removeRejected = true; }
+        try { entity.ReserveComponentCapacity(128); }
+        catch (const std::logic_error&) { reserveRejected = true; }
+        if (scene != nullptr)
+        {
+            try { (void)scene->CreateEntity("Illegal callback entity"); }
+            catch (const std::logic_error&) { createEntityRejected = true; }
+            try { (void)scene->DestroyEntity(entity.GetId()); }
+            catch (const std::logic_error&) { destroyEntityRejected = true; }
+        }
+        return addRejected && removeRejected && reserveRejected &&
+            createEntityRejected && destroyEntityRejected;
+    }
+
+    void OnCreate(ember::Entity& entity) noexcept override
+    {
+        createBlocked = VerifyBlocked(entity, scene);
+    }
+    void OnUpdate(ember::Entity& entity, float) noexcept override
+    {
+        updateBlocked = VerifyBlocked(entity, scene);
+    }
+    void OnDestroy(ember::Entity& entity) noexcept override
+    {
+        destroyBlocked = VerifyBlocked(entity, scene);
+    }
+};
 }
 
 int main()
@@ -167,6 +216,20 @@ int main()
     Check(clone.FindEntity(activeId)->GetComponent<CounterComponent>()->destroys == 1,
         "Cloned scene lifecycle remains independent");
     scene.Stop();
+
+    ember::Scene callbackScene("Lifecycle Mutation Guards");
+    auto& callbackEntity = callbackScene.CreateEntity("Callback Guard");
+    callbackEntity.AddComponent<CounterComponent>();
+    auto& mutationGuard = callbackEntity.AddComponent<LifecycleMutationGuardComponent>();
+    mutationGuard.scene = &callbackScene;
+    callbackScene.Start();
+    callbackScene.Update(0.016F);
+    callbackScene.Stop();
+    Check(mutationGuard.createBlocked && mutationGuard.updateBlocked &&
+          mutationGuard.destroyBlocked,
+        "OnCreate, OnUpdate and OnDestroy reject structural Entity and Component mutations");
+    Check(callbackEntity.GetComponents().size() == 2,
+        "Lifecycle mutation attempts leave component ownership and Scene membership unchanged");
 
     ember::Scene inputScene("Input Action Runtime");
     auto& inputEntity = inputScene.CreateEntity("Input Consumer");
