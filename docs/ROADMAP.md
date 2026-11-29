@@ -135,7 +135,7 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Organize catalog navigation into Getting Started, Tutorials, Feature Guides, API Reference / Technical Reference, Troubleshooting, Release Notes and Example Projects; keep verification checklists separate and show empty sections explicitly.
 - [x] Replace text-only contextual help lookup with stable documentation page IDs; add property-level Help entry points in the registered Component Inspector and map component types to their reference pages. (Windows CI pending)
 - [x] Make documentation version-aware: prefer `documentation/versions/<installed-version>/` catalogs, fall back to the bundled default catalog with an explicit version-mismatch warning, and display installed/documentation versions in the Editor. (Windows CI pending)
-- [ ] Link documentation to source code and source symbols where available; provide a clear path from API pages to declarations/implementations and back.
+- [x] Add validated source/API cross-links to Architecture, Physics, Audio and Scripting documentation; show declaration/implementation symbols with exact source line links in the Editor, and add stable documentation topic IDs in the corresponding public headers.
 - [ ] Support offline access to the documentation bundled with an Editor distribution, with an optional path for updated online documentation.
 
 ### Code Intelligence and Relationship Graph

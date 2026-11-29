@@ -6,7 +6,6 @@
 
 namespace ember
 {
-// Documentation topic: audio-design
 struct AudioSoundHandle
 {
     std::uint32_t id = 0;

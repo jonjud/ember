@@ -111,50 +111,6 @@ bool KnowledgeHub::Load(const std::filesystem::path& docsRoot, std::string insta
                 page.tags.push_back(tag.get<std::string>());
             }
 
-            if (item.contains("sources"))
-            {
-                if (!item["sources"].is_array())
-                {
-                    m_error = "Documentation source links must be an array.";
-                    m_pages.clear();
-                    return false;
-                }
-                for (const auto& source : item["sources"])
-                {
-                    if (!source.is_object() || !source.contains("path") ||
-                        !source["path"].is_string() || !source.contains("symbol") ||
-                        !source["symbol"].is_string() || !source.contains("kind") ||
-                        !source["kind"].is_string() || !source.contains("line") ||
-                        !source["line"].is_number_integer())
-                    {
-                        m_error = "Documentation source link metadata is incomplete.";
-                        m_pages.clear();
-                        return false;
-                    }
-                    DocumentationSourceLink link;
-                    link.path = source["path"].get<std::string>();
-                    link.symbol = source["symbol"].get<std::string>();
-                    link.kind = source["kind"].get<std::string>();
-                    const auto line = source["line"].get<long long>();
-                    const bool safePath = link.path.rfind("src/", 0) == 0 &&
-                        link.path.find("..") == std::string::npos &&
-                        link.path.find('\\') == std::string::npos &&
-                        std::all_of(link.path.begin(), link.path.end(), [](unsigned char ch)
-                        {
-                            return std::isalnum(ch) || ch == '/' || ch == '_' || ch == '-' || ch == '.';
-                        });
-                    if (!safePath || link.symbol.empty() || line < 1 ||
-                        (link.kind != "declaration" && link.kind != "implementation" && link.kind != "test"))
-                    {
-                        m_error = "Documentation source link contains an unsafe path or invalid symbol.";
-                        m_pages.clear();
-                        return false;
-                    }
-                    link.line = static_cast<std::size_t>(line);
-                    page.sources.push_back(std::move(link));
-                }
-            }
-
             const std::filesystem::path relative(page.path);
             static const std::set<std::string> allowedSections{
                 "getting-started", "tutorials", "feature-guides", "api-reference",

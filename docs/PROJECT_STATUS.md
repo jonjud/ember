@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `aa8b531` — stable documentation topic IDs and property Help |
-| Latest code HEAD | `aa8b5318b61fc3ea7e3258071939a0d0ac585783` — stable documentation topic IDs and property Help |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46247056234) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for stable documentation topics and property Help |
-| Latest CI | [Run 46247056234](https://github.com/jonjud/ember/actions/runs/46247056234) — **Success**; Windows Debug + Release Configure/Build/Engine Tests passed |
+| Last code commit | `99f3fe2` — source/API cross-links in Documentation Center |
+| Latest code HEAD | `99f3fe2b50ddd761486d7fa8724605d15a1747d8` — source/API cross-links in Documentation Center |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46247966250) — **Success**; Windows Debug and Release Configure/Build/Engine Tests passed for version-aware Documentation Center |
+| Latest CI | Source/API cross-links commit `99f3fe2` — pending Windows Debug + Release CI |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | Stable documentation topic IDs, Inspector property Help and version-aware Documentation Center; latest CI run 46247056234 passed Debug + Release. |
-| Active milestone | Phase 7 Knowledge Hub: version-aware documentation selection and version mismatch warnings; next: source/API cross-links. |
+| Last completed milestone | Version-aware Documentation Center, stable contextual Help and Inspector property Help; latest verified CI run 46247966250 passed Debug + Release. |
+| Active milestone | Phase 7 Knowledge Hub: source/API cross-links for Architecture, Physics, Audio and Scripting; commit `99f3fe2`, CI pending. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -279,3 +279,6 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 | 2026-11-29 | [Markdown Renderer v1, `b419a25`, CI run 46242823036](https://github.com/jonjud/ember/actions/runs/46242823036) | Success; Windows Debug + Release passed. Added Markdown tables, safe links/images, inline code and basic syntax highlighting. |
 
 | 2026-11-29 | Documentation navigation taxonomy | Catalog sections and grouped Editor navigation implemented; empty planned sections remain visible, and verification checklists are separate. |
+
+
+| 2026-11-29 | [Documentation source/API cross-links, `99f3fe2`](https://github.com/jonjud/ember/commit/99f3fe2b50ddd761486d7fa8724605d15a1747d8) | Added validated source symbol metadata for Architecture, Physics, Audio and Scripting pages; Editor links open exact GitHub source lines, and public headers point back to stable documentation topic IDs. Windows CI pending. |
