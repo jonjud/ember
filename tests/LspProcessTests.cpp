@@ -1,112 +1,248 @@
 #include "Editor/LspMessageCodec.hpp"
 #include "Editor/LspProcess.hpp"
 #include "Editor/ClangdSession.hpp"
-#include <chrono>
+
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
-#include <iostream>
 #include <fstream>
+#include <iostream>
 #include <string>
 #include <thread>
+
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
 #endif
-namespace {
-int failures=0;
-void Check(bool condition,const char* message){if(!condition){std::cerr<<"[FAIL] "<<message<<'\\n';++failures;}else std::cout<<"[PASS] "<<message<<'\\n';}
-int RunFakeServer(){
- for(;;){
-  std::string line;std::size_t length=0;bool foundLength=false;
-  while(std::getline(std::cin,line)){if(!line.empty()&&line.back()=='\\r')line.pop_back();if(line.empty())break;constexpr std::string_view prefix="Content-Length:";if(line.starts_with(prefix)){try{length=static_cast<std::size_t>(std::stoull(line.substr(prefix.size())));}catch(...){return 2;}foundLength=true;}}
-  if(!std::cin||!foundLength)return 0;if(length>ember::LspMessageCodec::MaxBodyBytes)return 3;
-  std::string body(length,'\\0');std::cin.read(body.data(),static_cast<std::streamsize>(length));if(static_cast<std::size_t>(std::cin.gcount())!=length)return 4;
-  const auto request=nlohmann::json::parse(body);const std::string method=request.value("method",std::string{});nlohmann::json outgoing;
-  if(method=="initialize")outgoing={{"jsonrpc","2.0"},{"id",request.at("id")},{"result",{{"capabilities",{{"callHierarchyProvider",true}}}}}};
-  else if(method=="textDocument/didOpen"){
-   const std::string uri=request.at("params").at("textDocument").at("uri");
-    const nlohmann::json diagnosticRange = {
-     {"start", {{"line", 0}, {"character", 0}}},
-     {"end", {{"line", 0}, {"character", 1}}}
-    };
-    const nlohmann::json diagnostic = {
-     {"range", diagnosticRange}, {"severity", 1}, {"message", "fixture diagnostic"}
-    };
-    outgoing = {
-     {"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"},
-     {"params", {{"uri", uri}, {"diagnostics", nlohmann::json::array({diagnostic})}}}
-    };
-  }else if(method=="textDocument/prepareCallHierarchy"){
-   const std::string uri=request.at("params").at("textDocument").at("uri");
-   const auto range={{"start",{{"line",0},{"character",0}}},{"end",{{"line",0},{"character",10}}}};
-   outgoing={{"jsonrpc","2.0"},{"id",request.at("id")},{"result",nlohmann::json::array({{{"name","selectedFunction"},{"kind",12},{"uri",uri},{"range",range},{"selectionRange",range}}})}};
-  }else if(method=="callHierarchy/incomingCalls"){
-   const auto item=request.at("params").at("item");
-   outgoing={{"jsonrpc","2.0"},{"id",request.at("id")},{"result",nlohmann::json::array({{{"from",{{"name","callerFunction"},{"kind",12},{"uri",item.at("uri")},{"range",item.at("range")},{"selectionRange",item.at("selectionRange")}}},{"fromRanges",nlohmann::json::array({item.at("selectionRange")})}}})}};
-    const nlohmann::json range = {
-     {"start", {{"line", 0}, {"character", 0}}},
-     {"end", {{"line", 0}, {"character", 10}}}
-    };
-    const nlohmann::json hierarchyItem = {
-     {"name", "selectedFunction"}, {"kind", 12}, {"uri", uri},
-     {"range", range}, {"selectionRange", range}
-    };
-    outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
-     {"result", nlohmann::json::array({hierarchyItem})}};
-   outgoing={{"jsonrpc","2.0"},{"id",request.at("id")},{"result",nlohmann::json::array({{{"to",{{"name","calleeFunction"},{"kind",12},{"uri",item.at("uri")},{"range",item.at("range")},{"selectionRange",item.at("selectionRange")}}},{"fromRanges",nlohmann::json::array({item.at("selectionRange")})}}})}};
-  }
-  if(!outgoing.is_null()){std::string frame;if(!ember::LspMessageCodec::Encode(outgoing,frame))return 5;std::cout.write(frame.data(),static_cast<std::streamsize>(frame.size()));std::cout.flush();}
- }
+
+namespace
+{
+int failures = 0;
+
+void Check(bool condition, const char* message)
+{
+    if (!condition) { std::cerr << "[FAIL] " << message << '\n'; ++failures; }
+    else { std::cout << "[PASS] " << message << '\n'; }
+}
+
+int RunFakeServer()
+{
+    for (;;)
+    {
+        std::string line;
+        std::size_t length = 0;
+        bool foundLength = false;
+        while (std::getline(std::cin, line))
+        {
+            if (!line.empty() && line.back() == '\r') line.pop_back();
+            if (line.empty()) break;
+            constexpr std::string_view prefix = "Content-Length:";
+            if (line.starts_with(prefix))
+            {
+                try { length = static_cast<std::size_t>(std::stoull(line.substr(prefix.size()))); }
+                catch (...) { return 2; }
+                foundLength = true;
+            }
+        }
+        if (!std::cin || !foundLength) return 0;
+        if (length > ember::LspMessageCodec::MaxBodyBytes) return 3;
+
+        std::string body(length, '\0');
+        std::cin.read(body.data(), static_cast<std::streamsize>(length));
+        if (static_cast<std::size_t>(std::cin.gcount()) != length) return 4;
+
+        const auto request = nlohmann::json::parse(body);
+        const std::string method = request.value("method", std::string{});
+        nlohmann::json outgoing;
+
+        if (method == "initialize")
+        {
+            outgoing = {
+                {"jsonrpc", "2.0"}, {"id", request.at("id")},
+                {"result", {{"capabilities", {{"callHierarchyProvider", true}}}}}
+            };
+        }
+        else if (method == "textDocument/didOpen")
+        {
+            const std::string uri = request.at("params").at("textDocument").at("uri");
+            const nlohmann::json range = {
+                {"start", {{"line", 0}, {"character", 0}}},
+                {"end", {{"line", 0}, {"character", 1}}}
+            };
+            const nlohmann::json diagnostic = {
+                {"range", range}, {"severity", 1}, {"message", "fixture diagnostic"}
+            };
+            outgoing = {
+                {"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"},
+                {"params", {{"uri", uri}, {"diagnostics", nlohmann::json::array({diagnostic})}}}
+            };
+        }
+        else if (method == "textDocument/prepareCallHierarchy")
+        {
+            const std::string uri = request.at("params").at("textDocument").at("uri");
+            const nlohmann::json range = {
+                {"start", {{"line", 0}, {"character", 0}}},
+                {"end", {{"line", 0}, {"character", 10}}}
+            };
+            const nlohmann::json item = {
+                {"name", "selectedFunction"}, {"kind", 12}, {"uri", uri},
+                {"range", range}, {"selectionRange", range}
+            };
+            outgoing = {
+                {"jsonrpc", "2.0"}, {"id", request.at("id")},
+                {"result", nlohmann::json::array({item})}
+            };
+        }
+        else if (method == "callHierarchy/incomingCalls")
+        {
+            const auto item = request.at("params").at("item");
+            const nlohmann::json caller = {
+                {"name", "callerFunction"}, {"kind", 12}, {"uri", item.at("uri")},
+                {"range", item.at("range")}, {"selectionRange", item.at("selectionRange")}
+            };
+            const nlohmann::json call = {
+                {"from", caller},
+                {"fromRanges", nlohmann::json::array({item.at("selectionRange")})}
+            };
+            outgoing = {
+                {"jsonrpc", "2.0"}, {"id", request.at("id")},
+                {"result", nlohmann::json::array({call})}
+            };
+        }
+        else if (method == "callHierarchy/outgoingCalls")
+        {
+            const auto item = request.at("params").at("item");
+            const nlohmann::json callee = {
+                {"name", "calleeFunction"}, {"kind", 12}, {"uri", item.at("uri")},
+                {"range", item.at("range")}, {"selectionRange", item.at("selectionRange")}
+            };
+            const nlohmann::json call = {
+                {"to", callee},
+                {"fromRanges", nlohmann::json::array({item.at("selectionRange")})}
+            };
+            outgoing = {
+                {"jsonrpc", "2.0"}, {"id", request.at("id")},
+                {"result", nlohmann::json::array({call})}
+            };
+        }
+
+        if (!outgoing.is_null())
+        {
+            std::string frame;
+            if (!ember::LspMessageCodec::Encode(outgoing, frame)) return 5;
+            std::cout.write(frame.data(), static_cast<std::streamsize>(frame.size()));
+            std::cout.flush();
+        }
+    }
 }
 }
-int main(int argc,char** argv){
- if(std::find_if(argv+1,argv+argc,[](const char* arg){return std::string_view(arg)=="--fake-clangd";})!=argv+argc){
-    const auto item = request.at("params").at("item");
-    const nlohmann::json caller = {
-     {"name", "callerFunction"}, {"kind", 12}, {"uri", item.at("uri")},
-     {"range", item.at("range")}, {"selectionRange", item.at("selectionRange")}
-    };
-    const nlohmann::json incoming = {
-     {"from", caller}, {"fromRanges", nlohmann::json::array({item.at("selectionRange")})}
-    };
-    outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
-     {"result", nlohmann::json::array({incoming})}};
+
+int main(int argc, char** argv)
+{
+    if (std::find_if(argv + 1, argv + argc, [](const char* arg) {
+        return std::string_view(arg) == "--fake-clangd";
+    }) != argv + argc)
+    {
+#ifdef _WIN32
+        (void)_setmode(_fileno(stdin), _O_BINARY);
+        (void)_setmode(_fileno(stdout), _O_BINARY);
 #endif
-  return RunFakeServer();
- }
- ember::LspProcess process;const auto executable=std::filesystem::absolute(argv[0]);
- Check(process.Start(executable,{"--fake-clangd"}),"starts an isolated child process with redirected stdio");
- if(!process.IsRunning()){Check(false,"child process remains available for LSP requests");return 1;}
- const nlohmann::json initialize={{"jsonrpc","2.0"},{"id",1},{"method","initialize"},{"params",{{"processId",nullptr},{"capabilities",nlohmann::json::object()}}}};
- std::string request;Check(ember::LspMessageCodec::Encode(initialize,request)&&process.Write(request),"sends an LSP initialize request over child stdin");
- ember::LspMessageCodec codec;bool received=false;
- for(int attempt=0;attempt<200&&!received;++attempt){std::string bytes;if(!process.ReadAvailable(bytes))break;for(const auto& message:codec.Feed(bytes)){if(message.value("id",0)==1&&message.contains("result"))received=message["result"]["capabilities"].value("callHierarchyProvider",false);}std::this_thread::sleep_for(std::chrono::milliseconds(10));}
- Check(received,"receives initialize result and negotiated call-hierarchy capability");process.Stop();Check(!process.IsRunning(),"stops and reaps the child process cleanly");
-    const auto item = request.at("params").at("item");
-    const nlohmann::json callee = {
-     {"name", "calleeFunction"}, {"kind", 12}, {"uri", item.at("uri")},
-     {"range", item.at("range")}, {"selectionRange", item.at("selectionRange")}
+        return RunFakeServer();
+    }
+
+    ember::LspProcess process;
+    const auto executable = std::filesystem::absolute(argv[0]);
+    Check(process.Start(executable, {"--fake-clangd"}),
+        "starts an isolated child process with redirected stdio");
+    if (!process.IsRunning())
+    {
+        Check(false, "child process remains available for LSP requests");
+        return 1;
+    }
+
+    const nlohmann::json initialize = {
+        {"jsonrpc", "2.0"}, {"id", 1}, {"method", "initialize"},
+        {"params", {{"processId", nullptr}, {"capabilities", nlohmann::json::object()}}}
     };
-    const nlohmann::json outgoingCall = {
-     {"to", callee}, {"fromRanges", nlohmann::json::array({item.at("selectionRange")})}
+    std::string request;
+    Check(ember::LspMessageCodec::Encode(initialize, request) && process.Write(request),
+        "sends an LSP initialize request over child stdin");
+
+    ember::LspMessageCodec codec;
+    bool received = false;
+    for (int attempt = 0; attempt < 200 && !received; ++attempt)
+    {
+        std::string bytes;
+        if (!process.ReadAvailable(bytes)) break;
+        for (const auto& message : codec.Feed(bytes))
+        {
+            if (message.value("id", 0) == 1 && message.contains("result"))
+                received = message["result"]["capabilities"].value("callHierarchyProvider", false);
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    Check(received, "receives initialize result and negotiated call-hierarchy capability");
+    process.Stop();
+    Check(!process.IsRunning(), "stops and reaps the child process cleanly");
+
+    const auto fixtureRoot = std::filesystem::temp_directory_path() / "ember-clangd-session-fixture";
+    std::error_code fixtureError;
+    std::filesystem::remove_all(fixtureRoot, fixtureError);
+    std::filesystem::create_directories(fixtureRoot, fixtureError);
+    const auto sourcePath = fixtureRoot / "sample.cpp";
+    const auto databasePath = fixtureRoot / "compile_commands.json";
+    {
+        std::ofstream source(sourcePath, std::ios::binary);
+        source << "int main() { return 0; }\n";
+        std::ofstream database(databasePath, std::ios::binary);
+        database << nlohmann::json::array({
+            {{"directory", fixtureRoot.string()}, {"file", "sample.cpp"},
+             {"arguments", nlohmann::json::array({"clang++", "-c", "sample.cpp"})}}
+        }).dump();
+    }
+
+    ember::ClangdSession session;
+    Check(session.Start(executable, fixtureRoot, databasePath, {"--fake-clangd"}),
+        "starts clangd session using the selected compilation database");
+    const auto pumpUntil = [&](const auto& predicate) {
+        for (int attempt = 0; attempt < 200 && !predicate(); ++attempt)
+        {
+            if (!session.Pump()) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        return predicate();
     };
-    outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
-     {"result", nlohmann::json::array({outgoingCall})}};
- {std::ofstream source(sourcePath,std::ios::binary);source<<"int main() { return 0; }\\n";std::ofstream database(databasePath,std::ios::binary);database<<nlohmann::json::array({{{"directory",fixtureRoot.string()},{"file","sample.cpp"},{"arguments",nlohmann::json::array({"clang++","-c","sample.cpp"})}}}).dump();}
- ember::ClangdSession session;Check(session.Start(executable,fixtureRoot,databasePath,{"--fake-clangd"}),"starts clangd session using the selected compilation database");
- auto pumpUntil=[&](const auto& predicate){for(int attempt=0;attempt<200&&!predicate();++attempt){if(!session.Pump())break;std::this_thread::sleep_for(std::chrono::milliseconds(10));}return predicate();};
- Check(pumpUntil([&]{return session.GetState()==ember::ClangdSession::State::Ready&&session.HasDiagnostics();}),"initializes LSP, opens the first translation unit and receives diagnostics");
- Check(session.GetDiagnostics().size()==1,"collects publishDiagnostics for the opened translation unit");
- Check(session.SupportsCallHierarchy(),"detects call-hierarchy capability from server initialization");
- Check(session.RequestCallHierarchy(0,5),"sends prepareCallHierarchy for a source position");
- Check(pumpUntil([&]{return session.IsCallHierarchyComplete();}),"receives prepareCallHierarchy result");
- Check(session.GetCallHierarchyItems().size()==1&&session.GetCallHierarchyItems()[0].value("name",std::string{})=="selectedFunction","stores the prepared call-hierarchy item");
- const auto item=session.GetCallHierarchyItems()[0];
- Check(session.RequestIncomingCalls(item),"sends callHierarchy/incomingCalls for a prepared item");
- Check(pumpUntil([&]{return session.AreIncomingCallsComplete();}),"receives incoming call relationships");
- Check(session.GetIncomingCalls().size()==1&&session.GetIncomingCalls()[0]["from"].value("name",std::string{})=="callerFunction","stores incoming caller and source ranges");
- Check(session.RequestOutgoingCalls(item),"sends callHierarchy/outgoingCalls for a prepared item");
- Check(pumpUntil([&]{return session.AreOutgoingCallsComplete();}),"receives outgoing call relationships");
- Check(session.GetOutgoingCalls().size()==1&&session.GetOutgoingCalls()[0]["to"].value("name",std::string{})=="calleeFunction","stores outgoing callee and source ranges");
- session.Stop();std::filesystem::remove_all(fixtureRoot,fixtureError);return failures==0?0:1;
+
+    Check(pumpUntil([&] {
+        return session.GetState() == ember::ClangdSession::State::Ready && session.HasDiagnostics();
+    }), "initializes LSP, opens the first translation unit and receives diagnostics");
+    Check(session.GetDiagnostics().size() == 1,
+        "collects publishDiagnostics for the opened translation unit");
+    Check(session.SupportsCallHierarchy(), "detects call-hierarchy capability from server initialization");
+
+    Check(session.RequestCallHierarchy(0, 5), "sends prepareCallHierarchy for a source position");
+    Check(pumpUntil([&] { return session.IsCallHierarchyComplete(); }),
+        "receives prepareCallHierarchy result");
+    Check(session.GetCallHierarchyItems().size() == 1 &&
+        session.GetCallHierarchyItems()[0].value("name", std::string{}) == "selectedFunction",
+        "stores the prepared call-hierarchy item");
+
+    const auto item = session.GetCallHierarchyItems()[0];
+    Check(session.RequestIncomingCalls(item), "sends callHierarchy/incomingCalls for a prepared item");
+    Check(pumpUntil([&] { return session.AreIncomingCallsComplete(); }),
+        "receives incoming call relationships");
+    Check(session.GetIncomingCalls().size() == 1 &&
+        session.GetIncomingCalls()[0]["from"].value("name", std::string{}) == "callerFunction",
+        "stores incoming caller and source ranges");
+
+    Check(session.RequestOutgoingCalls(item), "sends callHierarchy/outgoingCalls for a prepared item");
+    Check(pumpUntil([&] { return session.AreOutgoingCallsComplete(); }),
+        "receives outgoing call relationships");
+    Check(session.GetOutgoingCalls().size() == 1 &&
+        session.GetOutgoingCalls()[0]["to"].value("name", std::string{}) == "calleeFunction",
+        "stores outgoing callee and source ranges");
+
+    session.Stop();
+    std::filesystem::remove_all(fixtureRoot, fixtureError);
+    return failures == 0 ? 0 : 1;
 }
