@@ -133,7 +133,7 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Add an integrated offline Documentation Center window with searchable page titles, summaries, categories and tags; render Markdown headings, lists, quotes and code blocks from the versioned catalog.
 - [x] Expand Markdown rendering v1: tables, HTTP(S)-only links, local images confined to the documentation root, inline code and basic language-aware code token highlighting; add regression tests for URL/path safety and table parsing.
 - [x] Organize catalog navigation into Getting Started, Tutorials, Feature Guides, API Reference / Technical Reference, Troubleshooting, Release Notes and Example Projects; keep verification checklists separate and show empty sections explicitly.
-- [ ] Add contextual help: selecting a Component, Inspector property or Editor tool can open the matching documentation; provide a consistent F1/help action where practical.
+- [ ] Expand contextual help to individual Inspector properties and Editor tools; replace text-only topic lookup with stable documentation topic IDs.
 - [ ] Make documentation version-aware so the Editor opens content matching the installed Engine version and clearly identifies version differences.
 - [ ] Link documentation to source code and source symbols where available; provide a clear path from API pages to declarations/implementations and back.
 - [ ] Support offline access to the documentation bundled with an Editor distribution, with an optional path for updated online documentation.

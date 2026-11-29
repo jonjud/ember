@@ -1342,6 +1342,8 @@ void EditorApplication::DrawMenuBar()
     {
         if (ImGui::MenuItem("Documentation Center", "F1"))
             m_showDocumentationCenter = true;
+        if (ImGui::MenuItem("Editor Workspace Help")) OpenContextualHelp("editor workspace");
+        if (ImGui::MenuItem("Component Help")) OpenContextualHelp("components");
         ImGui::EndMenu();
     }
 
@@ -1743,6 +1745,8 @@ void EditorApplication::DrawInspector()
                     ImGui::PushID(type.id.c_str());
                     ImGui::Text("%s (%zu/%zu)", type.displayName.c_str(),
                         presentCount, selectedEntities.size());
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("Help")) OpenContextualHelp(type.displayName);
                     if (presentCount < selectedEntities.size())
                     {
                         ImGui::SameLine();
@@ -3774,6 +3778,22 @@ void EditorApplication::DrawViewport()
     ImGui::End();
 }
 
+void EditorApplication::OpenContextualHelp(const std::string& topic)
+{
+    m_showDocumentationCenter = true;
+    std::snprintf(m_documentationSearch.data(), m_documentationSearch.size(), "%s", topic.c_str());
+    const auto matches = m_knowledgeHub.Search(topic);
+    if (!matches.empty())
+    {
+        m_selectedDocumentationPage = matches.front();
+        std::string error;
+        if (!m_knowledgeHub.ReadPage(m_selectedDocumentationPage, m_documentationContent, error))
+            m_documentationError = std::move(error);
+        else
+            m_documentationError.clear();
+    }
+    else { m_documentationContent.clear(); m_documentationError.clear(); }
+}
 void EditorApplication::DrawDocumentationCenter()
 {
     if (!m_showDocumentationCenter) return;

@@ -16,7 +16,7 @@
 | Latest CI | [Run 46242823036](https://github.com/jonjud/ember/actions/runs/46242823036) — **Success**; Windows Debug + Release Configure/Build/Engine Tests passed |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
 | Last completed milestone | Markdown Renderer v1; Windows CI run 46242823036 passed Debug + Release. |
-| Active milestone | Phase 7 Knowledge Hub: navigation taxonomy implemented; next is contextual help and documentation-to-source/API cross-links. |
+| Active milestone | Phase 7 Knowledge Hub: initial contextual Help menu and Component Inspector actions; property-level help and source/API cross-links remain. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้

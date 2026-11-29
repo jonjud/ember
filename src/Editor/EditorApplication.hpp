@@ -86,6 +86,7 @@ private:
     void DrawProjectSettings();
     void DrawConsoleWindow();
     void DrawDocumentationCenter();
+    void OpenContextualHelp(const std::string& topic);
     void DrawScriptSourceEditor();
     void OpenSelectedScriptSource();
     void SaveScriptSource();
