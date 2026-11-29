@@ -294,6 +294,23 @@
         "verification"
       ],
       "section": "verification"
+    },
+    {
+      "id": "getting-started-2d",
+      "title": "Your First 2D Project",
+      "path": "GETTING_STARTED_2D.md",
+      "category": "guide",
+      "summary": "Create a Blank 2D or 2D Starter project, explore the Editor and run the Player in Play Mode.",
+      "locale": "en",
+      "engine_version": "0.1.0",
+      "tags": [
+        "getting-started",
+        "2d",
+        "project",
+        "play-mode",
+        "starter"
+      ],
+      "section": "getting-started"
     }
   ]
 }

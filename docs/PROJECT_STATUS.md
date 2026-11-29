@@ -288,3 +288,9 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 
 | 2026-11-29 | Offline Documentation Distribution and Override | Added CMake install layout for Editor/docs/fonts and `EMBER_DOCUMENTATION_PATH` candidate priority with validated fallback; Windows CI pending. |
+
+
+| 2026-11-29 | [Offline documentation distribution and local override, c4c809f, CI run 46251637643](https://github.com/jonjud/ember/actions/runs/46251637643) | Success; Windows Debug and Release Configure/Build/Engine Tests passed. Installed Editor, offline documentation and Thai font share one install layout; EMBER_DOCUMENTATION_PATH supports validated local overrides with safe fallback. |
+| 2026-11-29 | Knowledge Hub beginner documentation refresh | Updated Play Mode instructions for named Input Actions and Lua; added the first 2D project walkthrough for Blank 2D / 2D Starter templates and registered it in the versioned catalog. |
+
+**Latest handoff:** Documentation bundle distribution is validated by Windows Debug + Release CI. The Knowledge Hub now includes a current Play Mode guide and a first-project 2D walkthrough. Next Phase 7 slice: design and implement the Code Relationship Graph in small compiler-aware steps, keeping uncertain text-derived links clearly labeled. Continue on develop; C++20 remains primary, Lua optional, and do not merge to main without explicit approval.
