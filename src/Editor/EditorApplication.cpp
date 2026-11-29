@@ -615,6 +615,42 @@ void SDLCALL EditorApplication::ExportThemeDialogCallback(
     application->m_logger.Info("Appearance", "Exported theme: " + PathToUtf8(path));
 }
 
+
+void SDLCALL EditorApplication::ExportStudioBrandingDialogCallback(
+    void* userdata, const char* const* filelist, int filter)
+{
+    (void)filter;
+    auto* application = static_cast<EditorApplication*>(userdata);
+    if (application == nullptr) return;
+    if (filelist == nullptr || filelist[0] == nullptr)
+    {
+        std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+            "Studio branding export cancelled");
+        return;
+    }
+
+    std::filesystem::path path = PathFromUtf8(filelist[0]);
+    if (path.extension() != ".json") path += ".json";
+    EditorStudioBranding branding;
+    branding.brandName = application->m_studioBrandingName;
+    branding.defaultTheme = application->m_studioBrandingTheme == 1
+        ? EditorThemeKind::Light : EditorThemeKind::Dark;
+    branding.accentColor = {application->m_studioBrandingAccent[0],
+        application->m_studioBrandingAccent[1], application->m_studioBrandingAccent[2],
+        application->m_studioBrandingAccent[3]};
+    std::string error;
+    if (!EditorStudioBrandingStore::Save(path, branding, &error))
+    {
+        std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+            "Studio branding save failed: %.180s", error.c_str());
+        application->m_logger.Warning("Appearance", "Could not save studio branding: " + error);
+        return;
+    }
+    std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+        "Saved studio branding: %.190s", PathToUtf8(path).c_str());
+    application->m_logger.Info("Appearance", "Saved studio branding: " + PathToUtf8(path));
+}
+
 void SDLCALL EditorApplication::OpenProjectDialogCallback(
     void* userdata, const char* const* filelist, int filter)
 {
@@ -809,6 +845,7 @@ void EditorApplication::Render()
     DrawMenuBar();
     DrawExportWindowsModal();
     DrawNewProjectModal();
+    DrawStudioBrandingModal();
     DrawSceneHierarchy();
     DrawInspector();
     DrawAssetBrowser();
@@ -1076,6 +1113,17 @@ void EditorApplication::DrawMenuBar()
                                       : m_projectFilePath.parent_path());
         if (!m_studioBrandName.empty())
             ImGui::TextDisabled("Studio: %s", m_studioBrandName.c_str());
+        if (ImGui::MenuItem("Studio Branding..."))
+        {
+            std::snprintf(m_studioBrandingName, sizeof(m_studioBrandingName), "%s",
+                m_studioBrandName.empty() ? "My Studio" : m_studioBrandName.c_str());
+            m_studioBrandingTheme = m_themeKind == EditorThemeKind::Light ? 1 : 0;
+            const EditorColor accent = m_studioAccentColor.value_or(EditorColor{0.22F, 0.55F, 0.92F, 1.0F});
+            m_studioBrandingAccent[0] = accent.r; m_studioBrandingAccent[1] = accent.g;
+            m_studioBrandingAccent[2] = accent.b; m_studioBrandingAccent[3] = accent.a;
+            m_studioBrandingValidation.clear();
+            m_showStudioBrandingModal = true;
+        }
         if (ImGui::MenuItem("Import Theme..."))
         {
             SDL_ShowOpenFileDialog(&EditorApplication::ImportThemeDialogCallback,
@@ -1145,6 +1193,65 @@ void EditorApplication::DrawMenuBar()
     // Open modal popups at the root ID scope used by BeginPopupModal.
     if (openNewProjectPopup) ImGui::OpenPopup("Create New Project");
     if (openExportPopup) ImGui::OpenPopup("Export Windows Game");
+}
+
+
+void EditorApplication::DrawStudioBrandingModal()
+{
+    if (!m_showStudioBrandingModal) return;
+    ImGui::OpenPopup("Studio Branding");
+    m_showStudioBrandingModal = false;
+    if (!ImGui::BeginPopupModal("Studio Branding", nullptr,
+        ImGuiWindowFlags_AlwaysAutoResize))
+        return;
+
+    ImGui::TextWrapped("Create a studio branding JSON file for an EMBER Editor distribution.");
+    ImGui::TextDisabled("The saved file must be named ember-studio.json and placed beside the Editor executable to activate automatically.");
+    ImGui::Spacing();
+    ImGui::SetNextItemWidth(360.0F);
+    ImGui::InputText("Studio name", m_studioBrandingName, sizeof(m_studioBrandingName));
+    const char* themeNames[] = {"Dark", "Light"};
+    ImGui::SetNextItemWidth(180.0F);
+    ImGui::Combo("Default theme", &m_studioBrandingTheme, themeNames, 2);
+    ImGui::ColorEdit4("Accent color", m_studioBrandingAccent,
+        ImGuiColorEditFlags_Float | ImGuiColorEditFlags_AlphaBar);
+
+    EditorStudioBranding branding;
+    branding.brandName = m_studioBrandingName;
+    branding.defaultTheme = m_studioBrandingTheme == 1
+        ? EditorThemeKind::Light : EditorThemeKind::Dark;
+    branding.accentColor = {m_studioBrandingAccent[0], m_studioBrandingAccent[1],
+        m_studioBrandingAccent[2], m_studioBrandingAccent[3]};
+    std::string validationError;
+    const bool valid = EditorStudioBrandingStore::Validate(branding, &validationError);
+    if (ImGui::Button("Validate"))
+    {
+        m_studioBrandingValidation = valid
+            ? "Configuration is valid." : validationError;
+    }
+    if (!m_studioBrandingValidation.empty())
+    {
+        if (valid)
+            ImGui::TextColored(ToImVec4(GetActiveThemePalette().success), "%s",
+                m_studioBrandingValidation.c_str());
+        else
+            ImGui::TextColored(ToImVec4(GetActiveThemePalette().error), "%s",
+                validationError.c_str());
+    }
+    ImGui::Separator();
+    ImGui::BeginDisabled(!valid);
+    if (ImGui::Button("Save JSON...", ImVec2(140.0F, 0.0F)))
+    {
+        const SDL_DialogFileFilter filters[]{{"JSON", "json"}};
+        SDL_ShowSaveFileDialog(&EditorApplication::ExportStudioBrandingDialogCallback,
+            this, m_window, filters, 1, "ember-studio.json");
+        ImGui::CloseCurrentPopup();
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Close", ImVec2(100.0F, 0.0F)))
+        ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
 }
 
 void EditorApplication::DrawSceneHierarchy()

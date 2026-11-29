@@ -35,6 +35,14 @@ int main()
     Check(branding && branding->accentColor.b > 0.79F,
         "Studio accent color is retained");
 
+    Check(ember::EditorStudioBrandingStore::Validate(*branding, &error),
+        "Loaded branding passes validation");
+    Check(ember::EditorStudioBrandingStore::Save(path, *branding, &error),
+        "Valid studio branding saves atomically");
+    const auto savedBranding = ember::EditorStudioBrandingStore::Load(path, &error);
+    Check(savedBranding && savedBranding->brandName == branding->brandName,
+        "Saved studio branding round-trips");
+
     std::ofstream(path, std::ios::trunc)
         << R"({"schema_version":2,"brand_name":"Bad","default_theme":"dark","accent_color":[0,0,0,1]})";
     Check(!ember::EditorStudioBrandingStore::Load(path, &error),

@@ -18,6 +18,10 @@ struct EditorStudioBranding
 class EditorStudioBrandingStore
 {
 public:
+    [[nodiscard]] static bool Validate(const EditorStudioBranding& branding,
+        std::string* error = nullptr);
+    [[nodiscard]] static bool Save(const std::filesystem::path& path,
+        const EditorStudioBranding& branding, std::string* error = nullptr);
     [[nodiscard]] static std::optional<EditorStudioBranding> Load(
         const std::filesystem::path& path, std::string* error = nullptr);
 };

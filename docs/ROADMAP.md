@@ -104,7 +104,7 @@ These are strategic goals after the core engine, scripting workflow and packagin
 - [x] Theme System v1: centralized shared palette tokens and consistent Dark/Light styling across Editor panels, text, accents, borders, Inspector, Hierarchy and viewport (Windows CI #12, Debug + Release Success)
 - [x] Theme persistence and exchange v1: persist built-in Dark/Light preference and import/export validated `.embertheme` files (schema v1, 38 palette colors, bounded file size and atomic save; Windows CI run 46228187551 Debug + Release Success)
 - [x] Persist imported custom theme selection across Editor restarts: store a stable `custom-theme.embertheme` copy in the per-user Preferences directory, restore it on startup, and fall back to Dark with a warning when the stored theme is missing or invalid (Windows CI run 46229517980, Debug + Release Success)
-- [ ] Studio themes and branding: studio-defined defaults and controlled Editor appearance customization
+- [x] Studio branding foundation and authoring v1: versioned executable-adjacent configuration, validated brand/theme/accent fields, Editor authoring dialog, validation and atomic JSON export (Windows CI tracked in PROJECT_STATUS.md; manual visual verification pending)
 - [ ] Multi-language scripting backends: add optional languages behind the language-neutral ScriptRuntime API; C++20 remains the primary engine/native language
 - [ ] Bundled scripting runtime distribution: supported language runtimes are packaged/managed by EMBER so end users do not install separate Extensions or runtimes
 - [ ] Extension API / SDK: stable, versioned public interfaces for third-party modules, with compatibility and lifecycle rules

@@ -54,6 +54,7 @@ private:
     static void SDLCALL OpenProjectDialogCallback(void* userdata, const char* const* filelist, int filter);
     static void SDLCALL ImportThemeDialogCallback(void* userdata, const char* const* filelist, int filter);
     static void SDLCALL ExportThemeDialogCallback(void* userdata, const char* const* filelist, int filter);
+    static void SDLCALL ExportStudioBrandingDialogCallback(void* userdata, const char* const* filelist, int filter);
     [[nodiscard]] EditorThemePalette GetActiveThemePalette() const;
     void OpenProjectFromPath(const std::filesystem::path& path);
     void Render();
@@ -61,6 +62,7 @@ private:
     void DrawMenuBar();
     void DrawExportWindowsModal();
     void DrawNewProjectModal();
+    void DrawStudioBrandingModal();
     void DrawSceneHierarchy();
     void DrawInspector();
     void DrawAssetBrowser();
@@ -132,6 +134,11 @@ private:
     std::filesystem::path m_preferencesFilePath;
     std::optional<EditorColor> m_studioAccentColor;
     std::string m_studioBrandName;
+    bool m_showStudioBrandingModal = false;
+    char m_studioBrandingName[65] = "My Studio";
+    int m_studioBrandingTheme = 0;
+    float m_studioBrandingAccent[4] = {0.22F, 0.55F, 0.92F, 1.0F};
+    std::string m_studioBrandingValidation;
     bool m_hasUserThemePreference = false;
     bool m_sceneDirty = false;
     bool m_inspectorEditPending = false;

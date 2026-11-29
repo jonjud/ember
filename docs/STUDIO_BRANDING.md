@@ -27,3 +27,7 @@ EMBER Editor optionally loads a studio branding file named `ember-studio.json` f
 4. Imported user themes continue to persist in the user's Preferences directory; the studio branding file never overwrites that copy.
 
 This configuration is intended for studio-built Editor distributions. It does not alter project files, game exports, Engine runtime behavior, or global user preferences beyond the existing Editor theme selection.
+
+## Authoring from the Editor
+
+Open **Appearance → Studio Branding...** to edit the studio name, default theme and RGBA accent. Use **Validate** before saving; **Save JSON...** writes a version-1 file using an atomic replacement and keeps a backup of an existing destination. Save it as `ember-studio.json` beside the Editor executable to activate it on the next launch. Saving a branding file does not change the current Editor theme or global user preferences.
