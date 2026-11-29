@@ -31,3 +31,32 @@ platform-dependent shell rules.
 
 Text search and heuristic relationships, if added later, must be marked
 `approximate` and never mixed with compiler-confirmed semantic edges.
+
+
+## Tooling evaluation: preferred first prototype
+
+**Decision direction: prototype an external `clangd` process over Language Server Protocol (LSP), without adding LLVM/Clang as an EMBER build dependency.** This is a bounded investigation decision, not yet a commitment to ship or bundle clangd.
+
+Why this is the preferred first experiment:
+
+- clangd consumes the standard compilation database and uses the compile command to parse each translation unit. Its background index stores project-wide symbols, references and relations, with cached index shards.
+- The LSP call-hierarchy workflow provides a prepare request followed by incoming/outgoing call queries. EMBER can translate these into graph edges while retaining source locations.
+- Running clangd as a separate optional process isolates its version, memory use, startup failures and distribution from the Engine and Editor runtime.
+
+Important constraints:
+
+- LSP is query-oriented: call hierarchy starts from a known document position/item. It is not, by itself, a guaranteed bulk export of every symbol and every edge in the project.
+- clangd's background index is asynchronous and may be incomplete while it is building. Reference results can also be limited by configuration. The graph must expose indexing/coverage state and preserve provenance rather than imply completeness.
+- clangd must be treated as an optional tool capability. Missing executable, unsupported requests, parse errors, timeouts and partial results must not prevent the Editor or game runtime from starting.
+- The current compilation-database loader preserves commands but does not guarantee that every CMake generator emits `compile_commands.json`. Validate the Windows Visual Studio generator and supported developer workflows before making the database mandatory.
+
+### Prototype acceptance criteria
+
+1. Detect/configure an external clangd executable and communicate over stdio using LSP framing; never shell out through a command string assembled from untrusted project data.
+2. Initialize the server, negotiate capabilities, open a representative EMBER translation unit and inspect diagnostics/progress.
+3. Probe call-hierarchy support and verify incoming/outgoing edges against a small fixture with known calls, overloads and declarations/definitions.
+4. Record stable identity, URI/range, edge kind, source location, tool version and confidence/provenance. Do not infer completeness from an empty response.
+5. Exercise missing-tool, malformed-response, timeout, cancellation and partial-index behavior.
+6. Keep clangd integration behind an Editor-side adapter; no clangd/LLVM types in public Engine/runtime APIs and no required runtime dependency.
+
+If the prototype cannot provide reliable enough graph coverage, retain the compilation database foundation and reassess a dedicated LibTooling/clangd-indexer path as an optional offline indexing tool.
