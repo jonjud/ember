@@ -306,12 +306,11 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
         return false;
     }
 
-    char* executableDirectory = SDL_GetBasePath();
+    const char* executableDirectory = SDL_GetBasePath();
     if (executableDirectory != nullptr)
     {
         const std::filesystem::path brandingPath =
             std::filesystem::u8path(executableDirectory) / "ember-studio.json";
-        SDL_free(executableDirectory);
         std::error_code brandingFileError;
         if (std::filesystem::exists(brandingPath, brandingFileError))
         {
