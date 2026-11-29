@@ -25,7 +25,17 @@ int RunFakeServer(){
   if(method=="initialize")outgoing={{"jsonrpc","2.0"},{"id",request.at("id")},{"result",{{"capabilities",{{"callHierarchyProvider",true}}}}}};
   else if(method=="textDocument/didOpen"){
    const std::string uri=request.at("params").at("textDocument").at("uri");
-   outgoing={{"jsonrpc","2.0"},{"method","textDocument/publishDiagnostics"},{"params",{{"uri",uri},{"diagnostics",nlohmann::json::array({{{"range",{{"start",{{"line",0},{"character",0}}},{"end",{{"line",0},{"character",1}}}}},{"severity",1},{"message","fixture diagnostic"}}})}}};
+    const nlohmann::json diagnosticRange = {
+     {"start", {{"line", 0}, {"character", 0}}},
+     {"end", {{"line", 0}, {"character", 1}}}
+    };
+    const nlohmann::json diagnostic = {
+     {"range", diagnosticRange}, {"severity", 1}, {"message", "fixture diagnostic"}
+    };
+    outgoing = {
+     {"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"},
+     {"params", {{"uri", uri}, {"diagnostics", nlohmann::json::array({diagnostic})}}}
+    };
   }else if(method=="textDocument/prepareCallHierarchy"){
    const std::string uri=request.at("params").at("textDocument").at("uri");
    const auto range={{"start",{{"line",0},{"character",0}}},{"end",{{"line",0},{"character",10}}}};
@@ -33,8 +43,16 @@ int RunFakeServer(){
   }else if(method=="callHierarchy/incomingCalls"){
    const auto item=request.at("params").at("item");
    outgoing={{"jsonrpc","2.0"},{"id",request.at("id")},{"result",nlohmann::json::array({{{"from",{{"name","callerFunction"},{"kind",12},{"uri",item.at("uri")},{"range",item.at("range")},{"selectionRange",item.at("selectionRange")}}},{"fromRanges",nlohmann::json::array({item.at("selectionRange")})}}})}};
-  }else if(method=="callHierarchy/outgoingCalls"){
-   const auto item=request.at("params").at("item");
+    const nlohmann::json range = {
+     {"start", {{"line", 0}, {"character", 0}}},
+     {"end", {{"line", 0}, {"character", 10}}}
+    };
+    const nlohmann::json hierarchyItem = {
+     {"name", "selectedFunction"}, {"kind", 12}, {"uri", uri},
+     {"range", range}, {"selectionRange", range}
+    };
+    outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+     {"result", nlohmann::json::array({hierarchyItem})}};
    outgoing={{"jsonrpc","2.0"},{"id",request.at("id")},{"result",nlohmann::json::array({{{"to",{{"name","calleeFunction"},{"kind",12},{"uri",item.at("uri")},{"range",item.at("range")},{"selectionRange",item.at("selectionRange")}}},{"fromRanges",nlohmann::json::array({item.at("selectionRange")})}}})}};
   }
   if(!outgoing.is_null()){std::string frame;if(!ember::LspMessageCodec::Encode(outgoing,frame))return 5;std::cout.write(frame.data(),static_cast<std::streamsize>(frame.size()));std::cout.flush();}
@@ -43,8 +61,16 @@ int RunFakeServer(){
 }
 int main(int argc,char** argv){
  if(std::find_if(argv+1,argv+argc,[](const char* arg){return std::string_view(arg)=="--fake-clangd";})!=argv+argc){
-#ifdef _WIN32
-  (void)_setmode(_fileno(stdin),_O_BINARY);(void)_setmode(_fileno(stdout),_O_BINARY);
+    const auto item = request.at("params").at("item");
+    const nlohmann::json caller = {
+     {"name", "callerFunction"}, {"kind", 12}, {"uri", item.at("uri")},
+     {"range", item.at("range")}, {"selectionRange", item.at("selectionRange")}
+    };
+    const nlohmann::json incoming = {
+     {"from", caller}, {"fromRanges", nlohmann::json::array({item.at("selectionRange")})}
+    };
+    outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+     {"result", nlohmann::json::array({incoming})}};
 #endif
   return RunFakeServer();
  }
@@ -56,8 +82,16 @@ int main(int argc,char** argv){
  ember::LspMessageCodec codec;bool received=false;
  for(int attempt=0;attempt<200&&!received;++attempt){std::string bytes;if(!process.ReadAvailable(bytes))break;for(const auto& message:codec.Feed(bytes)){if(message.value("id",0)==1&&message.contains("result"))received=message["result"]["capabilities"].value("callHierarchyProvider",false);}std::this_thread::sleep_for(std::chrono::milliseconds(10));}
  Check(received,"receives initialize result and negotiated call-hierarchy capability");process.Stop();Check(!process.IsRunning(),"stops and reaps the child process cleanly");
- const auto fixtureRoot=std::filesystem::temp_directory_path()/"ember-clangd-session-fixture";std::error_code fixtureError;std::filesystem::remove_all(fixtureRoot,fixtureError);std::filesystem::create_directories(fixtureRoot,fixtureError);
- const auto sourcePath=fixtureRoot/"sample.cpp";const auto databasePath=fixtureRoot/"compile_commands.json";
+    const auto item = request.at("params").at("item");
+    const nlohmann::json callee = {
+     {"name", "calleeFunction"}, {"kind", 12}, {"uri", item.at("uri")},
+     {"range", item.at("range")}, {"selectionRange", item.at("selectionRange")}
+    };
+    const nlohmann::json outgoingCall = {
+     {"to", callee}, {"fromRanges", nlohmann::json::array({item.at("selectionRange")})}
+    };
+    outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+     {"result", nlohmann::json::array({outgoingCall})}};
  {std::ofstream source(sourcePath,std::ios::binary);source<<"int main() { return 0; }\\n";std::ofstream database(databasePath,std::ios::binary);database<<nlohmann::json::array({{{"directory",fixtureRoot.string()},{"file","sample.cpp"},{"arguments",nlohmann::json::array({"clang++","-c","sample.cpp"})}}}).dump();}
  ember::ClangdSession session;Check(session.Start(executable,fixtureRoot,databasePath,{"--fake-clangd"}),"starts clangd session using the selected compilation database");
  auto pumpUntil=[&](const auto& predicate){for(int attempt=0;attempt<200&&!predicate();++attempt){if(!session.Pump())break;std::this_thread::sleep_for(std::chrono::milliseconds(10));}return predicate();};
