@@ -221,6 +221,18 @@ int main()
     Check(ember::editor::RemoveComponentFromEntities(selectedEntities, registry, "example.marker") &&
         firstEntity.GetComponents().empty() && secondEntity.GetComponents().empty(),
         "Multi-edit removes a registered Component from every selected Entity");
+
+    const std::vector<ember::Entity*> duplicatedSelection{
+        &firstEntity, &firstEntity, &secondEntity, &secondEntity};
+    Check(ember::editor::AddComponentToEntities(
+        duplicatedSelection, registry, "example.marker") &&
+        firstEntity.GetComponents().size() == 1 && secondEntity.GetComponents().size() == 1,
+        "Multi-edit adds only one Component when the selection contains duplicate Entity pointers");
+    Check(ember::editor::RemoveComponentFromEntities(
+        duplicatedSelection, registry, "example.marker") &&
+        firstEntity.GetComponents().empty() && secondEntity.GetComponents().empty(),
+        "Multi-edit removes Components once when the selection contains duplicate Entity pointers");
+
     (void)firstEntity.AddComponent<MarkerComponent>();
     (void)secondEntity.AddComponent<MarkerComponent>();
     multiScene.Start();

@@ -3,6 +3,7 @@
 #include "Engine/Scene/ComponentRegistry.hpp"
 #include "Engine/Scene/Entity.hpp"
 
+#include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
@@ -101,12 +102,23 @@ namespace ember::editor
         Entity* entity = nullptr;
         std::unique_ptr<Component> component;
     };
-    std::vector<PendingComponent> pending;
-    pending.reserve(entities.size());
-
+    // Normalize the input first: callers may provide the same Entity more
+    // than once, but each Entity must receive at most one instance.
+    std::vector<Entity*> uniqueEntities;
+    uniqueEntities.reserve(entities.size());
     for (Entity* entity : entities)
     {
         if (entity == nullptr || !entity->CanModifyComponents()) return false;
+        if (std::find(uniqueEntities.begin(), uniqueEntities.end(), entity) != uniqueEntities.end())
+            continue;
+        uniqueEntities.push_back(entity);
+    }
+
+    std::vector<PendingComponent> pending;
+    pending.reserve(uniqueEntities.size());
+
+    for (Entity* entity : uniqueEntities)
+    {
         bool alreadyPresent = false;
         for (const auto& existing : entity->GetComponents())
         {
@@ -161,11 +173,20 @@ namespace ember::editor
     // Resolve every target and validate editability before removing anything.
     // A running Scene rejects structural component changes, so fail atomically
     // instead of removing from an earlier Entity and failing on a later one.
-    std::vector<std::pair<Entity*, Component*>> matches;
-    matches.reserve(entities.size());
+    std::vector<Entity*> uniqueEntities;
+    uniqueEntities.reserve(entities.size());
     for (Entity* entity : entities)
     {
         if (entity == nullptr || !entity->CanModifyComponents()) return false;
+        if (std::find(uniqueEntities.begin(), uniqueEntities.end(), entity) != uniqueEntities.end())
+            continue;
+        uniqueEntities.push_back(entity);
+    }
+
+    std::vector<std::pair<Entity*, Component*>> matches;
+    matches.reserve(uniqueEntities.size());
+    for (Entity* entity : uniqueEntities)
+    {
         Component* match = nullptr;
         for (const auto& component : entity->GetComponents())
         {
