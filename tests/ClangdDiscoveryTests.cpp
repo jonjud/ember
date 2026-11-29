@@ -15,8 +15,8 @@ namespace
 int failures = 0;
 void Check(bool condition, const char* message)
 {
-    if (condition) std::cout << "[PASS] " << message << '\\n';
-    else { std::cerr << "[FAIL] " << message << '\\n'; ++failures; }
+    if (condition) std::cout << "[PASS] " << message << '\n';
+    else { std::cerr << "[FAIL] " << message << '\n'; ++failures; }
 }
 
 bool MakeExecutable(const std::filesystem::path& path)
