@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | [`92df060`](https://github.com/jonjud/ember/commit/92df060a71b0c90243a35a778c9d07de31391c83) — track saved Scene position in Undo history |
-| Latest repository HEAD | [`92df060`](https://github.com/jonjud/ember/commit/92df060a71b0c90243a35a778c9d07de31391c83) — saved-position tracking for Undo/Redo |
-| Last verified code CI | [Windows CI #398](https://github.com/jonjud/ember/actions/runs/46213863485) — **Success**; Windows Debug and Release build/tests passed |
-| Latest CI | [Windows CI #398](https://github.com/jonjud/ember/actions/runs/46213863485) — **Success**; Windows Debug and Release build/tests passed |
-| Latest documentation CI | Pending this documentation refresh |
-| Last completed milestone | Editor Undo/Redo reliability: gesture batching for viewport and Inspector edits, pending-edit flush before Undo/Redo/Save/Play, atomic multi-edit rollback, and saved-position tracking; CI #398 Debug + Release Success |
-| Active milestone | Editor workflow quality/reliability audit: Undo/Redo transaction batching and save/dirty-state tracking are automated-tested. Continue auditing Scene transitions and component-edit boundaries. Combined manual Windows project-template/export verification remains pending. |
+| Last code commit | [`42917fa`](https://github.com/jonjud/ember/commit/42917faffbc19a802afb5adf2eeb006be0934819) — flush pending Inspector edits before Scene/project transitions and exit |
+| Latest repository HEAD | [`42917fa`](https://github.com/jonjud/ember/commit/42917faffbc19a802afb5adf2eeb006be0934819) — pending Inspector transaction flush at transition boundaries |
+| Last verified code CI | [Windows CI #400](https://github.com/jonjud/ember/actions/runs/46214645653) — **Success**; Windows Debug and Release build/tests passed |
+| Latest CI | [Windows CI #400](https://github.com/jonjud/ember/actions/runs/46214645653) — **Success**; Windows Debug and Release build/tests passed |
+| Latest documentation CI | [Windows CI #399](https://github.com/jonjud/ember/actions/runs/46214606324) — **Success**; Windows Debug and Release build/tests passed |
+| Last completed milestone | Editor Undo/Redo reliability: gesture batching for viewport and Inspector edits, pending-edit flush before Undo/Redo/Save/Play and Scene/project/exit transitions, atomic multi-edit rollback, and saved-position tracking; CI #400 Debug + Release Success |
+| Active milestone | Editor workflow quality/reliability audit: Undo/Redo transaction batching, save/dirty-state tracking, and pending-edit flush at Scene/project/exit transition boundaries are automated-tested. Continue auditing Component-edit lifecycle boundaries. Combined manual Windows project-template/export verification remains pending. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้
@@ -238,6 +238,9 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 ---
 
-**Handoff:** Latest repository HEAD is `9062fbaba193c8f7b57fd77964875f2be7d41d0a`; Windows CI #392 (`46169076906`) passed Windows Debug and Release build/tests. Editor Undo/Redo gesture batching, multi-selection, Parent/Child Scene Hierarchy and Multi-edit Inspector are implemented and automated-tested. Multi-edit shared-property application now rolls back the failing component when a setter mutates before returning false or throwing; regression tests cover both cases. Next focus: continue the Editor workflow reliability audit, especially Undo/Redo transaction boundaries for Inspector edits and continuous controls. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending. Do not mark interactive verification complete until the user confirms. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language. Long-term direction remains in Phase 6 of [ROADMAP.md](ROADMAP.md). Continue on `develop`; do not merge to `main`.
+**Handoff:** Latest repository HEAD is `42917faffbc19a802afb5adf2eeb006be0934819`; Windows CI #400 (`46214645653`) passed Windows Debug and Release Configure/Build/Engine Tests. CI #399 (`46214606324`) for the prior documentation refresh also passed. Editor Undo/Redo gesture batching, saved-position dirty tracking, multi-selection, Parent/Child Scene Hierarchy and Multi-edit Inspector are implemented and automated-tested. Pending Inspector edits are flushed before Undo/Redo, Save, Play Mode, New/Load Scene, Open Project and Exit so transition guards see the latest authoring state. Next focus: continue auditing Component-edit lifecycle and Undo/Redo boundaries. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching the exported runtime outside Editor remains pending. Do not mark interactive verification complete until the user confirms. Keep Editor-only code out of `ember_engine`. C++20 remains the primary Engine/Editor/native language. Long-term direction remains in Phase 6 of [ROADMAP.md](ROADMAP.md). Continue on `develop`; do not merge to `main`.
 
 | 2026-11-29 | [Multi-edit setter rollback, `9062fba`, CI #392](https://github.com/jonjud/ember/actions/runs/46169076906) | Success; Debug and Release passed. Failed or throwing setters now trigger rollback including the component that failed after partial mutation. |
+
+| 2026-11-29 | [Inspector transition-boundary flush, `42917fa`, CI #400](https://github.com/jonjud/ember/actions/runs/46214645653) | Success; Debug and Release Configure/Build/Engine Tests passed. Flushes pending Inspector edits before Open Project, New Scene, Load Scene and Exit guards. |
+| 2026-11-29 | [Editor Undo/Redo status refresh, `c7881be`, CI #399](https://github.com/jonjud/ember/actions/runs/46214606324) | Success; Debug and Release build/tests passed. |
