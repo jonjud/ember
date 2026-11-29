@@ -23,6 +23,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -50,6 +51,9 @@ public:
 private:
     void ProcessEvents();
     static void SDLCALL OpenProjectDialogCallback(void* userdata, const char* const* filelist, int filter);
+    static void SDLCALL ImportThemeDialogCallback(void* userdata, const char* const* filelist, int filter);
+    static void SDLCALL ExportThemeDialogCallback(void* userdata, const char* const* filelist, int filter);
+    [[nodiscard]] EditorThemePalette GetActiveThemePalette() const;
     void OpenProjectFromPath(const std::filesystem::path& path);
     void Render();
     void UpdatePlayMode();
@@ -122,6 +126,8 @@ private:
     UIInputRouter2D m_uiInputRouter;
     bool m_isPlaying = false;
     EditorThemeKind m_themeKind = EditorThemeKind::Dark;
+    std::optional<EditorThemePalette> m_customThemePalette;
+    std::string m_customThemeName;
     std::filesystem::path m_preferencesFilePath;
     bool m_sceneDirty = false;
     bool m_inspectorEditPending = false;

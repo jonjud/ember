@@ -1,6 +1,7 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorTheme.hpp"
 #include "Editor/EditorThemePreferences.hpp"
+#include "Editor/EditorThemeFile.hpp"
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
@@ -100,9 +101,8 @@ ImVec4 ToImVec4(const ember::EditorColor& color)
     return ImVec4(color.r, color.g, color.b, color.a);
 }
 
-void ApplyEditorTheme(ember::EditorThemeKind kind)
+void ApplyEditorTheme(const ember::EditorThemePalette& palette)
 {
-    const ember::EditorThemePalette palette = ember::GetEditorThemePalette(kind);
     ImGuiStyle& style = ImGui::GetStyle();
     ImVec4* colors = style.Colors;
     colors[ImGuiCol_Text] = ToImVec4(palette.text);
@@ -175,6 +175,11 @@ std::string FindConflictingAction(
 
 namespace ember
 {
+EditorThemePalette EditorApplication::GetActiveThemePalette() const
+{
+    return m_customThemePalette.value_or(GetEditorThemePalette(m_themeKind));
+}
+
 EditorApplication::~EditorApplication()
 {
     Shutdown();
@@ -285,7 +290,7 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
 
     IMGUI_CHECKVERSION();
     ImGui::CreateContext();
-    ApplyEditorTheme(m_themeKind);
+    ApplyEditorTheme(GetActiveThemePalette());
     ImGui::GetIO().ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
     if (!ImGui_ImplSDL3_InitForSDLRenderer(m_window, m_renderer))
@@ -440,6 +445,68 @@ void EditorApplication::Shutdown()
     }
     SDL_Quit();
     m_isRunning = false;
+}
+
+void SDLCALL EditorApplication::ImportThemeDialogCallback(
+    void* userdata, const char* const* filelist, int filter)
+{
+    (void)filter;
+    auto* application = static_cast<EditorApplication*>(userdata);
+    if (application == nullptr) return;
+    if (filelist == nullptr || filelist[0] == nullptr)
+    {
+        std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+            "Import Theme cancelled");
+        return;
+    }
+
+    std::string error;
+    const auto theme = EditorThemeFileStore::Load(PathFromUtf8(filelist[0]), &error);
+    if (!theme)
+    {
+        std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+            "Import Theme failed: %.180s", error.c_str());
+        application->m_logger.Warning("Appearance", "Could not import theme: " + error);
+        return;
+    }
+
+    application->m_customThemePalette = theme->palette;
+    application->m_customThemeName = theme->name;
+    std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+        "Imported theme: %.200s", theme->name.c_str());
+    application->m_logger.Info("Appearance", "Imported theme: " + theme->name);
+}
+
+void SDLCALL EditorApplication::ExportThemeDialogCallback(
+    void* userdata, const char* const* filelist, int filter)
+{
+    (void)filter;
+    auto* application = static_cast<EditorApplication*>(userdata);
+    if (application == nullptr) return;
+    if (filelist == nullptr || filelist[0] == nullptr)
+    {
+        std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+            "Export Theme cancelled");
+        return;
+    }
+
+    std::filesystem::path path = PathFromUtf8(filelist[0]);
+    if (path.extension() != ".embertheme") path += ".embertheme";
+    const std::string name = application->m_customThemeName.empty()
+        ? "EMBER Theme" : application->m_customThemeName;
+    std::string error;
+    if (!EditorThemeFileStore::Save(path, name,
+            application->GetActiveThemePalette(), &error))
+    {
+        std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+            "Export Theme failed: %.180s", error.c_str());
+        application->m_logger.Warning("Appearance", "Could not export theme: " + error);
+        return;
+    }
+
+    std::snprintf(application->m_statusMessage, sizeof(application->m_statusMessage),
+        "Exported theme: %.200s", PathToUtf8(path).c_str());
+    application->m_logger.Info("Appearance", "Exported theme: " + PathToUtf8(path));
 }
 
 void SDLCALL EditorApplication::OpenProjectDialogCallback(
@@ -659,7 +726,7 @@ void EditorApplication::Render()
     ImGui::End();
 
     ImGui::Render();
-    const EditorColor canvas = GetEditorThemePalette(m_themeKind).canvasBackground;
+    const EditorColor canvas = GetActiveThemePalette().canvasBackground;
     SDL_SetRenderDrawColor(m_renderer,
         static_cast<Uint8>(canvas.r * 255.0F),
         static_cast<Uint8>(canvas.g * 255.0F),
@@ -897,6 +964,21 @@ void EditorApplication::DrawMenuBar()
 
     if (ImGui::BeginMenu("Appearance"))
     {
+        const SDL_DialogFileFilter themeFilters[]{{"EMBER Theme", "embertheme"}};
+        const std::string themeDirectory = PathToUtf8(
+            m_projectFilePath.empty() ? std::filesystem::current_path()
+                                      : m_projectFilePath.parent_path());
+        if (ImGui::MenuItem("Import Theme..."))
+        {
+            SDL_ShowOpenFileDialog(&EditorApplication::ImportThemeDialogCallback,
+                this, m_window, themeFilters, 1, themeDirectory.c_str(), false);
+        }
+        if (ImGui::MenuItem("Export Theme..."))
+        {
+            SDL_ShowSaveFileDialog(&EditorApplication::ExportThemeDialogCallback,
+                this, m_window, themeFilters, 1, "ember-theme.embertheme");
+        }
+        ImGui::Separator();
         const auto saveThemePreference = [this]()
         {
             if (m_preferencesFilePath.empty()) return;
@@ -909,11 +991,15 @@ void EditorApplication::DrawMenuBar()
         if (ImGui::MenuItem("Dark", nullptr, m_themeKind == EditorThemeKind::Dark))
         {
             m_themeKind = EditorThemeKind::Dark;
+            m_customThemePalette.reset();
+            m_customThemeName.clear();
             saveThemePreference();
         }
         if (ImGui::MenuItem("Light", nullptr, m_themeKind == EditorThemeKind::Light))
         {
             m_themeKind = EditorThemeKind::Light;
+            m_customThemePalette.reset();
+            m_customThemeName.clear();
             saveThemePreference();
         }
         ImGui::EndMenu();
