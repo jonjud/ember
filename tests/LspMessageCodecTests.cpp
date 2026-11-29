@@ -41,7 +41,9 @@ int main()
     auto messages = codec.Feed(std::string_view(frameOne).substr(0, split));
     Check(messages.empty() && !codec.HasError(),
         "retains an incomplete header or body across input chunks");
-    messages = codec.Feed(std::string_view(frameOne).substr(split) + frameTwo);
+    std::string remaining(frameOne.substr(split));
+    remaining += frameTwo;
+    messages = codec.Feed(remaining);
     Check(messages.size() == 2,
         "decodes multiple complete messages from one input chunk");
     Check(messages.size() == 2 && messages[0] == first && messages[1] == second,
