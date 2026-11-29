@@ -2,6 +2,7 @@
 #include "Editor/LspMessageCodec.hpp"
 #include "Editor/LspProcess.hpp"
 #include <filesystem>
+#include <map>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
@@ -11,20 +12,36 @@ public:
  enum class State { Stopped, Starting, Ready, Failed };
  ClangdSession()=default;~ClangdSession()=default;
  ClangdSession(const ClangdSession&)=delete;ClangdSession& operator=(const ClangdSession&)=delete;
- [[nodiscard]] bool Start(const std::filesystem::path& executable,const std::filesystem::path& projectRoot,const std::filesystem::path& compilationDatabasePath,
-     const std::vector<std::string>& extraArguments = {});
+ [[nodiscard]] bool Start(const std::filesystem::path& executable,const std::filesystem::path& projectRoot,const std::filesystem::path& compilationDatabasePath,const std::vector<std::string>& extraArguments = {});
  [[nodiscard]] bool Pump();void Stop() noexcept;
  [[nodiscard]] State GetState()const noexcept{return m_state;}
  [[nodiscard]] bool HasDiagnostics()const noexcept{return m_hasDiagnostics;}
  [[nodiscard]] const nlohmann::json& GetDiagnostics()const noexcept{return m_diagnostics;}
  [[nodiscard]] const std::filesystem::path& GetTranslationUnit()const noexcept{return m_translationUnit;}
  [[nodiscard]] const std::string& GetError()const noexcept{return m_error;}
+ [[nodiscard]] bool SupportsCallHierarchy()const noexcept{return m_supportsCallHierarchy;}
+ [[nodiscard]] bool RequestCallHierarchy(int line,int character);
+ [[nodiscard]] bool RequestIncomingCalls(const nlohmann::json& item);
+ [[nodiscard]] bool RequestOutgoingCalls(const nlohmann::json& item);
+ [[nodiscard]] bool IsCallHierarchyComplete()const noexcept{return m_callHierarchyComplete;}
+ [[nodiscard]] bool AreIncomingCallsComplete()const noexcept{return m_incomingCallsComplete;}
+ [[nodiscard]] bool AreOutgoingCallsComplete()const noexcept{return m_outgoingCallsComplete;}
+ [[nodiscard]] const nlohmann::json& GetCallHierarchyItems()const noexcept{return m_callHierarchyItems;}
+ [[nodiscard]] const nlohmann::json& GetIncomingCalls()const noexcept{return m_incomingCalls;}
+ [[nodiscard]] const nlohmann::json& GetOutgoingCalls()const noexcept{return m_outgoingCalls;}
+ [[nodiscard]] const std::string& GetCallHierarchyError()const noexcept{return m_callHierarchyError;}
 private:
+ enum class RequestKind { PrepareCallHierarchy, IncomingCalls, OutgoingCalls };
  [[nodiscard]] bool Send(const nlohmann::json& message);
  [[nodiscard]] bool SendNotification(const std::string& method,nlohmann::json params);
  [[nodiscard]] bool OpenFirstTranslationUnit();
+ [[nodiscard]] bool SendCallHierarchyRequest(RequestKind kind,const std::string& method,nlohmann::json params);
+ void HandleResponse(const nlohmann::json& message);
  LspProcess m_process;LspMessageCodec m_codec;State m_state=State::Stopped;
  std::filesystem::path m_translationUnit;std::string m_documentUri,m_error;
  nlohmann::json m_diagnostics=nlohmann::json::array();int m_nextRequestId=1;bool m_hasDiagnostics=false;
+ bool m_supportsCallHierarchy=false,m_callHierarchyComplete=false,m_incomingCallsComplete=false,m_outgoingCallsComplete=false;
+ nlohmann::json m_callHierarchyItems=nlohmann::json::array(),m_incomingCalls=nlohmann::json::array(),m_outgoingCalls=nlohmann::json::array();
+ std::string m_callHierarchyError;std::map<int,RequestKind> m_pendingRequests;
 };
 } // namespace ember
