@@ -177,7 +177,8 @@ namespace ember
 {
 EditorThemePalette EditorApplication::GetActiveThemePalette() const
 {
-    return m_customThemePalette.value_or(GetActiveThemePalette());
+    return m_customThemePalette ? *m_customThemePalette
+                                : GetEditorThemePalette(m_themeKind);
 }
 
 EditorApplication::~EditorApplication()
