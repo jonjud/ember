@@ -34,6 +34,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 #include <SDL3/SDL.h>
 
@@ -194,6 +195,8 @@ private:
     bool m_graphOutgoingPending = false;
     bool m_graphRequestHadFailure = false;
     std::string m_graphSelectedNodeId;
+    char m_graphSymbolFilter[128]{};
+    std::unordered_set<std::string> m_graphCollapsedNodes;
     float m_graphZoom = 1.0F;
     float m_graphPanX = 0.0F;
     float m_graphPanY = 0.0F;

@@ -2667,6 +2667,8 @@ void EditorApplication::DrawCodeRelationshipGraph()
                 m_graphPreparedItem = nlohmann::json();
                 m_graphSelectedSymbol = 0;
                 m_graphSelectedNodeId.clear();
+                m_graphCollapsedNodes.clear();
+                m_graphSymbolFilter[0] = 0;
                 m_graphAwaitingCalls = false;
                 if (m_clangdSession->RequestCallHierarchy(m_graphQueryLine, m_graphQueryCharacter))
                     m_graphStatus = "Preparing symbol candidates...";
@@ -2816,6 +2818,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
                 for (const auto& [edgeId, edge] : m_codeGraph.GetEdges())
                 {
                     (void)edgeId;
+                    if (!visibleNodeIds.contains(edge.from) || !visibleNodeIds.contains(edge.to)) continue;
                     adjacency[edge.from].emplace_back(edge.to, 1);
                     adjacency[edge.to].emplace_back(edge.from, -1);
                 }
@@ -2833,6 +2836,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     for (std::size_t cursor = 0; cursor < traversal.size(); ++cursor)
                     {
                         const std::string current = traversal[cursor];
+                        if (m_graphCollapsedNodes.contains(current)) continue;
                         const auto neighbors = adjacency.find(current);
                         if (neighbors == adjacency.end()) continue;
                         for (const auto& [neighbor, direction] : neighbors->second)
@@ -2851,7 +2855,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
                 std::map<std::pair<int, int>, std::vector<std::string>> graphLayers;
                 for (const auto& [id, node] : m_codeGraph.GetNodes())
                 {
-                    (void)node;
+                    if (!visibleNodeIds.contains(id)) continue;
                     const auto depth = nodeDepth.find(id);
                     if (depth != nodeDepth.end() && depth->second > 0)
                         graphLayers[{nodeSide[id], depth->second}].push_back(id);
@@ -2876,7 +2880,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
                 float fallbackY = centerY - canvasSize.y * 0.5F * m_graphZoom + 34.0F * m_graphZoom;
                 for (const auto& [id, node] : m_codeGraph.GetNodes())
                 {
-                    (void)node;
+                    if (!visibleNodeIds.contains(id)) continue;
                     if (!nodeCenters.contains(id))
                     {
                         nodeCenters[id] = ImVec2(centerX, fallbackY);
@@ -2889,7 +2893,8 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     (void)edgeId;
                     const auto from = nodeCenters.find(edge.from);
                     const auto to = nodeCenters.find(edge.to);
-                    if (from == nodeCenters.end() || to == nodeCenters.end()) continue;
+                    if (from == nodeCenters.end() || to == nodeCenters.end() ||
+                        !visibleNodeIds.contains(edge.from) || !visibleNodeIds.contains(edge.to)) continue;
                     const ImVec2 start(from->second.x + (from->second.x < to->second.x ? nodeWidth * 0.5F : -nodeWidth * 0.5F),
                         from->second.y);
                     const ImVec2 finish(to->second.x + (from->second.x < to->second.x ? -nodeWidth * 0.5F : nodeWidth * 0.5F),
@@ -2905,6 +2910,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
 
                 for (const auto& [id, node] : m_codeGraph.GetNodes())
                 {
+                    if (!visibleNodeIds.contains(id)) continue;
                     const ImVec2 center = nodeCenters.at(id);
                     const ImVec2 minimum(center.x - nodeWidth * 0.5F, center.y - nodeHeight * 0.5F);
                     const ImVec2 maximum(center.x + nodeWidth * 0.5F, center.y + nodeHeight * 0.5F);
@@ -2934,6 +2940,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
             if (m_codeGraph.GetNodes().empty()) ImGui::TextDisabled("No graph nodes yet.");
             for (const auto& [id, node] : m_codeGraph.GetNodes())
             {
+                if (!matchesGraphFilter(node)) continue;
                 const std::string label = node.name + "  (" + node.uri + ":" +
                     std::to_string(node.selectionRange.start.line + 1) + ")";
                 if (ImGui::Selectable(label.c_str(), m_graphSelectedNodeId == id))
@@ -2949,6 +2956,9 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     selectedNode->second.range.end.line + 1,
                     selectedNode->second.range.end.character + 1);
                 ImGui::BeginDisabled(m_graphAwaitingCalls);
+                if (ImGui::Button("Collapse Selected Branch"))
+                    m_graphCollapsedNodes.insert(m_graphSelectedNodeId);
+                ImGui::SameLine();
                 if (ImGui::Button("Expand Selected Node"))
                 {
                     const auto toJsonPosition = [](const CodeGraphPosition& position)
