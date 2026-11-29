@@ -109,8 +109,8 @@ bool ClangdSession::Pump(){
   m_state=State::Failed;
   return false;
  }
- std::string bytes;if(!m_process.ReadAvailable(bytes)){m_error=m_process.GetError();m_state=State::Failed;return false;}
- auto messages=m_codec.Feed(bytes);if(m_codec.HasError()){m_error=m_codec.GetError();m_state=State::Failed;return false;}
+ std::string bytes;if(!m_process.ReadAvailable(bytes)){m_error=m_process.GetError();FailPendingRequests(m_error);m_state=State::Failed;return false;}
+ auto messages=m_codec.Feed(bytes);if(m_codec.HasError()){m_error=m_codec.GetError();FailPendingRequests(m_error);m_state=State::Failed;return false;}
  for(const auto& msg:messages){
   if(msg.contains("id")&&!msg.contains("method")){HandleResponse(msg);if(m_state==State::Failed)return false;continue;}
   if(msg.value("method",std::string{})=="textDocument/publishDiagnostics"){

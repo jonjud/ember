@@ -97,6 +97,7 @@ int RunFakeServer()
         {
             const auto item = request.at("params").at("item");
             if (item.value("name", std::string{}) == "timeoutIncoming") continue;
+            if (item.value("name", std::string{}) == "exitIncoming") return 0;
             if (item.value("name", std::string{}) == "errorIncoming")
             {
                 outgoing = {
@@ -267,6 +268,16 @@ int main(int argc, char** argv)
         "completes a stalled incoming query after its request timeout");
     Check(session.GetIncomingCallsError().find("timed out") != std::string::npos,
         "reports a clear timeout error for the stalled request");
+
+    auto exitingItem = item;
+    exitingItem["name"] = "exitIncoming";
+    Check(session.RequestIncomingCalls(exitingItem),
+        "starts an incoming query before the fake clangd process exits");
+    Check(pumpUntil([&] { return session.GetState() == ember::ClangdSession::State::Failed; }),
+        "detects clangd process exit while an incoming request is pending");
+    Check(session.AreIncomingCallsComplete() &&
+        session.GetIncomingCallsError().find("exited unexpectedly") != std::string::npos,
+        "completes pending incoming query with a process-exit error");
 
     session.Stop();
     std::filesystem::remove_all(fixtureRoot, fixtureError);

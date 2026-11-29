@@ -5,18 +5,20 @@
 
 ## 1. สถานะปัจจุบัน
 
+Latest implementation note: commit `c77db5f` passed Windows Debug + Release CI (run `46294619072`). It fixed a test fixture that stopped waiting before the configured five-second LSP timeout; timeout behavior itself is now covered.
+
 | รายการ | ค่า |
 |---|---|
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `7d13ae8` — Isolated incoming/outgoing call-hierarchy errors; Windows Debug + Release CI passed. Request timeout and process-exit handling are the active implementation slice. |
-| Latest verified code HEAD | `7d13ae8e4b5c6f4b529e9b069b63582f9d87e0fb` on `develop`; Windows Debug + Release CI passed |
-| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46292884852) — **Success**; Windows Debug and Release passed for query error isolation |
-| Latest verified CI | Success — Graph Canvas pan/zoom, Windows Debug + Release (run 46288251018) |
+| Last code commit | `c77db5f` — LSP request timeout and pending-request handling; Windows Debug + Release CI passed. Transport failure completion is the active hardening slice. |
+| Latest verified code HEAD | `c77db5fc8ee8133422f4cb2fa0191200ec9f7848` on `develop`; Windows Debug + Release CI passed |
+| Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46294619072) — **Success**; Windows Debug and Release passed, including request timeout tests |
+| Latest verified CI | Success — LSP timeout handling, Windows Debug + Release (run 46294619072) |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | Graph Canvas pan/zoom; Windows CI run 46288251018 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: query error isolation is complete; add request timeouts/process-exit handling, then validate against real clangd. See CODE_RELATIONSHIP_GRAPH.md. |
+| Last completed milestone | LSP request timeout handling; Windows CI run 46294619072 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: harden pending-request completion on transport failures, then validate against real clangd. See CODE_RELATIONSHIP_GRAPH.md. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้

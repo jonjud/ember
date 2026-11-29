@@ -154,7 +154,8 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Add multi-level graph expansion: query incoming/outgoing calls for the selected node and merge results without clearing existing nodes; lay out connected nodes by graph depth.
 - [x] Add graph collapse controls and symbol filtering (Windows Debug + Release CI run 46291486740 passed).
 - [x] Isolate incoming/outgoing call-hierarchy query errors and preserve successful sibling results (Windows Debug + Release CI run 46292884852 passed).
-- [ ] Add request timeout, cancellation and pending-request completion on clangd process exit.
+- [x] Add five-second request timeout, LSP cancellation notification and pending-request completion on unexpected clangd process exit (Windows Debug + Release CI run 46294619072 passed).
+- [ ] Complete pending requests on LSP transport read/framing failures; validate recovery and error reporting with regression tests.
 - [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
 
 ### EMBER Art Studio (planned)

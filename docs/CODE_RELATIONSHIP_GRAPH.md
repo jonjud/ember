@@ -149,3 +149,18 @@ filters and real-clangd integration validation remain future work.
 ## Query error isolation
 
 Incoming and outgoing call-hierarchy requests retain independent error messages. A failed LSP response completes only its own request with an empty result and marks only that direction Partial; successful sibling requests remain Complete. The Editor displays each error beside coverage. A five-second per-request deadline now cancels stalled LSP requests and completes their direction as Partial. Unexpected clangd process exit also completes all outstanding requests with an error. Validation against a real clangd installation remains open.
+
+
+## Request lifecycle and failure handling
+
+Call-hierarchy requests have a bounded five-second deadline. On timeout,
+EMBER sends the LSP cancellation notification and marks the affected query
+complete with a direction-specific error. If clangd exits while a query is
+pending, that query is also marked complete with an explicit process-exit
+error. Transport read failures and malformed LSP framing drain pending
+requests in the same way.
+
+The deterministic fake-server tests cover timeout and unexpected process
+exit. This is session regression coverage, not proof that a real clangd binary
+or its background index has been validated. Real-tool integration and
+indexing-progress verification remain open.
