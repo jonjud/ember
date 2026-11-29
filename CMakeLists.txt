@@ -214,6 +214,7 @@ add_executable(ember_editor
     src/Editor/LspProcess.cpp
     src/Editor/ClangdDiscovery.cpp
     src/Editor/ClangdSession.cpp
+    src/Editor/CodeGraphDataModel.cpp
     src/Editor/MarkdownRenderer.cpp
     src/Editor/EditorThemePreferences.cpp
     src/Editor/EditorThemeFile.cpp
