@@ -397,6 +397,8 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
         m_logger.Warning("Editor", "Could not resolve Editor executable path for bundled fonts");
     }
     m_dpiScale = dpiScale;
+    m_fontDpiScale = dpiScale;
+    imguiIO.FontGlobalScale = 1.0F;
     ApplyEditorTheme(GetActiveThemePalette(), m_dpiScale);
 
     if (!ImGui_ImplSDL3_InitForSDLRenderer(m_window, m_renderer))
@@ -893,6 +895,12 @@ void EditorApplication::ProcessEvents()
 
 void EditorApplication::Render()
 {
+    const float currentDpiScale = std::max(SDL_GetWindowDisplayScale(m_window), 1.0F);
+    if (std::abs(currentDpiScale - m_dpiScale) > 0.01F)
+    {
+        m_dpiScale = currentDpiScale;
+        ImGui::GetIO().FontGlobalScale = m_dpiScale / m_fontDpiScale;
+    }
     ApplyEditorTheme(GetActiveThemePalette(), m_dpiScale);
     ImGui_ImplSDLRenderer3_NewFrame();
     ImGui_ImplSDL3_NewFrame();
