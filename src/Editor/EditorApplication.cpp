@@ -2735,17 +2735,57 @@ void EditorApplication::DrawCodeRelationshipGraph()
             }
             else
             {
+                if (ImGui::Button("Zoom -"))
+                    m_graphZoom = std::max(0.35F, m_graphZoom / 1.2F);
+                ImGui::SameLine();
+                if (ImGui::Button("Zoom +"))
+                    m_graphZoom = std::min(2.5F, m_graphZoom * 1.2F);
+                ImGui::SameLine();
+                if (ImGui::Button("Reset View"))
+                {
+                    m_graphZoom = 1.0F;
+                    m_graphPanX = 0.0F;
+                    m_graphPanY = 0.0F;
+                }
+                ImGui::SameLine();
+                ImGui::TextDisabled("Zoom: %.0f%%", m_graphZoom * 100.0F);
+
                 ImGui::BeginChild("CodeRelationshipGraphCanvas", ImVec2(0.0F, 320.0F), true);
                 const ImVec2 canvasOrigin = ImGui::GetCursorScreenPos();
                 const ImVec2 canvasSize = ImGui::GetContentRegionAvail();
                 ImDrawList* drawList = ImGui::GetWindowDrawList();
                 const ImVec2 canvasEnd(canvasOrigin.x + canvasSize.x, canvasOrigin.y + canvasSize.y);
                 drawList->AddRectFilled(canvasOrigin, canvasEnd, IM_COL32(24, 28, 36, 255), 5.0F);
-                const float nodeWidth = 176.0F;
-                const float nodeHeight = 48.0F;
-                const float centerX = canvasOrigin.x + canvasSize.x * 0.5F;
-                const float centerY = canvasOrigin.y + canvasSize.y * 0.5F;
-                const float columnOffset = std::max(105.0F, std::min(230.0F, canvasSize.x * 0.31F));
+                const ImVec2 canvasCenter(canvasOrigin.x + canvasSize.x * 0.5F,
+                    canvasOrigin.y + canvasSize.y * 0.5F);
+
+                // Zoom around the mouse position so the point under the cursor stays fixed.
+                if (ImGui::IsWindowHovered() && ImGui::GetIO().MouseWheel != 0.0F)
+                {
+                    const float oldZoom = m_graphZoom;
+                    const float newZoom = std::clamp(oldZoom * std::pow(1.15F, ImGui::GetIO().MouseWheel),
+                        0.35F, 2.5F);
+                    const ImVec2 mouse = ImGui::GetIO().MousePos;
+                    const float ratio = newZoom / oldZoom;
+                    m_graphPanX = mouse.x - canvasCenter.x -
+                        (mouse.x - canvasCenter.x - m_graphPanX) * ratio;
+                    m_graphPanY = mouse.y - canvasCenter.y -
+                        (mouse.y - canvasCenter.y - m_graphPanY) * ratio;
+                    m_graphZoom = newZoom;
+                }
+                if (ImGui::IsWindowHovered() && ImGui::IsMouseDragging(ImGuiMouseButton_Middle))
+                {
+                    const ImVec2 drag = ImGui::GetMouseDragDelta(ImGuiMouseButton_Middle);
+                    m_graphPanX += drag.x;
+                    m_graphPanY += drag.y;
+                    ImGui::ResetMouseDragDelta(ImGuiMouseButton_Middle);
+                }
+
+                const float nodeWidth = 176.0F * m_graphZoom;
+                const float nodeHeight = 48.0F * m_graphZoom;
+                const float centerX = canvasCenter.x + m_graphPanX;
+                const float centerY = canvasCenter.y + m_graphPanY;
+                const float columnOffset = std::max(105.0F, std::min(230.0F, canvasSize.x * 0.31F)) * m_graphZoom;
                 std::map<std::string, ImVec2> nodeCenters;
                 std::vector<std::string> incomingIds;
                 std::vector<std::string> outgoingIds;
@@ -2768,22 +2808,23 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     const float count = static_cast<float>(ids.size());
                     for (std::size_t i = 0; i < ids.size(); ++i)
                     {
+                        const float spacing = std::min(76.0F, std::max(56.0F,
+                            (canvasSize.y - nodeHeight - 16.0F) / std::max(1.0F, count)));
                         const float y = centerY + (static_cast<float>(i) - (count - 1.0F) * 0.5F) *
-                            std::min(76.0F, std::max(56.0F, (canvasSize.y - nodeHeight - 16.0F) /
-                                std::max(1.0F, count)));
+                            spacing * m_graphZoom;
                         nodeCenters[ids[i]] = ImVec2(x, y);
                     }
                 };
                 placeColumn(incomingIds, centerX - columnOffset);
                 placeColumn(outgoingIds, centerX + columnOffset);
-                float fallbackY = canvasOrigin.y + 34.0F;
+                float fallbackY = centerY - canvasSize.y * 0.5F * m_graphZoom + 34.0F * m_graphZoom;
                 for (const auto& [id, node] : m_codeGraph.GetNodes())
                 {
                     (void)node;
                     if (!nodeCenters.contains(id))
                     {
                         nodeCenters[id] = ImVec2(centerX, fallbackY);
-                        fallbackY += nodeHeight + 8.0F;
+                        fallbackY += nodeHeight + 8.0F * m_graphZoom;
                     }
                 }
 
@@ -2797,12 +2838,12 @@ void EditorApplication::DrawCodeRelationshipGraph()
                         from->second.y);
                     const ImVec2 finish(to->second.x + (from->second.x < to->second.x ? -nodeWidth * 0.5F : nodeWidth * 0.5F),
                         to->second.y);
-                    drawList->AddLine(start, finish, IM_COL32(112, 145, 190, 220), 2.0F);
+                    drawList->AddLine(start, finish, IM_COL32(112, 145, 190, 220), 2.0F * m_graphZoom);
                     const float direction = finish.x >= start.x ? 1.0F : -1.0F;
                     const ImVec2 tip(finish.x, finish.y);
                     drawList->AddTriangleFilled(tip,
-                        ImVec2(tip.x - direction * 9.0F, tip.y - 5.0F),
-                        ImVec2(tip.x - direction * 9.0F, tip.y + 5.0F),
+                        ImVec2(tip.x - direction * 9.0F * m_graphZoom, tip.y - 5.0F * m_graphZoom),
+                        ImVec2(tip.x - direction * 9.0F * m_graphZoom, tip.y + 5.0F * m_graphZoom),
                         IM_COL32(150, 185, 230, 255));
                 }
 
@@ -2814,8 +2855,9 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     const bool selected = id == m_graphSelectedNodeId;
                     const ImU32 fill = selected ? IM_COL32(48, 91, 145, 255) : IM_COL32(48, 55, 68, 255);
                     const ImU32 border = selected ? IM_COL32(125, 180, 245, 255) : IM_COL32(95, 108, 128, 255);
-                    drawList->AddRectFilled(minimum, maximum, fill, 6.0F);
-                    drawList->AddRect(minimum, maximum, border, 6.0F, 0, selected ? 2.0F : 1.0F);
+                    drawList->AddRectFilled(minimum, maximum, fill, 6.0F * m_graphZoom);
+                    drawList->AddRect(minimum, maximum, border, 6.0F * m_graphZoom, 0,
+                        selected ? 2.0F * m_graphZoom : 1.0F * m_graphZoom);
                     const std::string label = node.name.size() > 22 ? node.name.substr(0, 19) + "..." : node.name;
                     const ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
                     drawList->AddText(ImVec2(center.x - textSize.x * 0.5F, center.y - textSize.y * 0.5F),
@@ -2829,7 +2871,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
                     }
                 }
                 ImGui::EndChild();
-                ImGui::TextDisabled("Selected node is centered; incoming calls are on the left and outgoing calls are on the right. Click a node to inspect it.");
+                ImGui::TextDisabled("Mouse wheel: zoom at cursor | Middle-drag: pan | Zoom buttons / Reset View are also available.");
             }
 
             ImGui::SeparatorText("Graph Nodes");

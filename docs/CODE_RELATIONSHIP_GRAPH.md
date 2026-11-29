@@ -111,3 +111,19 @@ Windows Debug and Release CI passed in run
 [46285782852](https://github.com/jonjud/ember/actions/runs/46285782852).
 The initial UI commit required a follow-up CMake source-list fix to link
 `CodeGraphDataModel.cpp` into `ember_editor`.
+
+
+## Graph Canvas navigation: pan and zoom
+
+The first canvas now supports viewport navigation without changing graph data or
+node selection:
+
+- Mouse wheel zooms between 35% and 250%, anchored at the cursor position.
+- Middle-mouse dragging pans the canvas.
+- Zoom - / Zoom + buttons provide step changes.
+- Reset View restores 100% zoom and the original centered layout.
+- Node geometry, edge thickness and arrowheads scale with the zoom level.
+
+The canvas remains a one-hop graph view. Multi-level expansion/collapse and
+symbol filtering are separate follow-up tasks. Windows Debug and Release CI
+verification for this navigation slice is pending.

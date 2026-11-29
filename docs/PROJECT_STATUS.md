@@ -10,13 +10,13 @@
 | Repository | [jonjud/ember](https://github.com/jonjud/ember) |
 | Active branch | `develop` |
 | Stable branch | `main` |
-| Last code commit | `74ab931` — link CodeGraphDataModel into Editor; Windows Debug + Release CI passed |
-| Latest code HEAD | `74ab93147241c732751389ac9c17c076c5146c92` on `develop` |
+| Last code commit | `0b73614` — first directed graph canvas; Windows Debug + Release CI passed. Pan/zoom follow-up is in progress. |
+| Latest verified code HEAD | `0b7361404039b03be5e1bda3ff7a6d4568d1985c` on `develop`; pan/zoom follow-up pending CI |
 | Last verified code CI | [EMBER Windows CI](https://github.com/jonjud/ember/actions/runs/46285782852) — **Success**; Windows Debug and Release passed for Code Relationship Graph Explorer and model linkage |
-| Latest CI | Success — Graph Explorer model linkage fix, Windows Debug + Release |
+| Latest verified CI | Success — first Graph Canvas, Windows Debug + Release; pan/zoom follow-up pending CI |
 | Latest documentation CI | Editor workspace documentation is included in this docs refresh; see latest code CI above |
-| Last completed milestone | First Code Relationship Graph Explorer UI and model linkage; Windows CI run 46285782852 passed Debug + Release. |
-| Active milestone | Phase 7 Code Relationship Graph: dockable Explorer and first directed graph canvas are implemented; next add pan/zoom and multi-level graph expansion, then validate with real clangd. See CODE_RELATIONSHIP_GRAPH.md. |
+| Last completed milestone | First directed Code Relationship Graph canvas; Windows CI run 46286859210 passed Debug + Release. |
+| Active milestone | Phase 7 Code Relationship Graph: first canvas and pan/zoom controls are implemented in the current work; CI verification is pending, then continue with multi-level graph expansion and real-clangd validation. See CODE_RELATIONSHIP_GRAPH.md. |
 | Physics backend | Box2D v3.2.0, pinned via FetchContent; wrapped by EMBER-owned PhysicsWorld API |
 
 > CI Success ยืนยัน Windows build และ automated tests; interactive verification เป็นผลทดสอบแยกต่างหากจากผู้ใช้

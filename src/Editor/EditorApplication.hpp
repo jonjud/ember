@@ -191,6 +191,9 @@ private:
     int m_graphSelectedSymbol = 0;
     bool m_graphAwaitingCalls = false;
     std::string m_graphSelectedNodeId;
+    float m_graphZoom = 1.0F;
+    float m_graphPanX = 0.0F;
+    float m_graphPanY = 0.0F;
     std::string m_graphStatus;
     nlohmann::json m_graphPreparedItem;
     CodeGraphDataModel m_codeGraph;
