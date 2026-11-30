@@ -14,6 +14,7 @@
 #include "Engine/Project/ProjectExporter.hpp"
 #include "Engine/Scripting/ScriptRuntime.hpp"
 #include "Editor/EditorContext.hpp"
+#include "Editor/EditorStatusBar.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -80,7 +81,6 @@ private:
     void UpdatePlayMode();
     void DrawMenuBar();
     void DrawDockSpace();
-    void DrawStatusBar();
     void DrawExportWindowsModal();
     void DrawNewProjectModal();
     void DrawStudioBrandingModal();

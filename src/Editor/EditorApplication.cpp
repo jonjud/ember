@@ -1021,7 +1021,7 @@ void EditorApplication::Render()
     DrawUnsavedChangesModal();
     DrawUnsavedScriptExitModal();
 
-    DrawStatusBar();
+    DrawEditorStatusBar(CreateEditorContext());
 
     ImGui::Render();
     const EditorColor canvas = GetActiveThemePalette().canvasBackground;
@@ -1084,26 +1084,6 @@ void EditorApplication::DrawDockSpace()
     }
     ImGui::DockSpace(dockspaceId, ImVec2(0.0F, 0.0F),
         ImGuiDockNodeFlags_PassthruCentralNode);
-    ImGui::End();
-}
-
-void EditorApplication::DrawStatusBar()
-{
-    ImGuiViewport* viewport = ImGui::GetMainViewport();
-    constexpr float statusBarHeight = 24.0F;
-    ImGui::SetNextWindowPos(
-        ImVec2(viewport->WorkPos.x,
-            viewport->WorkPos.y + viewport->WorkSize.y - statusBarHeight),
-        ImGuiCond_Always);
-    ImGui::SetNextWindowSize(
-        ImVec2(viewport->WorkSize.x, statusBarHeight), ImGuiCond_Always);
-    ImGui::SetNextWindowViewport(viewport->ID);
-    constexpr ImGuiWindowFlags flags =
-        ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs |
-        ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
-        ImGuiWindowFlags_NoDocking;
-    if (ImGui::Begin("##EMBERStatusBar", nullptr, flags))
-        ImGui::Text("%s", m_statusMessage);
     ImGui::End();
 }
 
