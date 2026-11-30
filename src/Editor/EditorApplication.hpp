@@ -18,6 +18,7 @@
 #include "Editor/EditorConsolePanel.hpp"
 #include "Editor/EditorExportWindowsPanel.hpp"
 #include "Editor/EditorNewProjectPanel.hpp"
+#include "Editor/EditorDocumentationPanel.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -91,7 +92,6 @@ private:
     void DrawInputSettings();
     void DrawProjectSettings();
     void DrawCodeRelationshipGraph();
-    void DrawDocumentationCenter();
     void OpenContextualHelp(const std::string& topic);
     void DrawScriptSourceEditor();
     void OpenSelectedScriptSource();
@@ -231,6 +231,7 @@ private:
     EditorConsolePanel m_consolePanel;
     EditorExportWindowsPanel m_exportWindowsPanel;
     EditorNewProjectPanel m_newProjectPanel;
+    EditorDocumentationPanel m_documentationPanel;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
     MarkdownRenderer m_markdownRenderer;
