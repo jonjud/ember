@@ -12,7 +12,7 @@ namespace ember
 // Paths are relative to the directory containing that project file.
 struct ProjectConfiguration
 {
-    static constexpr std::uint32_t CurrentSchemaVersion = 4;
+    static constexpr std::uint32_t CurrentSchemaVersion = 5;
 
     std::uint32_t schemaVersion = CurrentSchemaVersion;
     std::string name = "Untitled Project";
@@ -25,5 +25,7 @@ struct ProjectConfiguration
     std::filesystem::path clangdExecutablePath;
     // Optional path to compile_commands.json, relative to the project file.
     std::filesystem::path compilationDatabasePath;
+    // Render dynamic physics bodies between fixed simulation steps.
+    bool physicsInterpolationEnabled = true;
 };
 } // namespace ember

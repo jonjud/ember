@@ -32,6 +32,11 @@ Transform2D CombineTransforms(const Transform2D& parent, const Transform2D& loca
     world.rotation = parent.rotation + local.rotation;
     return world;
 }
+
+constexpr float kPhysicsFixedTimeStep = 1.0F / 60.0F;
+constexpr float kPhysicsInterpolationPi = 3.14159265358979323846F;
+constexpr std::size_t kMaximumHierarchyDepth = 256;
+constexpr std::size_t kMaximumPhysicsDiagnostics = 128;
 } // namespace
 
 Scene::Scene(std::string name) : m_name(std::move(name)) {}
@@ -76,6 +81,10 @@ void Scene::MoveFrom(Scene&& other) noexcept
     m_componentDiagnostics = std::move(other.m_componentDiagnostics);
     m_audioDiagnostics = std::move(other.m_audioDiagnostics);
     m_physicsBodies = std::move(other.m_physicsBodies);
+    m_physicsBodyEntityIds = std::move(other.m_physicsBodyEntityIds);
+    m_physicsBodyConfigs = std::move(other.m_physicsBodyConfigs);
+    m_physicsInterpolation = std::move(other.m_physicsInterpolation);
+    m_physicsInterpolationEnabled = other.m_physicsInterpolationEnabled;
     m_physicsDiagnostics = std::move(other.m_physicsDiagnostics);
     m_physicsContactEvents = std::move(other.m_physicsContactEvents);
     m_activeContactCounts = std::move(other.m_activeContactCounts);
@@ -126,24 +135,35 @@ void Scene::FlushDiagnosticsToLogger() noexcept
         m_logger->Error("Components", m_componentDiagnostics[m_loggedComponentDiagnostics]);
 }
 
+void Scene::AddPhysicsDiagnostic(std::string message) noexcept
+{
+    if (message.empty() || m_physicsDiagnostics.size() >= kMaximumPhysicsDiagnostics ||
+        std::find(m_physicsDiagnostics.begin(), m_physicsDiagnostics.end(), message) !=
+            m_physicsDiagnostics.end())
+        return;
+    try { m_physicsDiagnostics.push_back(std::move(message)); }
+    catch (...) {}
+}
+
 void Scene::BuildPhysicsWorld() noexcept
 {
     DestroyPhysicsWorld();
     m_physicsDiagnostics.clear();
+    m_loggedPhysicsDiagnostics = 0;
     try
     {
         m_physicsWorld = std::make_unique<PhysicsWorld>();
     }
     catch (const std::exception& exception)
     {
-        m_physicsDiagnostics.push_back(std::string("Could not create PhysicsWorld: ") + exception.what());
+        AddPhysicsDiagnostic(std::string("Could not create PhysicsWorld: ") + exception.what());
         return;
     }
 
     constexpr float pixelsToMeters = 0.01F;
     for (const auto& [entityId, entity] : m_entities)
     {
-        const auto* bodyConfig = entity->GetComponent<PhysicsBody2D>();
+        auto* bodyConfig = entity->GetComponent<PhysicsBody2D>();
         const auto* colliderSet = entity->GetComponent<ColliderSet2D>();
         const auto* box = entity->GetComponent<BoxCollider2D>();
         const auto* circle = entity->GetComponent<CircleCollider2D>();
@@ -151,7 +171,7 @@ void Scene::BuildPhysicsWorld() noexcept
         if (bodyConfig == nullptr)
         {
             if (hasLegacyCollider || colliderSet != nullptr)
-                m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                     " has a collider but no PhysicsBody2D; physics was skipped.");
             continue;
         }
@@ -159,13 +179,13 @@ void Scene::BuildPhysicsWorld() noexcept
         if ((box != nullptr && circle != nullptr) ||
             (colliderSet != nullptr && hasLegacyCollider))
         {
-            m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+            AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                 " has conflicting legacy and ColliderSet2D collider components; physics was skipped.");
             continue;
         }
         if (colliderSet != nullptr && !colliderSet->HasValidColliderIds())
         {
-            m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+            AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                 " has invalid or duplicate ColliderSet2D IDs; physics was skipped.");
             continue;
         }
@@ -185,7 +205,7 @@ void Scene::BuildPhysicsWorld() noexcept
             handle = m_physicsWorld->CreateBody(bodyDefinition);
             if (!handle)
             {
-                m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                     " could not create its physics body.");
                 continue;
             }
@@ -267,18 +287,29 @@ void Scene::BuildPhysicsWorld() noexcept
             if (!colliderCreated)
             {
                 (void)m_physicsWorld->DestroyBody(handle);
-                m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                     " has invalid collider configuration; its physics body was discarded.");
                 continue;
             }
             m_physicsBodies.emplace(entityId, handle);
+            m_physicsBodyEntityIds.emplace(handle.value, entityId);
+            m_physicsBodyConfigs.emplace(entityId, bodyConfig);
+            if (bodyConfig->type == PhysicsBodyType2D::Dynamic)
+            {
+                const PhysicsTransform2D initialTransform{bodyDefinition.position, bodyDefinition.rotation};
+                m_physicsInterpolation.emplace(entityId,
+                    PhysicsInterpolationState{initialTransform, initialTransform});
+            }
         }
         catch (const std::exception& exception)
         {
+            m_physicsBodies.erase(entityId);
+            m_physicsBodyEntityIds.erase(handle.value);
+            m_physicsBodyConfigs.erase(entityId);
+            m_physicsInterpolation.erase(entityId);
             if (handle) (void)m_physicsWorld->DestroyBody(handle);
-            m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+            AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                 " physics setup failed: " + exception.what());
-
         }
     }
 
@@ -292,7 +323,7 @@ void Scene::BuildPhysicsWorld() noexcept
             if (joint->connectedEntity == entityId || ownerBody == m_physicsBodies.end() ||
                 targetBody == m_physicsBodies.end())
             {
-                m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                     " has a RevoluteJoint2D with a missing, self, disabled, or invalid body reference.");
             }
             else
@@ -312,7 +343,7 @@ void Scene::BuildPhysicsWorld() noexcept
                 definition.maxMotorTorque = joint->maxMotorTorque;
                 definition.collideConnected = joint->collideConnected;
                 if (!m_physicsWorld->CreateRevoluteJoint(definition))
-                    m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                    AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                         " could not create its RevoluteJoint2D.");
             }
         }
@@ -322,7 +353,7 @@ void Scene::BuildPhysicsWorld() noexcept
             if (joint->connectedEntity == entityId || ownerBody == m_physicsBodies.end() ||
                 targetBody == m_physicsBodies.end())
             {
-                m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                     " has a DistanceJoint2D with a missing, self, disabled, or invalid body reference.");
             }
             else
@@ -337,7 +368,7 @@ void Scene::BuildPhysicsWorld() noexcept
                 definition.length = joint->length * pixelsToMeters;
                 definition.collideConnected = joint->collideConnected;
                 if (!m_physicsWorld->CreateDistanceJoint(definition))
-                    m_physicsDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                    AddPhysicsDiagnostic("Entity " + std::to_string(entityId) +
                         " could not create its DistanceJoint2D.");
             }
         }
@@ -347,6 +378,9 @@ void Scene::BuildPhysicsWorld() noexcept
 void Scene::DestroyPhysicsWorld() noexcept
 {
     m_physicsBodies.clear();
+    m_physicsBodyEntityIds.clear();
+    m_physicsBodyConfigs.clear();
+    m_physicsInterpolation.clear();
     m_physicsContactEvents.clear();
     m_activeContactCounts.clear();
     m_physicsWorld.reset();
@@ -356,7 +390,7 @@ void Scene::DestroyPhysicsWorld() noexcept
 void Scene::StepPhysics(float deltaSeconds) noexcept
 {
     if (m_physicsWorld == nullptr || !m_physicsWorld->IsValid()) return;
-    constexpr float fixedTimeStep = 1.0F / 60.0F;
+    constexpr float fixedTimeStep = kPhysicsFixedTimeStep;
     constexpr float maxFrameDelta = 0.25F;
     constexpr int maxStepsPerFrame = 8;
     constexpr float maxAccumulatedTime = fixedTimeStep * static_cast<float>(maxStepsPerFrame);
@@ -366,7 +400,8 @@ void Scene::StepPhysics(float deltaSeconds) noexcept
     {
         const Entity* entity = FindEntity(entityId);
         if (entity == nullptr) continue;
-        const auto* bodyConfig = entity->GetComponent<PhysicsBody2D>();
+        const auto config = m_physicsBodyConfigs.find(entityId);
+        PhysicsBody2D* bodyConfig = config != m_physicsBodyConfigs.end() ? config->second : nullptr;
         if (bodyConfig == nullptr) continue;
 
         const Transform2D transform = GetWorldTransform(entityId).value_or(entity->GetTransform());
@@ -390,7 +425,12 @@ void Scene::StepPhysics(float deltaSeconds) noexcept
                 (std::abs(bodyTransform->position.x - desired.position.x) > 0.0001F ||
                  std::abs(bodyTransform->position.y - desired.position.y) > 0.0001F ||
                  std::abs(bodyTransform->rotation - desired.rotation) > 0.0001F))
+            {
                 (void)m_physicsWorld->SetBodyTransform(handle, desired);
+                if (auto state = m_physicsInterpolation.find(entityId);
+                    state != m_physicsInterpolation.end())
+                    state->second = {desired, desired};
+            }
         }
     }
 
@@ -401,19 +441,24 @@ void Scene::StepPhysics(float deltaSeconds) noexcept
     {
         if (!m_physicsWorld->Step(fixedTimeStep, 4))
         {
-            m_physicsDiagnostics.push_back("PhysicsWorld failed to advance a simulation step.");
+            AddPhysicsDiagnostic("PhysicsWorld failed to advance a simulation step.");
             break;
+        }
+        for (auto& [entityId, state] : m_physicsInterpolation)
+        {
+            const auto body = m_physicsBodies.find(entityId);
+            if (body == m_physicsBodies.end()) continue;
+            const auto transform = m_physicsWorld->GetBodyTransform(body->second);
+            if (!transform) continue;
+            state.previous = state.current;
+            state.current = *transform;
         }
         for (const PhysicsContactEvent2D& event : m_physicsWorld->ConsumeContactEvents())
         {
-            const auto findEntityId = [this](PhysicsBodyHandle handle) -> EntityId
-            {
-                const auto it = std::find_if(m_physicsBodies.begin(), m_physicsBodies.end(),
-                    [handle](const auto& entry) { return entry.second == handle; });
-                return it != m_physicsBodies.end() ? it->first : 0;
-            };
-            const EntityId entityA = findEntityId(event.bodyA);
-            const EntityId entityB = findEntityId(event.bodyB);
+            const auto entityAIt = m_physicsBodyEntityIds.find(event.bodyA.value);
+            const auto entityBIt = m_physicsBodyEntityIds.find(event.bodyB.value);
+            const EntityId entityA = entityAIt != m_physicsBodyEntityIds.end() ? entityAIt->second : 0;
+            const EntityId entityB = entityBIt != m_physicsBodyEntityIds.end() ? entityBIt->second : 0;
             if (entityA == 0 || entityB == 0) continue;
             const std::pair<EntityId, EntityId> entityPair{
                 std::min(entityA, entityB), std::max(entityA, entityB)};
@@ -446,7 +491,8 @@ void Scene::StepPhysics(float deltaSeconds) noexcept
     {
         Entity* entity = FindEntity(entityId);
         if (entity == nullptr) continue;
-        const auto* bodyConfig = entity->GetComponent<PhysicsBody2D>();
+        const auto config = m_physicsBodyConfigs.find(entityId);
+        PhysicsBody2D* bodyConfig = config != m_physicsBodyConfigs.end() ? config->second : nullptr;
         if (bodyConfig == nullptr || bodyConfig->type != PhysicsBodyType2D::Dynamic) continue;
         const auto transform = m_physicsWorld->GetBodyTransform(handle);
         if (!transform.has_value()) continue;
@@ -467,11 +513,10 @@ std::optional<SceneRaycastHit2D> Scene::RaycastClosest(
         {origin.x * scale, origin.y * scale},
         {translation.x * scale, translation.y * scale}, filter);
     if (!hit) return std::nullopt;
-    const auto entity = std::find_if(m_physicsBodies.begin(), m_physicsBodies.end(),
-        [&hit](const auto& entry) { return entry.second == hit->body; });
-    if (entity == m_physicsBodies.end()) return std::nullopt;
+    const auto entity = m_physicsBodyEntityIds.find(hit->body.value);
+    if (entity == m_physicsBodyEntityIds.end()) return std::nullopt;
     constexpr float inverseScale = 100.0F;
-    return SceneRaycastHit2D{entity->first,
+    return SceneRaycastHit2D{entity->second,
         {hit->point.x * inverseScale, hit->point.y * inverseScale}, hit->normal, hit->fraction};
 }
 
@@ -486,9 +531,8 @@ std::vector<EntityId> Scene::OverlapAABB(
     std::vector<EntityId> entities;
     for (const auto body : bodies)
     {
-        const auto entity = std::find_if(m_physicsBodies.begin(), m_physicsBodies.end(),
-            [body](const auto& entry) { return entry.second == body; });
-        if (entity != m_physicsBodies.end()) entities.push_back(entity->first);
+        const auto entity = m_physicsBodyEntityIds.find(body.value);
+        if (entity != m_physicsBodyEntityIds.end()) entities.push_back(entity->second);
     }
     std::sort(entities.begin(), entities.end());
     entities.erase(std::unique(entities.begin(), entities.end()), entities.end());
@@ -957,18 +1001,43 @@ std::optional<Transform2D> Scene::GetWorldTransform(EntityId id) const
     const Entity* entity = FindEntity(id);
     if (entity == nullptr) return std::nullopt;
 
-    std::vector<const Entity*> chain;
-    for (const Entity* current = entity; current != nullptr;)
+    Transform2D world = entity->m_transform;
+    EntityId parentId = entity->m_parentId;
+    std::size_t depth = 1;
+    while (parentId != 0)
     {
-        chain.push_back(current);
-        if (current->m_parentId == 0) break;
-        current = FindEntity(current->m_parentId);
-        if (current == nullptr) return std::nullopt;
+        if (depth >= kMaximumHierarchyDepth) return std::nullopt;
+        const Entity* parent = FindEntity(parentId);
+        if (parent == nullptr) return std::nullopt;
+        world = CombineTransforms(parent->m_transform, world);
+        parentId = parent->m_parentId;
+        ++depth;
     }
+    return world;
+}
 
-    Transform2D world = chain.back()->m_transform;
-    for (auto it = chain.rbegin() + 1; it != chain.rend(); ++it)
-        world = CombineTransforms(world, (*it)->m_transform);
+float Scene::GetPhysicsInterpolationAlpha() const noexcept
+{
+    return std::clamp(m_physicsAccumulator / kPhysicsFixedTimeStep, 0.0F, 1.0F);
+}
+
+std::optional<Transform2D> Scene::GetRenderWorldTransform(EntityId id) const
+{
+    auto world = GetWorldTransform(id);
+    if (!world || !m_physicsInterpolationEnabled) return world;
+    const auto state = m_physicsInterpolation.find(id);
+    if (state == m_physicsInterpolation.end()) return world;
+
+    const float alpha = GetPhysicsInterpolationAlpha();
+    const PhysicsTransform2D& previous = state->second.previous;
+    const PhysicsTransform2D& current = state->second.current;
+    world->position = {
+        (previous.position.x + (current.position.x - previous.position.x) * alpha) * 100.0F,
+        (previous.position.y + (current.position.y - previous.position.y) * alpha) * 100.0F
+    };
+    const float angleDelta = std::remainder(
+        current.rotation - previous.rotation, 2.0F * kPhysicsInterpolationPi);
+    world->rotation = previous.rotation + angleDelta * alpha;
     return world;
 }
 
@@ -1020,6 +1089,7 @@ Scene Scene::Clone() const
 
     Scene clone(m_name);
     clone.m_nextEntityId = m_nextEntityId;
+    clone.m_physicsInterpolationEnabled = m_physicsInterpolationEnabled;
     for (const auto& [id, entity] : m_entities)
     {
         auto copiedEntity = std::unique_ptr<Entity>(new Entity(id, entity->m_name));

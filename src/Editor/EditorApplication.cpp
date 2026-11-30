@@ -3058,6 +3058,10 @@ void EditorApplication::DrawProjectSettings()
         ImGui::SetNextItemWidth(-1.0F);
         ImGui::InputText("Startup Scene", m_startupScenePath, sizeof(m_startupScenePath));
         ImGui::TextDisabled("Scene path is relative to the .emberproject file.");
+        ImGui::SeparatorText("Runtime");
+        ImGui::Checkbox("Physics Interpolation",
+            &m_projectConfiguration.physicsInterpolationEnabled);
+        ImGui::TextDisabled("Smooths dynamic body rendering between fixed physics steps; gameplay uses simulated transforms.");
         ImGui::SeparatorText("Code Intelligence");
         ImGui::SetNextItemWidth(-1.0F);
         ImGui::InputText("clangd Path", m_clangdPath, sizeof(m_clangdPath));
@@ -3574,6 +3578,7 @@ void EditorApplication::DrawViewport()
     if (ImGui::Begin("2D Viewport"))
     {
         Scene& activeScene = GetActiveScene();
+        activeScene.SetPhysicsInterpolationEnabled(m_projectConfiguration.physicsInterpolationEnabled);
         if (m_isPlaying)
         {
             ImGui::TextColored(ToImVec4(GetActiveThemePalette().success),
@@ -3985,7 +3990,7 @@ void EditorApplication::DrawViewport()
             const auto& render = entity.GetRenderComponent();
             if (!entity.IsActive() || !render.visible) return;
 
-            const auto transform = activeScene.GetWorldTransform(entity.GetId()).value_or(entity.GetTransform());
+            const auto transform = activeScene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
             const Vector2 scaledSize{
                 render.size.x * transform.scale.x,
                 render.size.y * transform.scale.y
@@ -4221,7 +4226,7 @@ void EditorApplication::DrawViewport()
                 const auto* body = entity.GetComponent<PhysicsBody2D>();
                 if (body == nullptr || !body->enabled) return;
 
-                const Transform2D transform = activeScene.GetWorldTransform(entity.GetId()).value_or(entity.GetTransform());
+                const Transform2D transform = activeScene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
                 const float bodyCosine = std::cos(transform.rotation);
                 const float bodySine = std::sin(transform.rotation);
                 const auto localToWorld = [&](const Vector2& local)

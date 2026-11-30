@@ -12,11 +12,13 @@
 #include <optional>
 #include <string>
 #include <utility>
+#include <unordered_map>
 #include <vector>
 
 namespace ember
 {
 class AssetRegistry;
+class PhysicsBody2D;
 enum class SceneContactEventType2D
 {
     Begin,
@@ -101,6 +103,12 @@ public:
     // cycles and structural changes while the Scene is running.
     [[nodiscard]] bool SetParent(EntityId child, EntityId parent, bool keepWorldTransform = true);
     [[nodiscard]] std::optional<Transform2D> GetWorldTransform(EntityId entity) const;
+    // Rendering may interpolate between fixed physics steps; gameplay APIs always
+    // return the authoritative simulated transform.
+    [[nodiscard]] std::optional<Transform2D> GetRenderWorldTransform(EntityId entity) const;
+    [[nodiscard]] float GetPhysicsInterpolationAlpha() const noexcept;
+    void SetPhysicsInterpolationEnabled(bool enabled) noexcept { m_physicsInterpolationEnabled = enabled; }
+    [[nodiscard]] bool IsPhysicsInterpolationEnabled() const noexcept { return m_physicsInterpolationEnabled; }
     [[nodiscard]] bool SetWorldTransform(EntityId entity, const Transform2D& worldTransform);
     [[nodiscard]] std::vector<EntityId> GetChildren(EntityId parent) const;
     [[nodiscard]] std::vector<EntityId> GetRootEntityIds() const;
@@ -141,6 +149,13 @@ private:
     void StepPhysics(float deltaSeconds) noexcept;
     void UpdateInternal(float deltaSeconds, const InputActionState* input) noexcept;
     void FlushDiagnosticsToLogger() noexcept;
+    void AddPhysicsDiagnostic(std::string message) noexcept;
+
+    struct PhysicsInterpolationState
+    {
+        PhysicsTransform2D previous{};
+        PhysicsTransform2D current{};
+    };
 
     Logger* m_logger = nullptr;
     std::size_t m_loggedAudioDiagnostics = 0;
@@ -173,6 +188,10 @@ private:
     std::vector<std::string> m_scriptDiagnostics;
     std::vector<std::string> m_componentDiagnostics;
     std::map<EntityId, PhysicsBodyHandle> m_physicsBodies;
+    std::unordered_map<std::uint64_t, EntityId> m_physicsBodyEntityIds;
+    std::unordered_map<EntityId, PhysicsBody2D*> m_physicsBodyConfigs;
+    std::unordered_map<EntityId, PhysicsInterpolationState> m_physicsInterpolation;
+    bool m_physicsInterpolationEnabled = true;
     std::vector<std::string> m_physicsDiagnostics;
     std::vector<SceneContactEvent2D> m_physicsContactEvents;
     // Counts overlapping shape-pairs for each normalized Entity pair. Public

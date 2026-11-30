@@ -21,6 +21,35 @@ void Check(bool condition, const char* description)
         std::cout << "[PASS] " << description << '\n';
     }
 }
+
+ember::Transform2D ReferenceWorldTransform(const ember::Scene& scene, ember::EntityId id)
+{
+    std::vector<const ember::Entity*> chain;
+    const ember::Entity* current = scene.FindEntity(id);
+    while (current != nullptr)
+    {
+        chain.push_back(current);
+        if (current->GetParentId() == 0) break;
+        current = scene.FindEntity(current->GetParentId());
+    }
+    ember::Transform2D world = chain.back()->GetTransform();
+    for (auto it = chain.rbegin() + 1; it != chain.rend(); ++it)
+    {
+        const ember::Transform2D parent = world;
+        const auto& local = (*it)->GetTransform();
+        const float cosine = std::cos(parent.rotation);
+        const float sine = std::sin(parent.rotation);
+        world.position = {
+            parent.position.x + local.position.x * parent.scale.x * cosine -
+                local.position.y * parent.scale.y * sine,
+            parent.position.y + local.position.x * parent.scale.x * sine +
+                local.position.y * parent.scale.y * cosine
+        };
+        world.scale = {parent.scale.x * local.scale.x, parent.scale.y * local.scale.y};
+        world.rotation = parent.rotation + local.rotation;
+    }
+    return world;
+}
 }
 
 int main()
@@ -251,6 +280,33 @@ int main()
     const ember::EntityId nextCopyId = playCopy.CreateEntity("NextCopy").GetId();
     Check(nextSourceId == nextCopyId,
           "Scene clone preserves the next entity ID sequence");
+
+    ember::Scene deepHierarchy("Five Level Hierarchy");
+    ember::Entity* deepNodes[5]{};
+    for (int index = 0; index < 5; ++index)
+    {
+        deepNodes[index] = &deepHierarchy.CreateEntity("Depth " + std::to_string(index));
+        deepNodes[index]->GetTransform().position = {
+            10.0F * static_cast<float>(index + 1),
+            -7.0F * static_cast<float>(index + 1)};
+        deepNodes[index]->GetTransform().rotation = 0.13F * static_cast<float>(index + 1);
+        deepNodes[index]->GetTransform().scale = {
+            1.0F + 0.1F * static_cast<float>(index),
+            1.0F + 0.05F * static_cast<float>(index)};
+        if (index > 0)
+            Check(deepHierarchy.SetParent(deepNodes[index]->GetId(),
+                deepNodes[index - 1]->GetId(), false),
+                "Five-level hierarchy accepts each parent link");
+    }
+    const auto deepActual = deepHierarchy.GetWorldTransform(deepNodes[4]->GetId());
+    const auto deepExpected = ReferenceWorldTransform(deepHierarchy, deepNodes[4]->GetId());
+    Check(deepActual &&
+        std::abs(deepActual->position.x - deepExpected.position.x) < 0.001F &&
+        std::abs(deepActual->position.y - deepExpected.position.y) < 0.001F &&
+        std::abs(deepActual->scale.x - deepExpected.scale.x) < 0.001F &&
+        std::abs(deepActual->scale.y - deepExpected.scale.y) < 0.001F &&
+        std::abs(deepActual->rotation - deepExpected.rotation) < 0.001F,
+        "Allocation-free world transform matches the reference composition on five hierarchy levels");
 
     if (g_failures != 0)
     {
