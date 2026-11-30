@@ -325,14 +325,17 @@ end
     cacheRuntime.SetSceneContext(&cacheScene);
     Check(cacheRuntime.Initialize(), "Lua source-cache runtime initializes");
     const auto cachePath = root / "scripts" / "cache.lua";
-    const auto originalCacheTime = std::filesystem::last_write_time(cachePath, filesystemError);
-    const auto originalCacheSize = std::filesystem::file_size(cachePath, filesystemError);
-    const auto cacheHandleA = cacheRuntime.CreateInstance(cacheComponent, cacheActorA);
     auto writeCacheScript = [&cachePath](int x, int y)
     {
         std::ofstream script(cachePath, std::ios::binary | std::ios::trunc);
         script << "function OnCreate() entity.set_local_position(" << x << ", " << y << ") end\\n";
     };
+    const auto requestedCacheTime = std::filesystem::file_time_type::clock::now() -
+        std::chrono::hours(1);
+    std::filesystem::last_write_time(cachePath, requestedCacheTime, filesystemError);
+    const auto originalCacheTime = std::filesystem::last_write_time(cachePath, filesystemError);
+    const auto originalCacheSize = std::filesystem::file_size(cachePath, filesystemError);
+    const auto cacheHandleA = cacheRuntime.CreateInstance(cacheComponent, cacheActorA);
     writeCacheScript(21, 22);
     std::filesystem::last_write_time(cachePath, originalCacheTime, filesystemError);
     const auto restoredCacheTime = std::filesystem::last_write_time(cachePath, filesystemError);
@@ -361,8 +364,11 @@ end
             "Unchanged asset metadata reuses the cached source text across instances");
     }
     writeCacheScript(31, 32);
-    std::filesystem::last_write_time(cachePath,
-        originalCacheTime + std::chrono::seconds(3), filesystemError);
+    const auto requestedChangedCacheTime = originalCacheTime + std::chrono::minutes(1);
+    std::filesystem::last_write_time(cachePath, requestedChangedCacheTime, filesystemError);
+    const auto changedCacheTime = std::filesystem::last_write_time(cachePath, filesystemError);
+    Check(!filesystemError && changedCacheTime != originalCacheTime,
+        "Cache fixture assigns a distinct modification time");
     const auto cacheHandleC = cacheRuntime.CreateInstance(cacheComponent, cacheActorC);
     Check(cacheHandleC.has_value(), "Lua source cache reloads after the asset timestamp changes");
     if (cacheHandleC)
