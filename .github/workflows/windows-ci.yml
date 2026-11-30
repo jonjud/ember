@@ -1,0 +1,83 @@
+name: EMBER CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Windows ${{ matrix.configuration }}
+    runs-on: windows-2022
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      # Cache downloaded source trees only. CMake build/subbuild directories
+      # contain generator-specific caches and must not cross runner images.
+      - name: Cache FetchContent source trees
+        uses: actions/cache@v5
+        with:
+          path: build/_deps/*-src
+          key: ${{ runner.os }}-fetchcontent-sources-${{ hashFiles('CMakeLists.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-fetchcontent-sources-
+
+      - name: Configure CMake
+        run: cmake -S . -B build -A x64
+
+      - name: Build EMBER
+        run: cmake --build build --config ${{ matrix.configuration }} --parallel
+
+      - name: Run engine tests
+        run: ctest --test-dir build -C ${{ matrix.configuration }} --verbose --output-on-failure --timeout 60
+  linux-tests:
+    name: Linux Clang ASan + UBSan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install Clang and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes \
+            clang ninja-build \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxinerama-dev libxi-dev libxfixes-dev libxss-dev \
+            libxkbcommon-dev libwayland-dev libdecor-0-dev \
+            libdbus-1-dev libudev-dev
+
+      - name: Configure CMake
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_C_COMPILER=clang
+          -DCMAKE_CXX_COMPILER=clang++
+          -DEMBER_BUILD_EDITOR=OFF
+          -DEMBER_BUILD_RUNTIME=OFF
+          -DEMBER_SKIP_AUDIO_DEVICE_TESTS=ON
+          -DEMBER_ENABLE_SANITIZERS=ON
+          -DEMBER_WARNINGS_AS_ERRORS=ON
+
+      - name: Build test targets
+        run: cmake --build build --parallel 2
+
+      - name: Run tests
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: ctest --test-dir build --output-on-failure --timeout 60
