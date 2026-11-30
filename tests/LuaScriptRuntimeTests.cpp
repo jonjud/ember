@@ -5,6 +5,8 @@
 #include "Engine/Scripting/LuaScriptRuntime.hpp"
 #include "Engine/Scripting/ScriptComponent.hpp"
 
+#include <cmath>
+#include <chrono>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
@@ -73,6 +75,40 @@ end
 )lua";
     }
     {
+        std::ofstream script(root / "scripts" / "dot.lua");
+        script << R"lua(
+function OnCreate()
+    local x, y = entity.get_position()
+    assert(math.abs(x - 110) < 0.001 and math.abs(y - 70) < 0.001,
+        "get_position must return world coordinates")
+    entity.set_position(130, 90)
+    local localX, localY = entity.get_local_position()
+    assert(math.abs(localX - 30) < 0.001 and math.abs(localY - 40) < 0.001,
+        "set_position must write world coordinates")
+    assert(string.find == nil and string.match == nil and
+        string.gmatch == nil and string.gsub == nil,
+        "unbounded Lua pattern functions must be unavailable")
+    local ok = pcall(function() return string.rep("x", 1048577) end)
+    assert(not ok, "string.rep must reject results larger than 1 MiB")
+    log.info("dot-style api ready")
+    log.warn("script warning test")
+    log.error("script error test")
+    print("lua-print", 7)
+end
+)lua";
+    }
+    {
+        std::ofstream script(root / "scripts" / "traceback.lua");
+        script << "function OnCreate()\n"
+                  "  local function inner() error('traceback sentinel') end\n"
+                  "  inner()\n"
+                  "end\n";
+    }
+    {
+        std::ofstream script(root / "scripts" / "cache.lua");
+        script << "function OnCreate() entity.set_local_position(11, 12) end\n";
+    }
+    {
         std::ofstream script(root / "scripts" / "loop.lua");
         script << "function OnUpdate(deltaSeconds)\n"
                   "  local ok = pcall(function() while true do end end)\n"
@@ -106,6 +142,31 @@ end
     moveMetadata.source = "scripts/move.lua";
     Check(ember::AssetMetadataStore::Save(
         root / "scripts" / "move.lua.emberasset", moveMetadata), "Move script metadata saved");
+
+    ember::AssetMetadata dotMetadata;
+    dotMetadata.assetId = "script-dot";
+    dotMetadata.type = ember::AssetType::Script;
+    dotMetadata.scriptLanguage = "lua";
+    dotMetadata.source = "scripts/dot.lua";
+    Check(ember::AssetMetadataStore::Save(
+        root / "scripts" / "dot.lua.emberasset", dotMetadata), "Dot-style script metadata saved");
+
+    ember::AssetMetadata tracebackMetadata;
+    tracebackMetadata.assetId = "script-traceback";
+    tracebackMetadata.type = ember::AssetType::Script;
+    tracebackMetadata.scriptLanguage = "lua";
+    tracebackMetadata.source = "scripts/traceback.lua";
+    Check(ember::AssetMetadataStore::Save(
+        root / "scripts" / "traceback.lua.emberasset", tracebackMetadata),
+        "Traceback script metadata saved");
+
+    ember::AssetMetadata cacheMetadata;
+    cacheMetadata.assetId = "script-cache";
+    cacheMetadata.type = ember::AssetType::Script;
+    cacheMetadata.scriptLanguage = "lua";
+    cacheMetadata.source = "scripts/cache.lua";
+    Check(ember::AssetMetadataStore::Save(
+        root / "scripts" / "cache.lua.emberasset", cacheMetadata), "Cache script metadata saved");
 
     ember::AssetMetadata loopMetadata;
     loopMetadata.assetId = "script-loop";
@@ -154,6 +215,20 @@ end
     Check(assets.Scan(), "Script asset registry scans successfully");
 
     ember::Scene scene("Lua Runtime Tests");
+    ember::Logger logger;
+    scene.SetLogger(&logger);
+    auto& parent = scene.CreateEntity("Parent");
+    parent.GetTransform().position = {100.0F, 50.0F};
+    auto& dotActor = scene.CreateEntity("Dot Actor");
+    dotActor.GetTransform().position = {10.0F, 20.0F};
+    Check(scene.SetParent(dotActor.GetId(), parent.GetId(), false), "Dot-style test Entity parent assigned");
+    auto& dotScript = dotActor.AddComponent<ember::ScriptComponent>();
+    dotScript.scriptAssetId = "script-dot";
+
+    auto& tracebackActor = scene.CreateEntity("Traceback");
+    auto& tracebackScript = tracebackActor.AddComponent<ember::ScriptComponent>();
+    tracebackScript.scriptAssetId = "script-traceback";
+
     auto& actor = scene.CreateEntity("Actor");
     auto& script = actor.AddComponent<ember::ScriptComponent>();
     script.scriptAssetId = "script-move";
@@ -180,8 +255,31 @@ end
 
     ember::LuaScriptRuntime runtime(assets);
     scene.Start(nullptr, &assets, &runtime);
-    Check(scene.GetScriptInstanceCount() == 4,
+    Check(scene.GetScriptInstanceCount() == 5,
         "Lua creates independent instances and rejects invalid source and mismatched languages");
+    Check(std::abs(dotActor.GetTransform().position.x - 30.0F) < 0.001F &&
+          std::abs(dotActor.GetTransform().position.y - 40.0F) < 0.001F,
+        "Dot-style entity APIs use world position while local access remains explicit");
+    bool hasTraceback = false;
+    for (const std::string& diagnostic : scene.GetScriptDiagnostics())
+        if (diagnostic.find("traceback sentinel") != std::string::npos &&
+            diagnostic.find("stack traceback") != std::string::npos)
+            hasTraceback = true;
+    Check(hasTraceback, "Lua lifecycle errors include a traceback");
+    bool hasScriptInfo = false;
+    bool hasScriptWarning = false;
+    bool hasScriptError = false;
+    bool hasPrint = false;
+    for (const ember::LogEntry& entry : logger.Snapshot())
+    {
+        if (entry.category != "Script") continue;
+        if (entry.level == ember::LogLevel::Info) hasScriptInfo = true;
+        if (entry.level == ember::LogLevel::Warning) hasScriptWarning = true;
+        if (entry.level == ember::LogLevel::Error) hasScriptError = true;
+        if (entry.message == "lua-print\t7") hasPrint = true;
+    }
+    Check(hasScriptInfo && hasScriptWarning && hasScriptError && hasPrint,
+        "Lua log API and print route messages through the Engine Logger");
     Check(lookupActor.GetTransform().position.x == 0.0F &&
           lookupActor.GetTransform().position.y == 0.0F,
         "Lifecycle callback lookup ignores globals synthesized by a _G metatable");
@@ -216,6 +314,48 @@ end
     Check(actor.GetTransform().position.x == 99.0F &&
           actor.GetTransform().position.y == 88.0F,
         "OnDestroy runs before the owning Scene releases script instances");
+
+    ember::Scene cacheScene("Lua Source Cache Tests");
+    auto& cacheActorA = cacheScene.CreateEntity("Cache A");
+    auto& cacheActorB = cacheScene.CreateEntity("Cache B");
+    auto& cacheActorC = cacheScene.CreateEntity("Cache C");
+    ember::ScriptComponent cacheComponent;
+    cacheComponent.scriptAssetId = "script-cache";
+    ember::LuaScriptRuntime cacheRuntime(assets);
+    cacheRuntime.SetSceneContext(&cacheScene);
+    Check(cacheRuntime.Initialize(), "Lua source-cache runtime initializes");
+    const auto cacheHandleA = cacheRuntime.CreateInstance(cacheComponent, cacheActorA);
+    const auto cachePath = root / "scripts" / "cache.lua";
+    const auto originalCacheTime = std::filesystem::last_write_time(cachePath, filesystemError);
+    auto writeCacheScript = [&cachePath](int x, int y)
+    {
+        std::ofstream script(cachePath, std::ios::binary | std::ios::trunc);
+        script << "function OnCreate() entity.set_local_position(" << x << ", " << y << ") end\n";
+    };
+    writeCacheScript(21, 22);
+    std::filesystem::last_write_time(cachePath, originalCacheTime, filesystemError);
+    const auto cacheHandleB = cacheRuntime.CreateInstance(cacheComponent, cacheActorB);
+    Check(cacheHandleA.has_value() && cacheHandleB.has_value(),
+        "Multiple Lua instances can be created from one cached Script asset");
+    if (cacheHandleA && cacheHandleB)
+    {
+        Check(cacheRuntime.InvokeOnCreate(*cacheHandleA, cacheActorA) &&
+              cacheRuntime.InvokeOnCreate(*cacheHandleB, cacheActorB) &&
+              cacheActorA.GetTransform().position.x == 11.0F &&
+              cacheActorB.GetTransform().position.x == 11.0F,
+            "Unchanged asset metadata reuses the cached source text across instances");
+    }
+    writeCacheScript(31, 32);
+    std::filesystem::last_write_time(cachePath,
+        originalCacheTime + std::chrono::seconds(3), filesystemError);
+    const auto cacheHandleC = cacheRuntime.CreateInstance(cacheComponent, cacheActorC);
+    Check(cacheHandleC.has_value(), "Lua source cache reloads after the asset timestamp changes");
+    if (cacheHandleC)
+        Check(cacheRuntime.InvokeOnCreate(*cacheHandleC, cacheActorC) &&
+              cacheActorC.GetTransform().position.x == 31.0F &&
+              cacheActorC.GetTransform().position.y == 32.0F,
+            "Source cache invalidates when the asset modification time changes");
+    cacheRuntime.Shutdown();
 
     std::filesystem::remove_all(root, filesystemError);
     if (failures != 0) return 1;

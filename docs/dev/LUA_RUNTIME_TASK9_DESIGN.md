@@ -1,6 +1,6 @@
 # Task 9 — Lua Runtime Improvement Design Note
 
-**Status:** Proposed; maintainer approval required before implementation  
+**Status:** Approved; implementation in progress in PR #9  
 **Scope:** `EMBER_AI_TASKS.md`, Task 9  
 **Baseline:** `develop` at `a9e264259aa3a913dac9ed2a142d40b1c5cec2b8`
 
