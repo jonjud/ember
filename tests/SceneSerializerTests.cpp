@@ -135,7 +135,7 @@ int main()
     Check(saved, "Scene is saved to a versioned JSON file");
     if (!saved)
     {
-        std::cerr << "Scene save error: " << error << '\\n';
+        std::cerr << "Scene save error: " << error << '\n';
         std::filesystem::remove_all(root, filesystemError);
         return 1;
     }
