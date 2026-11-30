@@ -83,7 +83,7 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
  switch(kind){
  case RequestKind::PrepareCallHierarchy:
   m_callHierarchyError=responseError;
-  m_callHierarchyItems=result.is_array()?result:nlohmann::json::array();m_callHierarchyComplete=true;break;
+  m_callHierarchyItems=result.is_array()?result:(result.is_object()?nlohmann::json::array({result}):nlohmann::json::array());m_callHierarchyComplete=true;break;
  case RequestKind::IncomingCalls:
   m_incomingCallsError=responseError;
   m_incomingCalls=result.is_array()?result:nlohmann::json::array();m_incomingCallsComplete=true;break;

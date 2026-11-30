@@ -139,9 +139,11 @@ int RunFakeServer()
                 {"name", "selectedFunction"}, {"kind", 12}, {"uri", uri},
                 {"range", range}, {"selectionRange", range}
             };
+            const bool singleItemResult =
+                request.at("params").at("position").value("line", 0) == 1;
             outgoing = {
                 {"jsonrpc", "2.0"}, {"id", request.at("id")},
-                {"result", nlohmann::json::array({item})}
+                {"result", singleItemResult ? item : nlohmann::json::array({item})}
             };
         }
         else if (method == "callHierarchy/incomingCalls")
@@ -301,6 +303,15 @@ int main(int argc, char** argv)
         "stores the prepared call-hierarchy item");
 
     const auto item = session.GetCallHierarchyItems()[0];
+
+    Check(session.RequestCallHierarchy(1, 5),
+        "requests a second call hierarchy position for single-item response coverage");
+    Check(pumpUntil([&] { return session.IsCallHierarchyComplete(); }),
+        "receives a single-item call-hierarchy response");
+    Check(session.GetCallHierarchyItems().size() == 1 &&
+        session.GetCallHierarchyItems()[0].value("name", std::string{}) == "selectedFunction",
+        "normalizes a single CallHierarchyItem response into the item list");
+
     Check(session.RequestIncomingCalls(item), "sends callHierarchy/incomingCalls for a prepared item");
     Check(pumpUntil([&] { return session.AreIncomingCallsComplete(); }),
         "receives incoming call relationships");
