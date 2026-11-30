@@ -7,7 +7,7 @@
 namespace ember
 {
 void EditorDockSpacePanel::Draw(bool& resetLayoutRequested)
-
+{
     ImGuiViewport* viewport = ImGui::GetMainViewport();
     constexpr float statusBarHeight = 24.0F;
     const ImVec2 hostSize(viewport->WorkSize.x,
