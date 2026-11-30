@@ -334,14 +334,21 @@ end
     };
     writeCacheScript(21, 22);
     std::filesystem::last_write_time(cachePath, originalCacheTime, filesystemError);
+    const auto restoredCacheTime = std::filesystem::last_write_time(cachePath, filesystemError);
+    const auto restoredCacheSize = std::filesystem::file_size(cachePath, filesystemError);
+    Check(!filesystemError && restoredCacheTime == originalCacheTime &&
+          restoredCacheSize == std::filesystem::file_size(cachePath, filesystemError),
+        "Cache fixture restores its original file metadata");
     const auto cacheHandleB = cacheRuntime.CreateInstance(cacheComponent, cacheActorB);
     Check(cacheHandleA.has_value() && cacheHandleB.has_value(),
         "Multiple Lua instances can be created from one cached Script asset");
     if (cacheHandleA && cacheHandleB)
     {
-        Check(cacheRuntime.InvokeOnCreate(*cacheHandleA, cacheActorA) &&
-              cacheRuntime.InvokeOnCreate(*cacheHandleB, cacheActorB) &&
-              cacheActorA.GetTransform().position.x == 11.0F &&
+        const bool invokedA = cacheRuntime.InvokeOnCreate(*cacheHandleA, cacheActorA);
+        const bool invokedB = cacheRuntime.InvokeOnCreate(*cacheHandleB, cacheActorB);
+        Check(invokedA, "First cached Lua instance invokes OnCreate");
+        Check(invokedB, "Second cached Lua instance invokes OnCreate");
+        Check(cacheActorA.GetTransform().position.x == 11.0F &&
               cacheActorB.GetTransform().position.x == 11.0F,
             "Unchanged asset metadata reuses the cached source text across instances");
     }
