@@ -25,6 +25,7 @@
 #include "Editor/EditorProjectSettingsPanel.hpp"
 #include "Editor/EditorAssetBrowserPanel.hpp"
 #include "Editor/EditorDockSpacePanel.hpp"
+#include "Editor/EditorInspectorPanel.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
