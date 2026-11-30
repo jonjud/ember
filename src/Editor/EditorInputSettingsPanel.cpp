@@ -12,6 +12,11 @@ namespace ember
 {
 namespace
 {
+ImVec4 ToImVec4(const EditorColor& color)
+{
+    return ImVec4(color.r, color.g, color.b, color.a);
+}
+
 bool IsDefaultInputAction(std::string_view action)
 {
     return action == "MoveLeft" || action == "MoveRight" ||
@@ -36,7 +41,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                 "Press a key for %s (Esc to cancel)", rebindAction.c_str());
         }
 
-        const auto drawActionRow = [this](const std::string& action)
+        const auto drawActionRow = [&](const std::string& action)
         {
             ImGui::PushID(action.c_str());
             ImGui::TableNextRow();
