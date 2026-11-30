@@ -41,7 +41,7 @@ constexpr std::size_t kMaximumPhysicsDiagnostics = 128;
 
 Vector2 GetRenderBodyOriginOffset(const Transform2D& transform, const RenderComponent2D& render)
 {
-    if (render.legacyPivot) return {};
+    if (render.legacyPivot || (!render.visible && render.textureAssetId.empty())) return {};
     const Vector2 localOffset{
         render.size.x * transform.scale.x * render.pivot.x,
         render.size.y * transform.scale.y * render.pivot.y

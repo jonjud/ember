@@ -374,6 +374,7 @@ int main()
     pivotEntity.GetTransform().position = {10.0F, 20.0F};
     pivotEntity.GetRenderComponent().size = {80.0F, 40.0F};
     pivotEntity.GetRenderComponent().pivot = {0.5F, 0.5F};
+    pivotEntity.GetRenderComponent().visible = true;
     auto& pivotBody = pivotEntity.AddComponent<ember::PhysicsBody2D>();
     pivotBody.type = ember::PhysicsBodyType2D::Static;
     pivotEntity.AddComponent<ember::CircleCollider2D>().radius = 6.0F;

@@ -97,6 +97,7 @@ float SnapValue(float value, float increment)
 ember::Vector2 GetEditorRenderPivotWorld(
     const ember::Transform2D& transform, const ember::RenderComponent2D& render)
 {
+    if (!render.visible && render.textureAssetId.empty()) return transform.position;
     const ember::Vector2 pivot = render.legacyPivot
         ? ember::Vector2{0.5F, 0.5F} : render.pivot;
     const ember::Vector2 offset{
@@ -4319,7 +4320,7 @@ void EditorApplication::DrawViewport()
                 const Transform2D transform = activeScene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
                 const auto& render = entity.GetRenderComponent();
                 Vector2 bodyOrigin = transform.position;
-                if (!render.legacyPivot)
+                if (!render.legacyPivot && (render.visible || !render.textureAssetId.empty()))
                 {
                     const Vector2 pivotOffset{
                         render.size.x * transform.scale.x * render.pivot.x,
