@@ -6,6 +6,7 @@
 #include "Engine/Scene/ComponentRegistry.hpp"
 #include "Engine/Scene/Scene.hpp"
 #include "Editor/EntitySelection.hpp"
+#include "Editor/EditorTheme.hpp"
 
 namespace ember
 {
@@ -20,5 +21,7 @@ struct EditorContext
     ProjectConfiguration& projectConfiguration;
     Logger& logger;
     char (&statusMessage)[256];
+    bool isPlaying;
+    EditorThemePalette themePalette;
 };
 } // namespace ember

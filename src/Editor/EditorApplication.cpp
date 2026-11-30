@@ -1014,7 +1014,7 @@ void EditorApplication::Render()
     DrawInputSettings();
     DrawProjectSettings();
     DrawCodeRelationshipGraph();
-    DrawConsoleWindow();
+    m_consolePanel.Draw(CreateEditorContext());
     DrawDocumentationCenter();
     DrawScriptSourceEditor();
     DrawViewport();
@@ -1376,7 +1376,7 @@ void EditorApplication::DrawMenuBar()
         if (ImGui::MenuItem("Reset Layout"))
             m_resetDockLayoutRequested = true;
         ImGui::Separator();
-        ImGui::MenuItem("Console", nullptr, &m_showConsoleWindow);
+        ImGui::MenuItem("Console", nullptr, &m_consolePanel.OpenFlag());
         ImGui::MenuItem("Documentation Center", "F1", &m_showDocumentationCenter);
         ImGui::MenuItem("Code Relationship Graph", nullptr, &m_showCodeRelationshipGraph);
         if (ImGui::MenuItem("Script Source Editor", nullptr, m_showScriptSourceEditor))
@@ -4545,122 +4545,7 @@ void EditorApplication::DrawDocumentationCenter()
                 ImGui::TextDisabled("Tutorials, troubleshooting articles, release notes and runnable example projects will appear here as they are published.");
             }
             ImGui::EndChild();
-        }
-    }
-    ImGui::End();
-}
-
-void EditorApplication::DrawConsoleWindow()
-{
-    if (!m_showConsoleWindow) return;
-
-    ImGui::SetNextWindowSize(ImVec2(700.0F, 300.0F), ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Console", &m_showConsoleWindow))
-    {
-        if (ImGui::BeginTabBar("EMBERConsoleTabs"))
-        {
-            if (ImGui::BeginTabItem("Log"))
-            {
-                const auto entries = m_logger.Snapshot();
-                if (ImGui::Button("Clear")) m_logger.Clear();
-                ImGui::SameLine();
-                ImGui::TextDisabled("%zu / %zu entries", entries.size(), m_logger.Capacity());
-
-                ImGui::SetNextItemWidth(180.0F);
-                ImGui::InputTextWithHint("##LogTextFilter", "Filter category or message",
-                    m_logTextFilter, sizeof(m_logTextFilter));
-                ImGui::SameLine();
-                static constexpr const char* levelNames[] = {
-                    "All levels", "Trace", "Debug", "Info", "Warning", "Error", "Critical"
-                };
-                ImGui::SetNextItemWidth(130.0F);
-                ImGui::Combo("##LogLevelFilter", &m_logLevelFilter, levelNames,
-                    static_cast<int>(std::size(levelNames)));
-                ImGui::Separator();
-
-                const std::string filter = m_logTextFilter;
-                const EditorThemePalette palette = GetActiveThemePalette();
-                std::size_t visibleCount = 0;
-                if (ImGui::BeginChild("EngineLogEntries", ImVec2(0.0F, 0.0F),
-                    ImGuiChildFlags_Borders))
-                {
-                    for (std::size_t index = 0; index < entries.size(); ++index)
-                    {
-                        const LogEntry& entry = entries[index];
-                        if (m_logLevelFilter != 0 &&
-                            static_cast<int>(entry.level) != m_logLevelFilter - 1)
-                            continue;
-                        if (!filter.empty() &&
-                            entry.category.find(filter) == std::string::npos &&
-                            entry.message.find(filter) == std::string::npos)
-                            continue;
-
-                        ++visibleCount;
-                        ImGui::PushID(static_cast<int>(index));
-                        ImVec4 color = ToImVec4(palette.text);
-                        if (entry.level == LogLevel::Warning) color = ToImVec4(palette.warning);
-                        else if (entry.level == LogLevel::Error || entry.level == LogLevel::Critical)
-                            color = ToImVec4(palette.error);
-                        else if (entry.level == LogLevel::Debug || entry.level == LogLevel::Trace)
-                            color = ToImVec4(palette.logDebug);
-                        ImGui::TextColored(color, "[%llu] [%s] [%s]",
-                            static_cast<unsigned long long>(entry.sequence),
-                            ToString(entry.level), entry.category.c_str());
-                        ImGui::SameLine();
-                        ImGui::TextWrapped("%s", entry.message.c_str());
-                        ImGui::PopID();
-                    }
-                    if (visibleCount == 0)
-                        ImGui::TextDisabled(entries.empty() ? "No log entries yet."
-                            : "No entries match the current filters.");
-                }
-                ImGui::EndChild();
-                ImGui::EndTabItem();
-            }
-
-            if (ImGui::BeginTabItem("Script Diagnostics"))
-            {
-                if (!m_isPlaying)
-                {
-                    ImGui::TextDisabled(
-                        "Start Play Mode to inspect script runtime diagnostics.");
-                }
-                else
-                {
-                    const auto& diagnostics = m_playScene.GetScriptDiagnostics();
-                    ImGui::Text("Runtime instances: %zu",
-                        m_playScene.GetScriptInstanceCount());
-                    ImGui::SameLine();
-                    ImGui::Text("Diagnostics: %zu", diagnostics.size());
-                    ImGui::Separator();
-
-                    if (diagnostics.empty())
-                    {
-                        ImGui::TextDisabled(
-                            "No script diagnostics. All active scripts are healthy.");
-                    }
-                    else
-                    {
-                        if (ImGui::BeginChild("ScriptDiagnosticList",
-                            ImVec2(0.0F, 0.0F), ImGuiChildFlags_Borders))
-                        {
-                            ImGui::PushStyleColor(ImGuiCol_Text,
-                                ToImVec4(GetActiveThemePalette().scriptDiagnostic));
-                            for (std::size_t index = 0; index < diagnostics.size(); ++index)
-                            {
-                                ImGui::PushID(static_cast<int>(index));
-                                ImGui::BulletText("%s", diagnostics[index].c_str());
-                                ImGui::PopID();
-                            }
-                            ImGui::PopStyleColor();
-                        }
-                        ImGui::EndChild();
-                    }
-                }
-                ImGui::EndTabItem();
-            }
-            ImGui::EndTabBar();
-        }
+         }
     }
     ImGui::End();
 }
@@ -4679,7 +4564,9 @@ EditorContext EditorApplication::CreateEditorContext()
         m_assetRegistry,
         m_projectConfiguration,
         m_logger,
-        m_statusMessage
+        m_statusMessage,
+        m_isPlaying,
+        GetActiveThemePalette()
     };
 }
 
