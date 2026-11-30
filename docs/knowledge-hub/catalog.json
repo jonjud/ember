@@ -77,20 +77,6 @@
       ]
     },
     {
-      "id": "audio-verification",
-      "title": "Audio Runtime Verification",
-      "path": "AUDIO_RUNTIME_VERIFICATION.md",
-      "category": "verification",
-      "summary": "Checklist for validating audio behavior in the Windows Editor.",
-      "locale": "en",
-      "engine_version": "0.1.0",
-      "tags": [
-        "audio",
-        "verification"
-      ],
-      "section": "verification"
-    },
-    {
       "id": "editor-workspace",
       "title": "Editor Workspace",
       "path": "EDITOR_WORKSPACE.md",
@@ -104,20 +90,6 @@
         "theme"
       ],
       "section": "getting-started"
-    },
-    {
-      "id": "input-actions",
-      "title": "Input Action Mapping Verification",
-      "path": "INPUT_ACTIONS_VERIFICATION.md",
-      "category": "verification",
-      "summary": "Checklist for authoring and validating project input actions.",
-      "locale": "en",
-      "engine_version": "0.1.0",
-      "tags": [
-        "input",
-        "verification"
-      ],
-      "section": "verification"
     },
     {
       "id": "joints-design",
@@ -179,20 +151,6 @@
       ]
     },
     {
-      "id": "physics-verification",
-      "title": "Physics Runtime Verification",
-      "path": "PHYSICS_RUNTIME_VERIFICATION.md",
-      "category": "verification",
-      "summary": "Checklist for validating physics authoring and runtime behavior.",
-      "locale": "en",
-      "engine_version": "0.1.0",
-      "tags": [
-        "physics",
-        "verification"
-      ],
-      "section": "verification"
-    },
-    {
       "id": "play-mode",
       "title": "Play Mode",
       "path": "PLAY_MODE.md",
@@ -252,20 +210,6 @@
       ]
     },
     {
-      "id": "scripting-verification",
-      "title": "Scripting Runtime Verification",
-      "path": "SCRIPTING_RUNTIME_VERIFICATION.md",
-      "category": "verification",
-      "summary": "Checklist for validating Input Actions and Lua scripting workflows.",
-      "locale": "en",
-      "engine_version": "0.1.0",
-      "tags": [
-        "scripting",
-        "verification"
-      ],
-      "section": "verification"
-    },
-    {
       "id": "studio-branding",
       "title": "Studio Branding",
       "path": "STUDIO_BRANDING.md",
@@ -279,21 +223,6 @@
         "customization"
       ],
       "section": "feature-guides"
-    },
-    {
-      "id": "ui-verification",
-      "title": "UI Runtime Verification",
-      "path": "UI_RUNTIME_VERIFICATION.md",
-      "category": "verification",
-      "summary": "Checklist for authoring and testing runtime UI interactions.",
-      "locale": "en",
-      "engine_version": "0.1.0",
-      "tags": [
-        "ui",
-        "runtime",
-        "verification"
-      ],
-      "section": "verification"
     },
     {
       "id": "getting-started-2d",
