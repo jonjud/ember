@@ -1,4 +1,5 @@
 #include "Editor/EditorSceneHierarchyPanel.hpp"
+#include "Engine/Scene/AudioComponents2D.hpp"
 #include "Engine/Physics/PhysicsComponents2D.hpp"
 
 #include <imgui.h>
