@@ -1039,7 +1039,22 @@ void EditorApplication::Render()
         m_knowledgeHub, m_markdownRenderer, m_documentationSearch,
         m_selectedDocumentationPage, m_documentationContent,
         m_documentationError, m_renderer);
-    DrawScriptSourceEditor();
+    m_scriptSourcePanel.Draw(editorContext,
+        m_showScriptSourceEditor,
+        m_scriptSourceDirty,
+        m_allowScriptSourceClose,
+        m_scriptSourceAssetId,
+        m_scriptSourceOriginal,
+        m_scriptSourcePath,
+        m_scriptSourceBuffer,
+        m_hasScriptValidationResult,
+        m_scriptValidationSucceeded,
+        m_scriptValidationMessage,
+        m_scriptValidationLine,
+        m_scriptValidationColumn,
+        [this]() { SaveScriptSource(); },
+        [this]() { ValidateScriptSource(); },
+        [this]() { ReloadScriptSourceFromDisk(); });
     DrawViewport();
     DrawUnsavedChangesModal();
     DrawUnsavedScriptExitModal();
@@ -5080,99 +5095,6 @@ void EditorApplication::SaveScriptSource()
     m_scriptSourceDirty = false;
     std::snprintf(m_statusMessage, sizeof(m_statusMessage),
         "Saved Script source: %.180s", m_scriptSourceAssetId.c_str());
-}
-
-void EditorApplication::DrawScriptSourceEditor()
-{
-    if (!m_showScriptSourceEditor) return;
-    bool keepOpen = true;
-    if (ImGui::Begin("Script Source Editor", &keepOpen))
-    {
-        if (m_scriptSourceAssetId.empty())
-        {
-            ImGui::TextDisabled("Choose a Script asset in Asset Browser and open it here.");
-        }
-        else
-        {
-            ImGui::Text("%s%s", m_scriptSourceAssetId.c_str(),
-                m_scriptSourceDirty ? " *" : "");
-            ImGui::SameLine();
-            ImGui::TextDisabled("%s", m_scriptSourcePath.generic_string().c_str());
-            ImGui::BeginDisabled(!m_scriptSourceDirty || m_isPlaying);
-            if (ImGui::Button("Save"))
-                SaveScriptSource();
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            ImGui::BeginDisabled(m_isPlaying);
-            if (ImGui::Button("Validate"))
-                ValidateScriptSource();
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            ImGui::BeginDisabled(m_scriptSourceDirty);
-            if (ImGui::Button("Reload from Disk"))
-                ReloadScriptSourceFromDisk();
-            ImGui::EndDisabled();
-            ImGui::SameLine();
-            ImGui::TextDisabled("Text source only | 64 KiB max");
-            if (ImGui::InputTextMultiline("##ScriptSource",
-                m_scriptSourceBuffer.data(), m_scriptSourceBuffer.size(),
-                ImVec2(-1.0F, 420.0F), ImGuiInputTextFlags_AllowTabInput))
-            {
-                m_scriptSourceDirty = true;
-                m_hasScriptValidationResult = false;
-                m_scriptValidationMessage.clear();
-            }
-            if (m_hasScriptValidationResult)
-            {
-                if (m_scriptValidationSucceeded)
-                {
-                    ImGui::TextColored(ToImVec4(GetActiveThemePalette().success),
-                        "Syntax valid — Lua source parsed successfully.");
-                }
-                else
-                {
-                    ImGui::TextColored(ToImVec4(GetActiveThemePalette().error),
-                        "Syntax error at line %zu, column %zu",
-                        m_scriptValidationLine, m_scriptValidationColumn);
-                    ImGui::TextWrapped("%s", m_scriptValidationMessage.c_str());
-                }
-            }
-            if (m_scriptSourceDirty)
-            {
-                ImGui::TextColored(ToImVec4(GetActiveThemePalette().warning),
-                    "Unsaved changes — save before opening another Script asset.");
-                if (ImGui::Button("Discard Changes"))
-                {
-                    m_scriptSourceDirty = false;
-                    m_hasScriptValidationResult = false;
-                    m_scriptValidationMessage.clear();
-                    m_scriptSourceBuffer.fill('\0');
-                    m_scriptSourceOriginal.clear();
-                    m_scriptSourceAssetId.clear();
-                    m_scriptSourcePath.clear();
-                    m_allowScriptSourceClose = true;
-                    keepOpen = false;
-                }
-            }
-            if (m_isPlaying)
-                ImGui::TextDisabled("Stop Play Mode to edit or save source files.");
-        }
-    }
-    ImGui::End();
-    if (!keepOpen)
-    {
-        if (m_scriptSourceDirty && !m_allowScriptSourceClose)
-        {
-            m_showScriptSourceEditor = true;
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                "Unsaved Script changes kept open; save or discard them explicitly");
-        }
-        else
-        {
-            m_showScriptSourceEditor = false;
-        }
-        m_allowScriptSourceClose = false;
-    }
 }
 
 void EditorApplication::RefreshAssets()
