@@ -54,7 +54,12 @@ jobs:
       - name: Install Clang and Ninja
         run: |
           sudo apt-get update
-          sudo apt-get install --yes clang ninja-build
+          sudo apt-get install --yes \
+            clang ninja-build \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev \
+            libxinerama-dev libxi-dev libxfixes-dev libxss-dev \
+            libxkbcommon-dev libwayland-dev libdecor-0-dev \
+            libdbus-1-dev libudev-dev
 
       - name: Configure CMake
         run: >-
