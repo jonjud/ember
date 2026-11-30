@@ -11,6 +11,8 @@ namespace ember
 {
 // Documentation topic: scripting-design
 class Entity;
+class Scene;
+class Logger;
 
 // Opaque, engine-owned identity for one live backend script instance.
 // The scripting backend must never expose VM pointers or handles here.
@@ -35,6 +37,11 @@ class ScriptRuntime
 {
 public:
     virtual ~ScriptRuntime() = default;
+
+    // Non-owning host context supplied by the owning Scene before Initialize.
+    // Defaults preserve compatibility for language backends that do not use them.
+    virtual void SetSceneContext(Scene*) noexcept {}
+    virtual void SetLogger(Logger*) noexcept {}
 
     [[nodiscard]] virtual bool Initialize(std::string* error = nullptr) = 0;
     virtual void Shutdown() noexcept = 0;

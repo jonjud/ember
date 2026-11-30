@@ -1,6 +1,8 @@
 #include "Engine/Scripting/LuaScriptRuntime.hpp"
 
+#include "Engine/Core/Logger.hpp"
 #include "Engine/Scene/Entity.hpp"
+#include "Engine/Scene/Scene.hpp"
 
 extern "C"
 {
@@ -13,6 +15,7 @@ extern "C"
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <initializer_list>
 #include <limits>
 #include <new>
 #include <random>
@@ -26,7 +29,8 @@ namespace
 {
 constexpr std::size_t kMaximumScriptBytes = 1024U * 1024U;
 constexpr std::size_t kMaximumInstanceMemory = 16U * 1024U * 1024U;
-constexpr std::size_t kInstructionBudget = 1'000'000U;
+constexpr std::size_t kInstructionBudget = 200'000U;
+constexpr std::size_t kMaximumStringRepBytes = 1024U * 1024U;
 constexpr int kInstructionHookInterval = 1'000;
 
 bool Fail(std::string* error, const std::string& message)
@@ -120,7 +124,10 @@ struct LuaScriptRuntime::Instance
 {
     lua_State* state = nullptr;
     Entity* owner = nullptr;
+    Scene* scene = nullptr;
+    Logger* logger = nullptr;
     const InputActionState* input = nullptr;
+    bool legacyColonWarningIssued = false;
     std::size_t memoryUsed = 0;
     std::size_t instructionsRemaining = kInstructionBudget;
     bool instructionBudgetExceeded = false;
@@ -128,6 +135,7 @@ struct LuaScriptRuntime::Instance
     int originalXPCallRef = LUA_NOREF;
     int originalLoadRef = LUA_NOREF;
     int originalSetMetatableRef = LUA_NOREF;
+    int originalStringRepRef = LUA_NOREF;
 
     static void* Allocate(void* userData, void* pointer, std::size_t oldSize, std::size_t newSize)
     {
@@ -206,6 +214,107 @@ struct LuaScriptRuntime::Instance
         return lua_gettop(state);
     }
 
+    
+    static int Traceback(lua_State* state)
+    {
+        const char* message = lua_tostring(state, 1);
+        if (message == nullptr) message = "(non-string Lua error object)";
+        luaL_traceback(state, state, message, 1);
+        return 1;
+    }
+
+    static int LogWithLevel(lua_State* state, LogLevel level)
+    {
+        auto* instance = *static_cast<Instance**>(lua_getextraspace(state));
+        std::size_t length = 0;
+        const char* message = luaL_checklstring(state, 1, &length);
+        if (instance != nullptr && instance->logger != nullptr)
+            instance->logger->Log(level, "Script", std::string_view(message, length));
+        return 0;
+    }
+
+    static int LogInfo(lua_State* state) { return LogWithLevel(state, LogLevel::Info); }
+    static int LogWarn(lua_State* state) { return LogWithLevel(state, LogLevel::Warning); }
+    static int LogError(lua_State* state) { return LogWithLevel(state, LogLevel::Error); }
+
+    static int Print(lua_State* state)
+    {
+        auto* instance = *static_cast<Instance**>(lua_getextraspace(state));
+        if (instance == nullptr || instance->logger == nullptr) return 0;
+        try
+        {
+            std::string message;
+            const int count = lua_gettop(state);
+            for (int index = 1; index <= count; ++index)
+            {
+                if (index > 1) message.push_back('\t');
+                std::size_t length = 0;
+                const char* value = luaL_tolstring(state, index, &length);
+                message.append(value, length);
+                lua_pop(state, 1);
+            }
+            instance->logger->Info("Script", message);
+            return 0;
+        }
+        catch (...)
+        {
+            return luaL_error(state, "Could not format print() arguments.");
+        }
+    }
+
+    static bool IsLegacyColonCall(lua_State* state, Instance& instance)
+    {
+        const bool legacy = lua_istable(state, 1);
+        if (legacy && !instance.legacyColonWarningIssued)
+        {
+            instance.legacyColonWarningIssued = true;
+            if (instance.logger != nullptr)
+                instance.logger->Warning("Script",
+                    "Deprecated colon-style entity API used; migrate to dot-style calls before the next release.");
+        }
+        return legacy;
+    }
+
+    static void SetLogClosure(lua_State* state, const char* name,
+        lua_CFunction function, Instance* instance)
+    {
+        lua_pushlightuserdata(state, instance);
+        lua_pushcclosure(state, function, 1);
+        lua_setfield(state, -2, name);
+    }
+
+    static int BoundedStringRep(lua_State* state)
+    {
+        auto* instance = *static_cast<Instance**>(lua_getextraspace(state));
+        if (instance == nullptr) return luaL_error(state, "Lua runtime context is unavailable.");
+        std::size_t valueLength = 0;
+        (void)luaL_checklstring(state, 1, &valueLength);
+        const lua_Integer count = luaL_checkinteger(state, 2);
+        if (count < 0) return luaL_error(state, "string.rep count must not be negative.");
+        std::size_t separatorLength = 0;
+        (void)luaL_optlstring(state, 3, "", &separatorLength);
+        const std::size_t repetitions = static_cast<std::size_t>(count);
+        if (repetitions > kMaximumStringRepBytes + 1U)
+            return luaL_error(state, "string.rep repetition count exceeds the 1 MiB work limit.");
+        if (valueLength != 0 && repetitions > kMaximumStringRepBytes / valueLength)
+            return luaL_error(state, "string.rep result exceeds the 1 MiB limit.");
+        std::size_t total = valueLength * repetitions;
+        if (repetitions > 1)
+        {
+            const std::size_t separators = repetitions - 1;
+            if (separatorLength != 0 &&
+                separators > (kMaximumStringRepBytes - total) / separatorLength)
+                return luaL_error(state, "string.rep result exceeds the 1 MiB limit.");
+            total += separatorLength * separators;
+        }
+        if (total > kMaximumStringRepBytes)
+            return luaL_error(state, "string.rep result exceeds the 1 MiB limit.");
+        lua_rawgeti(state, LUA_REGISTRYINDEX, instance->originalStringRepRef);
+        lua_insert(state, 1);
+        lua_call(state, lua_gettop(state) - 1, 1);
+        return 1;
+    }
+
     static int SafeSetMetatable(lua_State* state)
     {
         auto* instance = *static_cast<Instance**>(lua_getextraspace(state));
@@ -252,6 +361,16 @@ struct LuaScriptRuntime::Instance
         lua_getglobal(state, "string");
         lua_pushnil(state);
         lua_setfield(state, -2, "dump");
+        for (const char* name : {"find", "match", "gmatch", "gsub"})
+        {
+            lua_pushnil(state);
+            lua_setfield(state, -2, name);
+        }
+        lua_getfield(state, -1, "rep");
+        instance->originalStringRepRef = luaL_ref(state, LUA_REGISTRYINDEX);
+        lua_pushlightuserdata(state, instance);
+        lua_pushcclosure(state, BoundedStringRep, 1);
+        lua_setfield(state, -2, "rep");
         lua_pop(state, 1);
 
         lua_pushlightuserdata(state, instance);
@@ -267,6 +386,14 @@ struct LuaScriptRuntime::Instance
         lua_pushcclosure(state, SafeSetMetatable, 1);
         lua_setglobal(state, "setmetatable");
 
+        lua_pushlightuserdata(state, instance);
+        lua_pushcclosure(state, Print, 1);
+        lua_setglobal(state, "print");
+        lua_newtable(state);
+        SetLogClosure(state, "info", LogInfo, instance);
+        SetLogClosure(state, "warn", LogWarn, instance);
+        SetLogClosure(state, "error", LogError, instance);
+        lua_setglobal(state, "log");
         RegisterHostApi(*instance);
         return 0;
     }
@@ -288,6 +415,7 @@ struct LuaScriptRuntime::Instance
         const auto* instance = FromUpvalue(state);
         if (instance == nullptr || instance->owner == nullptr)
             return luaL_error(state, "Entity is no longer available.");
+        (void)IsLegacyColonCall(state, *const_cast<Instance*>(instance));
         const std::string& name = instance->owner->GetName();
         lua_pushlstring(state, name.data(), name.size());
         return 1;
@@ -298,7 +426,19 @@ struct LuaScriptRuntime::Instance
         const auto* instance = FromUpvalue(state);
         if (instance == nullptr || instance->owner == nullptr)
             return luaL_error(state, "Entity is no longer available.");
-        const Vector2 position = instance->owner->GetTransform().position;
+        auto& mutableInstance = *const_cast<Instance*>(instance);
+        const bool legacy = IsLegacyColonCall(state, mutableInstance);
+        Vector2 position{};
+        if (legacy)
+            position = instance->owner->GetTransform().position;
+        else
+        {
+            if (instance->scene == nullptr)
+                return luaL_error(state, "Scene context is unavailable.");
+            const auto world = instance->scene->GetWorldTransform(instance->owner->GetId());
+            if (!world) return luaL_error(state, "Entity world transform is unavailable.");
+            position = world->position;
+        }
         lua_pushnumber(state, position.x);
         lua_pushnumber(state, position.y);
         return 2;
@@ -309,10 +449,48 @@ struct LuaScriptRuntime::Instance
         auto* instance = FromUpvalue(state);
         if (instance == nullptr || instance->owner == nullptr)
             return luaL_error(state, "Entity is no longer available.");
-        const lua_Number x = luaL_checknumber(state, 2);
-        const lua_Number y = luaL_checknumber(state, 3);
+        const bool legacy = IsLegacyColonCall(state, *instance);
+        const int offset = legacy ? 1 : 0;
+        const lua_Number x = luaL_checknumber(state, 1 + offset);
+        const lua_Number y = luaL_checknumber(state, 2 + offset);
         if (!std::isfinite(x) || !std::isfinite(y))
             return luaL_error(state, "Entity position must contain finite numbers.");
+        if (legacy)
+            instance->owner->GetTransform().position = {
+                static_cast<float>(x), static_cast<float>(y)};
+        else
+        {
+            if (instance->scene == nullptr)
+                return luaL_error(state, "Scene context is unavailable.");
+            auto world = instance->scene->GetWorldTransform(instance->owner->GetId());
+            if (!world) return luaL_error(state, "Entity world transform is unavailable.");
+            world->position = {static_cast<float>(x), static_cast<float>(y)};
+            if (!instance->scene->SetWorldTransform(instance->owner->GetId(), *world))
+                return luaL_error(state, "Entity world position could not be set.");
+        }
+        return 0;
+    }
+
+    static int GetLocalPosition(lua_State* state)
+    {
+        const auto* instance = FromUpvalue(state);
+        if (instance == nullptr || instance->owner == nullptr)
+            return luaL_error(state, "Entity is no longer available.");
+        const Vector2 position = instance->owner->GetTransform().position;
+        lua_pushnumber(state, position.x);
+        lua_pushnumber(state, position.y);
+        return 2;
+    }
+
+    static int SetLocalPosition(lua_State* state)
+    {
+        auto* instance = FromUpvalue(state);
+        if (instance == nullptr || instance->owner == nullptr)
+            return luaL_error(state, "Entity is no longer available.");
+        const lua_Number x = luaL_checknumber(state, 1);
+        const lua_Number y = luaL_checknumber(state, 2);
+        if (!std::isfinite(x) || !std::isfinite(y))
+            return luaL_error(state, "Entity local position must contain finite numbers.");
         instance->owner->GetTransform().position = {
             static_cast<float>(x), static_cast<float>(y)};
         return 0;
@@ -323,6 +501,7 @@ struct LuaScriptRuntime::Instance
         const auto* instance = FromUpvalue(state);
         if (instance == nullptr || instance->owner == nullptr)
             return luaL_error(state, "Entity is no longer available.");
+        (void)IsLegacyColonCall(state, *const_cast<Instance*>(instance));
         lua_pushnumber(state, instance->owner->GetTransform().rotation);
         return 1;
     }
@@ -332,7 +511,8 @@ struct LuaScriptRuntime::Instance
         auto* instance = FromUpvalue(state);
         if (instance == nullptr || instance->owner == nullptr)
             return luaL_error(state, "Entity is no longer available.");
-        const lua_Number rotation = luaL_checknumber(state, 2);
+        const bool legacy = IsLegacyColonCall(state, *instance);
+        const lua_Number rotation = luaL_checknumber(state, legacy ? 2 : 1);
         if (!std::isfinite(rotation))
             return luaL_error(state, "Entity rotation must be finite.");
         instance->owner->GetTransform().rotation = static_cast<float>(rotation);
@@ -344,6 +524,7 @@ struct LuaScriptRuntime::Instance
         const auto* instance = FromUpvalue(state);
         if (instance == nullptr || instance->owner == nullptr)
             return luaL_error(state, "Entity is no longer available.");
+        (void)IsLegacyColonCall(state, *const_cast<Instance*>(instance));
         const Vector2 scale = instance->owner->GetTransform().scale;
         lua_pushnumber(state, scale.x);
         lua_pushnumber(state, scale.y);
@@ -355,8 +536,10 @@ struct LuaScriptRuntime::Instance
         auto* instance = FromUpvalue(state);
         if (instance == nullptr || instance->owner == nullptr)
             return luaL_error(state, "Entity is no longer available.");
-        const lua_Number x = luaL_checknumber(state, 2);
-        const lua_Number y = luaL_checknumber(state, 3);
+        const bool legacy = IsLegacyColonCall(state, *instance);
+        const int offset = legacy ? 1 : 0;
+        const lua_Number x = luaL_checknumber(state, 1 + offset);
+        const lua_Number y = luaL_checknumber(state, 2 + offset);
         if (!std::isfinite(x) || !std::isfinite(y))
             return luaL_error(state, "Entity scale must contain finite numbers.");
         instance->owner->GetTransform().scale = {
@@ -412,6 +595,8 @@ struct LuaScriptRuntime::Instance
         SetClosure(state, "get_name", GetName, &instance);
         SetClosure(state, "get_position", GetPosition, &instance);
         SetClosure(state, "set_position", SetPosition, &instance);
+        SetClosure(state, "get_local_position", GetLocalPosition, &instance);
+        SetClosure(state, "set_local_position", SetLocalPosition, &instance);
         SetClosure(state, "get_rotation", GetRotation, &instance);
         SetClosure(state, "set_rotation", SetRotation, &instance);
         SetClosure(state, "get_scale", GetScale, &instance);
@@ -434,6 +619,26 @@ LuaScriptRuntime::LuaScriptRuntime(const AssetRegistry& assets)
 LuaScriptRuntime::~LuaScriptRuntime()
 {
     Shutdown();
+}
+
+void LuaScriptRuntime::SetSceneContext(Scene* scene) noexcept
+{
+    m_scene = scene;
+    for (auto& [id, instance] : m_instances)
+    {
+        (void)id;
+        if (instance) instance->scene = scene;
+    }
+}
+
+void LuaScriptRuntime::SetLogger(Logger* logger) noexcept
+{
+    m_logger = logger;
+    for (auto& [id, instance] : m_instances)
+    {
+        (void)id;
+        if (instance) instance->logger = logger;
+    }
 }
 
 bool LuaScriptRuntime::ValidateSource(std::string_view source, std::string_view chunkName,
@@ -534,29 +739,52 @@ std::optional<ScriptInstanceHandle> LuaScriptRuntime::CreateInstance(
         Fail(error, "Script source is missing, unreadable or exceeds the 1 MiB source limit.");
         return std::nullopt;
     }
+    const auto lastWriteTime = std::filesystem::last_write_time(*sourcePath, filesystemError);
+    if (filesystemError)
+    {
+        Fail(error, "Script source modification time could not be read.");
+        return std::nullopt;
+    }
 
-    std::ifstream source(*sourcePath, std::ios::binary);
-    if (!source)
+    const std::filesystem::path normalizedPath = sourcePath->lexically_normal();
+    std::string sourceText;
+    const auto cached = m_sourceCache.find(component.scriptAssetId);
+    const bool cacheMatches = cached != m_sourceCache.end() &&
+        cached->second.resolvedPath == normalizedPath &&
+        cached->second.size == sourceSize &&
+        cached->second.lastWriteTime == lastWriteTime;
+    if (cacheMatches)
+        sourceText = cached->second.text;
+    else
     {
-        Fail(error, "Script source could not be opened.");
-        return std::nullopt;
-    }
-    std::string sourceText(static_cast<std::size_t>(sourceSize), '\0');
-    if (!sourceText.empty())
-        source.read(sourceText.data(), static_cast<std::streamsize>(sourceText.size()));
-    if (source.gcount() != static_cast<std::streamsize>(sourceText.size()))
-    {
-        Fail(error, "Script source could not be read completely.");
-        return std::nullopt;
-    }
-    if (sourceText.find('\0') != std::string::npos)
-    {
-        Fail(error, "Script source contains a NUL byte and is not accepted as text.");
-        return std::nullopt;
+        std::ifstream source(*sourcePath, std::ios::binary);
+        if (!source)
+        {
+            Fail(error, "Script source could not be opened.");
+            return std::nullopt;
+        }
+        sourceText.resize(static_cast<std::size_t>(sourceSize));
+        if (!sourceText.empty())
+            source.read(sourceText.data(), static_cast<std::streamsize>(sourceText.size()));
+        if (source.gcount() != static_cast<std::streamsize>(sourceText.size()) ||
+            source.peek() != std::char_traits<char>::eof())
+        {
+            Fail(error, "Script source changed while it was being read.");
+            return std::nullopt;
+        }
+        if (sourceText.find('\0') != std::string::npos)
+        {
+            Fail(error, "Script source contains a NUL byte and is not accepted as text.");
+            return std::nullopt;
+        }
+        m_sourceCache[component.scriptAssetId] = {
+            normalizedPath, sourceSize, lastWriteTime, sourceText};
     }
 
     auto instance = std::make_unique<Instance>();
     instance->owner = &owner;
+    instance->scene = m_scene;
+    instance->logger = m_logger;
     // Lua 5.5 uses this seed for internal hash randomization; avoid a fixed hash layout.
     const unsigned hashSeed = std::random_device{}();
     instance->state = lua_newstate(&Instance::Allocate, instance.get(), hashSeed);
@@ -581,9 +809,18 @@ std::optional<ScriptInstanceHandle> LuaScriptRuntime::CreateInstance(
     instance->instructionsRemaining = kInstructionBudget;
     instance->instructionBudgetExceeded = false;
     lua_sethook(instance->state, &Instance::InstructionHook, LUA_MASKCOUNT, kInstructionHookInterval);
+    lua_pushcfunction(instance->state, Instance::Traceback);
+    const int errorHandler = lua_gettop(instance->state);
     if (luaL_loadbufferx(instance->state, sourceText.data(), sourceText.size(),
-            metadata->source.generic_string().c_str(), "t") != LUA_OK ||
-        lua_pcall(instance->state, 0, 0, 0) != LUA_OK)
+            metadata->source.generic_string().c_str(), "t") != LUA_OK)
+    {
+        const std::string message = LuaError(instance->state);
+        lua_close(instance->state);
+        instance->state = nullptr;
+        Fail(error, "Lua script compile failed (" + metadata->source.generic_string() + "): " + message);
+        return std::nullopt;
+    }
+    if (lua_pcall(instance->state, 0, 0, errorHandler) != LUA_OK)
     {
         const std::string message = LuaError(instance->state);
         lua_close(instance->state);
@@ -591,6 +828,7 @@ std::optional<ScriptInstanceHandle> LuaScriptRuntime::CreateInstance(
         Fail(error, "Lua script load failed (" + metadata->source.generic_string() + "): " + message);
         return std::nullopt;
     }
+    lua_remove(instance->state, errorHandler);
     lua_sethook(instance->state, nullptr, 0, 0);
 
     if (m_nextHandle == 0)
@@ -623,6 +861,8 @@ bool LuaScriptRuntime::CallCallback(
     instance.instructionBudgetExceeded = false;
     lua_sethook(state, &Instance::InstructionHook, LUA_MASKCOUNT, kInstructionHookInterval);
 
+    lua_pushcfunction(state, Instance::Traceback);
+    const int errorHandler = lua_gettop(state);
     // Resolve callbacks with a raw lookup so a script-defined _G metatable
     // cannot intercept lifecycle dispatch.
     lua_pushglobaltable(state);
@@ -632,6 +872,7 @@ bool LuaScriptRuntime::CallCallback(
     if (lua_isnil(state, -1))
     {
         lua_pop(state, 1);
+        lua_remove(state, errorHandler);
         instance.input = nullptr;
         lua_sethook(state, nullptr, 0, 0);
         if (error != nullptr) error->clear();
@@ -640,6 +881,7 @@ bool LuaScriptRuntime::CallCallback(
     if (!lua_isfunction(state, -1))
     {
         lua_pop(state, 1);
+        lua_remove(state, errorHandler);
         instance.input = nullptr;
         lua_sethook(state, nullptr, 0, 0);
         return Fail(error, std::string("Lua callback '") + callback + "' must be a function.");
@@ -651,15 +893,17 @@ bool LuaScriptRuntime::CallCallback(
         lua_pushnumber(state, deltaSeconds);
         argumentCount = 1;
     }
-    const int result = lua_pcall(state, argumentCount, 0, 0);
+    const int result = lua_pcall(state, argumentCount, 0, errorHandler);
     instance.input = nullptr;
     lua_sethook(state, nullptr, 0, 0);
     if (result != LUA_OK)
     {
         const std::string message = LuaError(state);
         lua_pop(state, 1);
+        lua_remove(state, errorHandler);
         return Fail(error, std::string("Lua ") + callback + " failed: " + message);
     }
+    lua_remove(state, errorHandler);
     if (error != nullptr) error->clear();
     return true;
 }

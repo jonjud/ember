@@ -4,6 +4,7 @@
 #include "Engine/Scripting/ScriptRuntime.hpp"
 
 #include <cstddef>
+#include <filesystem>
 #include <cstdint>
 #include <string_view>
 #include <memory>
@@ -22,6 +23,8 @@ public:
     LuaScriptRuntime(const LuaScriptRuntime&) = delete;
     LuaScriptRuntime& operator=(const LuaScriptRuntime&) = delete;
 
+    void SetSceneContext(Scene* scene) noexcept override;
+    void SetLogger(Logger* logger) noexcept override;
     [[nodiscard]] bool Initialize(std::string* error = nullptr) override;
     [[nodiscard]] static bool ValidateSource(std::string_view source,
         std::string_view chunkName, std::string* error = nullptr,
@@ -44,7 +47,18 @@ private:
         Instance& instance, const char* callback, float deltaSeconds,
         const InputActionState* input, std::string* error);
 
+    struct CachedSource
+    {
+        std::filesystem::path resolvedPath;
+        std::uintmax_t size = 0;
+        std::filesystem::file_time_type lastWriteTime{};
+        std::string text;
+    };
+
     const AssetRegistry& m_assets;
+    Scene* m_scene = nullptr;
+    Logger* m_logger = nullptr;
+    std::unordered_map<std::string, CachedSource> m_sourceCache;
     std::unordered_map<std::uint64_t, std::unique_ptr<Instance>> m_instances;
     std::uint64_t m_nextHandle = 1;
     bool m_initialized = false;

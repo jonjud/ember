@@ -77,6 +77,11 @@ void Scene::MoveFrom(Scene&& other) noexcept
     m_audioSources = std::move(other.m_audioSources);
     m_scriptRuntime = other.m_scriptRuntime;
     m_scriptRuntimeInitialized = other.m_scriptRuntimeInitialized;
+    if (m_scriptRuntime != nullptr)
+    {
+        m_scriptRuntime->SetSceneContext(this);
+        m_scriptRuntime->SetLogger(m_logger);
+    }
     m_scriptInstances = std::move(other.m_scriptInstances);
     m_scriptDiagnostics = std::move(other.m_scriptDiagnostics);
     m_componentDiagnostics = std::move(other.m_componentDiagnostics);
@@ -110,6 +115,7 @@ void Scene::SetName(std::string name) { m_name = std::move(name); }
 void Scene::SetLogger(Logger* logger) noexcept
 {
     m_logger = logger;
+    if (m_scriptRuntime != nullptr) m_scriptRuntime->SetLogger(logger);
     m_loggedAudioDiagnostics = 0;
     m_loggedPhysicsDiagnostics = 0;
     m_loggedScriptDiagnostics = 0;
@@ -554,6 +560,8 @@ void Scene::Start(AudioEngine* audioEngine, const AssetRegistry* assets,
     m_scriptRuntime = scriptRuntime;
     if (m_scriptRuntime != nullptr)
     {
+        m_scriptRuntime->SetSceneContext(this);
+        m_scriptRuntime->SetLogger(m_logger);
         try
         {
             m_scriptRuntimeInitialized = m_scriptRuntime->Initialize(&m_scriptDiagnostics.emplace_back());
@@ -701,6 +709,11 @@ void Scene::DestroyScriptInstances() noexcept
     m_scriptInstances.clear();
     if (m_scriptRuntime != nullptr && m_scriptRuntimeInitialized)
         m_scriptRuntime->Shutdown();
+    if (m_scriptRuntime != nullptr)
+    {
+        m_scriptRuntime->SetSceneContext(nullptr);
+        m_scriptRuntime->SetLogger(nullptr);
+    }
     m_scriptRuntime = nullptr;
     m_scriptRuntimeInitialized = false;
 }
