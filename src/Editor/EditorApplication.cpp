@@ -1005,7 +1005,6 @@ void EditorApplication::Render()
 
     DrawMenuBar();
     DrawDockSpace();
-    DrawExportWindowsModal();
     DrawNewProjectModal();
     DrawStudioBrandingModal();
     DrawSceneHierarchy();
@@ -1015,6 +1014,8 @@ void EditorApplication::Render()
     DrawProjectSettings();
     DrawCodeRelationshipGraph();
     EditorContext editorContext = CreateEditorContext();
+    m_exportWindowsPanel.Draw(editorContext, m_projectFilePath, m_exportOutputDirectory,
+        m_sceneDirty, m_projectLoadFailed);
     m_consolePanel.Draw(editorContext);
     DrawDocumentationCenter();
     DrawScriptSourceEditor();
@@ -1088,72 +1089,6 @@ void EditorApplication::DrawDockSpace()
     ImGui::End();
 }
 
-void EditorApplication::DrawExportWindowsModal()
-{
-    if (!ImGui::BeginPopupModal("Export Windows Game", nullptr,
-        ImGuiWindowFlags_AlwaysAutoResize))
-        return;
-
-    ImGui::TextWrapped("Create a standalone Windows game folder containing the EMBER runtime, project and assets.");
-    ImGui::Spacing();
-    ImGui::Text("Output directory");
-    ImGui::SetNextItemWidth(520.0F);
-    ImGui::InputText("##ExportOutputDirectory", m_exportOutputDirectory,
-        sizeof(m_exportOutputDirectory));
-    ImGui::TextDisabled("Choose a new or empty folder outside the source project.");
-
-    if (m_sceneDirty)
-    {
-        ImGui::Spacing();
-        ImGui::TextColored(ToImVec4(GetActiveThemePalette().warning),
-            "Save the current scene before exporting.");
-    }
-    if (m_isPlaying)
-    {
-        ImGui::TextColored(ToImVec4(GetActiveThemePalette().warning),
-            "Stop Play Mode before exporting.");
-    }
-
-    ImGui::Separator();
-    const bool canExport = !m_isPlaying && !m_sceneDirty &&
-        !m_projectLoadFailed && m_exportOutputDirectory[0] != '\0';
-    ImGui::BeginDisabled(!canExport);
-    if (ImGui::Button("Export", ImVec2(120.0F, 0.0F)))
-    {
-        const char* executableDirectory = SDL_GetBasePath();
-        std::filesystem::path runtimePath;
-        if (executableDirectory != nullptr)
-        {
-            runtimePath = PathFromUtf8(executableDirectory);
-            runtimePath /= "ember_runtime.exe";
-        }
-
-        ProjectExportResult result;
-        std::string error;
-        if (runtimePath.empty() ||
-            !ProjectExporter::ExportWindows(m_projectFilePath, runtimePath,
-                PathFromUtf8(m_exportOutputDirectory), &result, &error))
-        {
-            if (error.empty()) error = "Could not locate ember_runtime.exe beside the Editor.";
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                "Windows export failed: %.190s", error.c_str());
-            m_logger.Error("Export", error);
-        }
-        else
-        {
-            const std::string exportedPath = PathToUtf8(result.outputDirectory);
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                "Windows game exported: %.190s", exportedPath.c_str());
-            m_logger.Info("Export", "Windows game export completed: " + exportedPath);
-            ImGui::CloseCurrentPopup();
-        }
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (ImGui::Button("Cancel", ImVec2(120.0F, 0.0F)))
-        ImGui::CloseCurrentPopup();
-    ImGui::EndPopup();
-}
 
 void EditorApplication::DrawNewProjectModal()
 {

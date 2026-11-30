@@ -16,6 +16,7 @@
 #include "Editor/EditorContext.hpp"
 #include "Editor/EditorStatusBar.hpp"
 #include "Editor/EditorConsolePanel.hpp"
+#include "Editor/EditorExportWindowsPanel.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -82,7 +83,6 @@ private:
     void UpdatePlayMode();
     void DrawMenuBar();
     void DrawDockSpace();
-    void DrawExportWindowsModal();
     void DrawNewProjectModal();
     void DrawStudioBrandingModal();
     void DrawSceneHierarchy();
@@ -229,6 +229,7 @@ private:
     bool m_showPhysicsDebugOverlay = false;
     bool m_resetDockLayoutRequested = false;
     EditorConsolePanel m_consolePanel;
+    EditorExportWindowsPanel m_exportWindowsPanel;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
     MarkdownRenderer m_markdownRenderer;
