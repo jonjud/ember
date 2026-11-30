@@ -77,4 +77,4 @@ EMBER/
 
 ## License
 
-License selection is pending. Third-party dependencies retain their own licenses.
+EMBER is distributed under the [MIT License](LICENSE). Third-party components retain their respective licenses; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The Editor's Noto Sans Thai font is distributed under the SIL Open Font License 1.1; see [OFL-NotoSansThai.txt](assets/fonts/OFL-NotoSansThai.txt).

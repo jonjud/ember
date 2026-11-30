@@ -38,6 +38,7 @@ int main()
     Write(runtime, "runtime-binary");
     Write(root / "SDL3.dll", "sdl-runtime");
     Write(root / "SDL3_image.dll", "sdl-image-runtime");
+    Write(root / "THIRD_PARTY_NOTICES.md", "Third-party notices fixture\n");
     Write(projectRoot / "assets" / "textures" / "hero.png", "fake-image");
     Write(projectRoot / "scenes" / "main.ember", "scene-data");
 
@@ -62,17 +63,20 @@ int main()
     Check(std::filesystem::exists(output / "ember_runtime.exe"), "runtime copied");
     Check(std::filesystem::exists(output / "SDL3.dll"), "SDL3 runtime DLL copied");
     Check(std::filesystem::exists(output / "SDL3_image.dll"), "SDL3_image runtime DLL copied");
+    Check(std::filesystem::exists(output / "THIRD_PARTY_NOTICES.md"), "third-party notices copied");
     Check(std::filesystem::exists(output / "demo.emberproject"), "project file copied");
     Check(std::filesystem::exists(output / "assets" / "textures" / "hero.png"), "asset source copied");
     Check(std::filesystem::exists(output / "assets" / "textures" / "hero.png.emberasset"), "asset metadata copied");
     Check(std::filesystem::exists(output / "scenes" / "main.ember"), "external startup scene copied");
     Check(std::filesystem::exists(output / "ember-export.json"), "manifest written");
-    Check(result.copiedFiles == 7, "copied file count excludes manifest");
+    Check(result.copiedFiles == 8, "copied file count excludes manifest");
 
     std::ifstream manifestFile(output / "ember-export.json", std::ios::binary);
     const auto manifest = nlohmann::json::parse(manifestFile);
     Check(manifest.value("startup_scene", std::string{}) == "scenes/main.ember",
         "manifest records startup scene");
+    Check(manifest.value("third_party_notices", std::string{}) == "THIRD_PARTY_NOTICES.md",
+        "manifest records third-party notices");
     const auto dependencies = manifest.value("runtime_dependencies", nlohmann::json::array());
     Check(dependencies.is_array() && dependencies.size() == 2,
         "manifest records runtime DLL dependencies");

@@ -241,6 +241,12 @@ add_custom_command(TARGET ember_editor POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-NotoSansThai.txt"
         "$<TARGET_FILE_DIR:ember_editor>/fonts/OFL-NotoSansThai.txt"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+        "$<TARGET_FILE_DIR:ember_editor>/LICENSE"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
+        "$<TARGET_FILE_DIR:ember_editor>/THIRD_PARTY_NOTICES.md"
     VERBATIM
 )
 
@@ -252,8 +258,8 @@ add_executable(ember_runtime
 target_include_directories(ember_runtime PRIVATE src)
 target_link_libraries(ember_runtime PRIVATE ember_engine SDL3::SDL3)
 
-# Stage shared runtime dependencies beside the standalone executable. The
-# exporter collects DLLs from this directory into the final game package.
+# Stage shared runtime dependencies and legal notices beside the executable.
+# The exporter copies the notices into every standalone game package.
 add_custom_command(TARGET ember_runtime POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         $<TARGET_FILE:SDL3::SDL3>
@@ -261,6 +267,9 @@ add_custom_command(TARGET ember_runtime POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
         $<TARGET_FILE:SDL3_image::SDL3_image>
         $<TARGET_FILE_DIR:ember_runtime>
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+        "${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
+        "$<TARGET_FILE_DIR:ember_runtime>/THIRD_PARTY_NOTICES.md"
     VERBATIM
 )
 
@@ -755,6 +764,10 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         NAME ember_documentation_catalog_tests
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_documentation.py"
     )
+    add_test(
+        NAME ember_third_party_notices_tests
+        COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_third_party_notices.py"
+    )
 endif()
 
 set_target_properties(ember_editor PROPERTIES
@@ -767,3 +780,9 @@ install(TARGETS ember_editor RUNTIME DESTINATION .)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/" DESTINATION documentation)
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/" DESTINATION fonts
     FILES_MATCHING PATTERN "NotoSansThai-VF.ttf" PATTERN "OFL-NotoSansThai.txt")
+install(FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+    "${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-NotoSansThai.txt"
+    DESTINATION .
+)
