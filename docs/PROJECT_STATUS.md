@@ -345,3 +345,8 @@ See [SCRIPTING_DESIGN.md](SCRIPTING_DESIGN.md) for the C++-first language policy
 
 
 | 2026-11-30 | Code Relationship Graph LSP framing regression | Added a fake-clangd scenario that sends a malformed LSP header while an incoming-call request is pending; verifies session failure and explicit completion of the pending query. Windows Debug + Release CI validation pending. |
+
+
+| 2026-11-30 | Optional real-clangd integration test | Added `ember_clangd_integration_tests`: discovers external clangd via `EMBER_CLANGD_PATH`/PATH, opens a temporary C++ fixture, validates LSP initialization and caller → callee outgoing-call resolution. Returns CTest skip code 77 when clangd is absent; no Engine/runtime dependency added. Windows Debug + Release CI pending. |
+
+**Current handoff:** The LSP adapter now negotiates work-done progress tokens and reports background indexing state; the Editor can cancel by stopping the optional clangd process. A separate real-clangd integration test is now in place, but its interoperability assertion is only exercised on hosts where clangd is installed. Next after CI: verify whether the current runner executes or skips it, then continue semantic graph coverage (declaration/definition identity, overloads, inheritance, include/dependency and composition/ownership edges). Keep C++20 primary, Lua optional, work on `develop`, and do not merge to `main` without explicit approval.

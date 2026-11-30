@@ -221,3 +221,12 @@ A built-in pixel-art and sprite-animation workspace inspired by the workflow of 
 - [x] Add isolated automated tests for valid entries, path resolution, optional output metadata and malformed input.
 - [ ] Integrate Clang tooling/AST parsing; do not label compilation metadata as semantic relationships.
 - [ ] Add stable symbol identities, source ranges and provenance-tagged semantic edges.
+
+
+## 2026-11-30 — Optional real-clangd integration test
+
+- [x] Add a separate CTest integration target that discovers clangd through `EMBER_CLANGD_PATH` or `PATH`.
+- [x] Exercise the real LSP initialize handshake, translation-unit open, call-hierarchy preparation and outgoing-call resolution using a temporary two-function C++ fixture.
+- [x] Return CTest skip code 77 with an actionable message when clangd is unavailable; clangd remains optional and is not fetched, bundled or linked into EMBER.
+- [ ] Validate the integration test on a machine/CI runner with clangd installed; fake-server protocol tests remain the deterministic baseline when clangd is absent.
+- [ ] Expand semantic graph coverage beyond call hierarchy: declarations/definitions, overload identity, inheritance, includes/dependencies and composition/ownership.

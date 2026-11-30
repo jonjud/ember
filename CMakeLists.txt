@@ -723,6 +723,24 @@ if(BUILD_TESTING)
     add_test(NAME ember_lsp_process_tests COMMAND ember_lsp_process_tests)
     set_tests_properties(ember_lsp_process_tests PROPERTIES TIMEOUT 10)
 
+    # Exercise the real external clangd when available; absence is an explicit
+    # CTest skip and never becomes an Engine build/runtime dependency.
+    add_executable(ember_clangd_integration_tests
+        tests/ClangdIntegrationTests.cpp
+        src/Editor/LspMessageCodec.cpp
+        src/Editor/LspProcess.cpp
+        src/Editor/ClangdSession.cpp
+        src/Editor/ClangdDiscovery.cpp
+        src/Editor/CompilationDatabase.cpp
+    )
+    target_include_directories(ember_clangd_integration_tests PRIVATE src)
+    target_link_libraries(ember_clangd_integration_tests PRIVATE nlohmann_json::nlohmann_json)
+    add_test(NAME ember_clangd_integration_tests COMMAND ember_clangd_integration_tests)
+    set_tests_properties(ember_clangd_integration_tests PROPERTIES
+        TIMEOUT 45
+        SKIP_RETURN_CODE 77
+    )
+
     add_executable(ember_code_graph_data_model_tests
         tests/CodeGraphDataModelTests.cpp
         src/Editor/CodeGraphDataModel.cpp
