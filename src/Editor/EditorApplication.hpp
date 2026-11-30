@@ -21,6 +21,7 @@
 #include "Editor/EditorDocumentationPanel.hpp"
 #include "Editor/EditorScriptSourcePanel.hpp"
 #include "Editor/EditorSceneHierarchyPanel.hpp"
+#include "Editor/EditorInputSettingsPanel.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -90,7 +91,6 @@ private:
     void DrawStudioBrandingModal();
     void DrawInspector();
     void DrawAssetBrowser();
-    void DrawInputSettings();
     void DrawProjectSettings();
     void DrawCodeRelationshipGraph();
     void OpenContextualHelp(const std::string& topic);
@@ -234,6 +234,7 @@ private:
     EditorDocumentationPanel m_documentationPanel;
     EditorScriptSourcePanel m_scriptSourcePanel;
     EditorSceneHierarchyPanel m_sceneHierarchyPanel;
+    EditorInputSettingsPanel m_inputSettingsPanel;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
     MarkdownRenderer m_markdownRenderer;

@@ -204,11 +204,6 @@ std::string DocumentationTopicForComponent(std::string_view componentId)
     return "architecture";
 }
 
-bool IsDefaultInputAction(std::string_view action)
-{
-    return action == "MoveLeft" || action == "MoveRight" ||
-        action == "MoveUp" || action == "MoveDown";
-}
 
 std::string FindConflictingAction(
     const ember::InputMap& inputMap, SDL_Scancode key, std::string_view ignoredAction)
@@ -1033,7 +1028,10 @@ void EditorApplication::Render()
         [this]() { DeleteSelectedEntity(); });
     DrawInspector();
     DrawAssetBrowser();
-    DrawInputSettings();
+    m_inputSettingsPanel.Draw(editorContext, m_inputMap, m_customInputActions,
+        m_rebindAction, m_replaceActionOnRebind, m_newInputActionName,
+        m_renamedInputActionName, m_selectedCustomInputAction,
+        [this]() { return SaveInputSettings(); });
     DrawProjectSettings();
     DrawCodeRelationshipGraph();
     m_exportWindowsPanel.Draw(editorContext, m_projectFilePath, m_exportOutputDirectory,
@@ -2256,206 +2254,7 @@ void EditorApplication::DrawInspector()
     ImGui::End();
 }
 
-void EditorApplication::DrawInputSettings()
-{
-    ImGui::SetNextWindowPos(ImVec2(1080.0F, 620.0F), ImGuiCond_FirstUseEver);
-    ImGui::SetNextWindowSize(ImVec2(440.0F, 420.0F), ImGuiCond_FirstUseEver);
-    if (ImGui::Begin("Input Settings"))
-    {
-        ImGui::TextDisabled("Play Mode keyboard actions");
-        if (!m_rebindAction.empty())
-        {
-            ImGui::TextColored(ToImVec4(GetActiveThemePalette().warning),
-                "Press a key for %s (Esc to cancel)", m_rebindAction.c_str());
-        }
-
-        const auto drawActionRow = [this](const std::string& action)
-        {
-            ImGui::PushID(action.c_str());
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex(0);
-            ImGui::TextUnformatted(action.c_str());
-            ImGui::TableSetColumnIndex(1);
-            const auto& bindings = m_inputMap.GetBindings(action);
-            if (bindings.empty())
-            {
-                ImGui::TextDisabled("Unbound");
-            }
-            else
-            {
-                for (std::size_t i = 0; i < bindings.size(); ++i)
-                {
-                    if (i > 0) ImGui::SameLine();
-                    const char* keyName = SDL_GetScancodeName(bindings[i]);
-                    ImGui::Text("%s", keyName != nullptr && keyName[0] != '\0' ? keyName : "Unknown");
-                }
-            }
-            ImGui::TableSetColumnIndex(2);
-            if (ImGui::SmallButton("Rebind"))
-            {
-                m_rebindAction = action;
-                m_replaceActionOnRebind = true;
-            }
-            ImGui::SameLine();
-            if (ImGui::SmallButton("+Key"))
-            {
-                m_rebindAction = action;
-                m_replaceActionOnRebind = false;
-            }
-            ImGui::SameLine();
-            if (ImGui::SmallButton("Clear"))
-            {
-                m_inputMap.ClearAction(action);
-                if (!SaveInputSettings())
-                {
-                    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                        "Could not save input settings");
-                }
-            }
-            ImGui::PopID();
-        };
-
-        if (ImGui::BeginTable("InputActionBindings", 3,
-            ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg |
-            ImGuiTableFlags_SizingStretchProp))
-        {
-            ImGui::TableSetupColumn("Action", ImGuiTableColumnFlags_WidthFixed, 100.0F);
-            ImGui::TableSetupColumn("Keys", ImGuiTableColumnFlags_WidthStretch);
-            ImGui::TableSetupColumn("Edit", ImGuiTableColumnFlags_WidthFixed, 150.0F);
-            ImGui::TableHeadersRow();
-
-            drawActionRow("MoveLeft");
-            drawActionRow("MoveRight");
-            drawActionRow("MoveUp");
-            drawActionRow("MoveDown");
-            for (const std::string& action : m_customInputActions)
-            {
-                drawActionRow(action);
-            }
-            ImGui::EndTable();
-        }
-
-        ImGui::SeparatorText("Create action");
-        ImGui::SetNextItemWidth(210.0F);
-        ImGui::InputText("New action", m_newInputActionName, sizeof(m_newInputActionName));
-        ImGui::SameLine();
-        if (ImGui::Button("Add + Bind"))
-        {
-            const std::string action = m_newInputActionName;
-            if (action.empty() || IsDefaultInputAction(action) ||
-                std::find(m_customInputActions.begin(), m_customInputActions.end(), action)
-                    != m_customInputActions.end())
-            {
-                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                    "Action name is empty or already exists");
-            }
-            else
-            {
-                m_customInputActions.push_back(action);
-                (void)m_inputMap.CreateAction(action);
-                m_selectedCustomInputAction = action;
-                if (SaveInputSettings())
-                {
-                    m_rebindAction = action;
-                    m_replaceActionOnRebind = false;
-                    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                        "Press a key to bind action: %.170s", action.c_str());
-                    m_newInputActionName[0] = '\0';
-                }
-            }
-        }
-
-        ImGui::SeparatorText("Manage custom action");
-        if (m_customInputActions.empty())
-        {
-            ImGui::TextDisabled("No custom actions yet.");
-        }
-        else
-        {
-            if (std::find(m_customInputActions.begin(), m_customInputActions.end(),
-                m_selectedCustomInputAction) == m_customInputActions.end())
-            {
-                m_selectedCustomInputAction = m_customInputActions.front();
-                std::snprintf(m_renamedInputActionName, sizeof(m_renamedInputActionName),
-                    "%s", m_selectedCustomInputAction.c_str());
-            }
-            if (ImGui::BeginCombo("Action", m_selectedCustomInputAction.c_str()))
-            {
-                for (const std::string& action : m_customInputActions)
-                {
-                    const bool selected = action == m_selectedCustomInputAction;
-                    if (ImGui::Selectable(action.c_str(), selected))
-                    {
-                        m_selectedCustomInputAction = action;
-                        std::snprintf(m_renamedInputActionName,
-                            sizeof(m_renamedInputActionName), "%s", action.c_str());
-                    }
-                }
-                ImGui::EndCombo();
-            }
-            ImGui::SetNextItemWidth(210.0F);
-            ImGui::InputText("New name", m_renamedInputActionName,
-                sizeof(m_renamedInputActionName));
-            ImGui::SameLine();
-            if (ImGui::Button("Rename"))
-            {
-                const std::string newName = m_renamedInputActionName;
-                if (newName.empty() || IsDefaultInputAction(newName) ||
-                    std::find(m_customInputActions.begin(), m_customInputActions.end(), newName)
-                        != m_customInputActions.end())
-                {
-                    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                        "New action name is empty or already exists");
-                }
-                else if (m_inputMap.RenameAction(m_selectedCustomInputAction, newName))
-                {
-                    const std::string oldName = m_selectedCustomInputAction;
-                    for (std::string& action : m_customInputActions)
-                    {
-                        if (action == oldName) action = newName;
-                    }
-                    if (m_rebindAction == oldName) m_rebindAction = newName;
-                    m_selectedCustomInputAction = newName;
-                    (void)SaveInputSettings();
-                }
-            }
-            ImGui::SameLine();
-            if (ImGui::Button("Delete"))
-            {
-                const std::string removed = m_selectedCustomInputAction;
-                m_inputMap.ClearAction(removed);
-                m_customInputActions.erase(
-                    std::remove(m_customInputActions.begin(), m_customInputActions.end(), removed),
-                    m_customInputActions.end());
-                if (m_rebindAction == removed) m_rebindAction.clear();
-                m_selectedCustomInputAction = m_customInputActions.empty()
-                    ? std::string{} : m_customInputActions.front();
-                if (!m_selectedCustomInputAction.empty())
-                {
-                    std::snprintf(m_renamedInputActionName,
-                        sizeof(m_renamedInputActionName), "%s",
-                        m_selectedCustomInputAction.c_str());
-                }
-                (void)SaveInputSettings();
-            }
-        }
-
-        ImGui::Separator();
-        if (ImGui::Button("Reset All to Defaults"))
-        {
-            m_inputMap = InputMap::CreateDefaultMovementMap();
-            m_customInputActions.clear();
-            m_selectedCustomInputAction.clear();
-            m_rebindAction.clear();
-            (void)SaveInputSettings();
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                "Input actions restored to default bindings");
-        }
-        ImGui::TextDisabled("Keys cannot be shared by different actions. Settings save to the project.");
-    }
-    ImGui::End();
-}
-
+// Input Settings UI is implemented by EditorInputSettingsPanel.
 
 void EditorApplication::DrawCodeRelationshipGraph()
 {
