@@ -2,6 +2,7 @@
 #include "Editor/EditorDockSpacePanel.hpp"
 #include "Editor/EditorInspectorPanel.hpp"
 #include "Editor/EditorStudioBrandingPanel.hpp"
+#include "Editor/EditorUnsavedSceneDialogPanel.hpp"
 #include "Editor/EditorTheme.hpp"
 #include "Editor/EditorThemePreferences.hpp"
 #include "Editor/EditorThemeFile.hpp"
@@ -2518,36 +2519,9 @@ void EditorApplication::ApplyPendingSceneChange()
 
 void EditorApplication::DrawUnsavedChangesModal()
 {
-    if (m_pendingSceneChange == 0) return;
-    ImGui::OpenPopup("Unsaved Scene Changes");
-    if (ImGui::BeginPopupModal("Unsaved Scene Changes", nullptr,
-        ImGuiWindowFlags_AlwaysAutoResize))
-    {
-        ImGui::TextUnformatted("The current scene has unsaved changes.");
-        ImGui::TextUnformatted("Save before switching scenes?");
-        if (ImGui::Button("Save", ImVec2(110.0F, 0.0F)))
-        {
-            if (SaveScene())
-            {
-                ApplyPendingSceneChange();
-                ImGui::CloseCurrentPopup();
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Discard", ImVec2(110.0F, 0.0F)))
-        {
-            ApplyPendingSceneChange();
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(110.0F, 0.0F)))
-        {
-            m_pendingSceneChange = 0;
-            m_pendingScenePath.clear();
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
+    m_unsavedSceneDialogPanel.Draw(m_pendingSceneChange, m_pendingScenePath,
+        [this]() { return SaveScene(); },
+        [this]() { ApplyPendingSceneChange(); });
 }
 
 void EditorApplication::RequestExit()
