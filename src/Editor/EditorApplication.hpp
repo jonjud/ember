@@ -15,6 +15,7 @@
 #include "Engine/Scripting/ScriptRuntime.hpp"
 #include "Editor/EditorContext.hpp"
 #include "Editor/EditorStatusBar.hpp"
+#include "Editor/EditorConsolePanel.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -90,7 +91,6 @@ private:
     void DrawInputSettings();
     void DrawProjectSettings();
     void DrawCodeRelationshipGraph();
-    void DrawConsoleWindow();
     void DrawDocumentationCenter();
     void OpenContextualHelp(const std::string& topic);
     void DrawScriptSourceEditor();
@@ -138,8 +138,6 @@ private:
     AudioEngine m_audio;
     Logger m_logger{2048};
     Logger m_runtimeLogger{2048};
-    char m_logTextFilter[128]{};
-    int m_logLevelFilter = 0;
     AudioSoundHandle m_audioPreviewSound{};
     std::string m_audioPreviewAssetId;
     SDL_Renderer* m_renderer = nullptr;
@@ -230,7 +228,7 @@ private:
     bool m_snapTransforms = false;
     bool m_showPhysicsDebugOverlay = false;
     bool m_resetDockLayoutRequested = false;
-    bool m_showConsoleWindow = true;
+    EditorConsolePanel m_consolePanel;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
     MarkdownRenderer m_markdownRenderer;
