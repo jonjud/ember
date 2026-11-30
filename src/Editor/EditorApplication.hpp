@@ -22,6 +22,7 @@
 #include "Editor/EditorScriptSourcePanel.hpp"
 #include "Editor/EditorSceneHierarchyPanel.hpp"
 #include "Editor/EditorInputSettingsPanel.hpp"
+#include "Editor/EditorProjectSettingsPanel.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -235,6 +236,7 @@ private:
     EditorScriptSourcePanel m_scriptSourcePanel;
     EditorSceneHierarchyPanel m_sceneHierarchyPanel;
     EditorInputSettingsPanel m_inputSettingsPanel;
+    EditorProjectSettingsPanel m_projectSettingsPanel;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
     MarkdownRenderer m_markdownRenderer;
