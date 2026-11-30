@@ -1014,14 +1014,15 @@ void EditorApplication::Render()
     DrawInputSettings();
     DrawProjectSettings();
     DrawCodeRelationshipGraph();
-    m_consolePanel.Draw(CreateEditorContext());
+    EditorContext editorContext = CreateEditorContext();
+    m_consolePanel.Draw(editorContext);
     DrawDocumentationCenter();
     DrawScriptSourceEditor();
     DrawViewport();
     DrawUnsavedChangesModal();
     DrawUnsavedScriptExitModal();
 
-    DrawEditorStatusBar(CreateEditorContext());
+    DrawEditorStatusBar(editorContext);
 
     ImGui::Render();
     const EditorColor canvas = GetActiveThemePalette().canvasBackground;
