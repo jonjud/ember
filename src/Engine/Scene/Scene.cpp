@@ -184,7 +184,7 @@ void Scene::BuildPhysicsWorld() noexcept
                 continue;
             }
 
-            const auto addCollider = [this, handle, pixelsToMeters](const Collider2D& entry)
+            const auto addCollider = [this, handle](const Collider2D& entry)
             {
                 switch (entry.shape)
                 {
