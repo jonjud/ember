@@ -39,9 +39,7 @@ public:
         std::uint8_t red,
         std::uint8_t green,
         std::uint8_t blue,
-        std::uint8_t alpha = 255,
-        const Vector2& pivot = {0.5F, 0.5F},
-        bool legacyPivot = false);
+        std::uint8_t alpha = 255);
     void DrawFilledRect(
         const Transform2D& transform,
         const Camera2D& camera,
@@ -49,7 +47,9 @@ public:
         std::uint8_t red,
         std::uint8_t green,
         std::uint8_t blue,
-        std::uint8_t alpha = 255);
+        std::uint8_t alpha = 255,
+        const Vector2& pivot = {0.5F, 0.5F},
+        bool legacyPivot = false);
     [[nodiscard]] TextureHandle LoadTexture(const std::string& filePath, const TextureImportSettings& settings = {});
     void DestroyTexture(TextureHandle texture);
     void DrawTexture(TextureHandle texture, float x, float y, float width, float height);
