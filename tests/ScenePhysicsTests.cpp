@@ -369,6 +369,23 @@ int main()
         "Disabling physics interpolation returns the authoritative simulated transform");
     interpolationScene.Stop();
 
+    ember::Scene pivotScene("Sprite Physics Pivot Test");
+    auto& pivotEntity = pivotScene.CreateEntity("Centered Sprite");
+    pivotEntity.GetTransform().position = {10.0F, 20.0F};
+    pivotEntity.GetRenderComponent().size = {80.0F, 40.0F};
+    pivotEntity.GetRenderComponent().pivot = {0.5F, 0.5F};
+    auto& pivotBody = pivotEntity.AddComponent<ember::PhysicsBody2D>();
+    pivotBody.type = ember::PhysicsBodyType2D::Static;
+    pivotEntity.AddComponent<ember::CircleCollider2D>().radius = 6.0F;
+    const ember::EntityId pivotEntityId = pivotEntity.GetId();
+    pivotScene.Start();
+    const auto centeredPivotHit = pivotScene.RaycastClosest({50.0F, 0.0F}, {0.0F, 80.0F});
+    const auto legacyTopLeftMiss = pivotScene.RaycastClosest({10.0F, -10.0F}, {0.0F, 20.0F});
+    Check(centeredPivotHit && centeredPivotHit->entity == pivotEntityId &&
+        !legacyTopLeftMiss,
+        "New center-pivot sprite places its physics body at the visual center, not the top-left");
+    pivotScene.Stop();
+
     ember::Scene reverseLookupScene("Physics Handle Reverse Lookup Test");
     auto& firstLookupBody = reverseLookupScene.CreateEntity("First");
     firstLookupBody.GetTransform().position = {-100.0F, 0.0F};
