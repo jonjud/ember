@@ -6,6 +6,7 @@
 #include "Engine/Scripting/ScriptComponent.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <limits>
 #include <stdexcept>
@@ -1001,17 +1002,24 @@ std::optional<Transform2D> Scene::GetWorldTransform(EntityId id) const
     const Entity* entity = FindEntity(id);
     if (entity == nullptr) return std::nullopt;
 
-    Transform2D world = entity->m_transform;
-    EntityId parentId = entity->m_parentId;
-    std::size_t depth = 1;
-    while (parentId != 0)
+    // Keep the original root-to-leaf composition order. A fixed stack array
+    // avoids heap allocation while bounding malformed or excessively deep chains.
+    std::array<const Entity*, kMaximumHierarchyDepth> chain{};
+    std::size_t count = 0;
+    for (const Entity* current = entity; current != nullptr;)
     {
-        if (depth >= kMaximumHierarchyDepth) return std::nullopt;
-        const Entity* parent = FindEntity(parentId);
-        if (parent == nullptr) return std::nullopt;
-        world = CombineTransforms(parent->m_transform, world);
-        parentId = parent->m_parentId;
-        ++depth;
+        if (count >= chain.size()) return std::nullopt;
+        chain[count++] = current;
+        if (current->m_parentId == 0) break;
+        current = FindEntity(current->m_parentId);
+        if (current == nullptr) return std::nullopt;
+    }
+
+    Transform2D world = chain[count - 1]->m_transform;
+    while (count > 1)
+    {
+        --count;
+        world = CombineTransforms(world, chain[count - 1]->m_transform);
     }
     return world;
 }
