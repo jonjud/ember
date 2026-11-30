@@ -40,4 +40,4 @@ Provide a small runtime-facing 2D audio foundation while keeping miniaudio types
 ## Final automated verification
 - Windows CI #219 passes the complete build and all engine tests.
 - Scene tests verify that a hand-edited sidecar containing a traversal source such as `../outside.wav` is rejected by metadata loading and does not enter the AssetRegistry. The normal metadata writer independently refuses to create such a sidecar.
-- The remaining verification is interactive Editor behavior; see [AUDIO_RUNTIME_VERIFICATION.md](AUDIO_RUNTIME_VERIFICATION.md).
+- Interactive Editor verification was completed manually on Windows. The detailed maintainer checklist is kept under `docs/dev/` and is not part of the offline user documentation.
