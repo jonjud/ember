@@ -224,6 +224,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorStatusBar.cpp
     src/Editor/EditorConsolePanel.cpp
     src/Editor/EditorExportWindowsPanel.cpp
+    src/Editor/EditorNewProjectPanel.cpp
     src/Editor/KnowledgeHub.cpp
     src/Editor/CompilationDatabase.cpp
     src/Editor/LspMessageCodec.cpp
