@@ -245,7 +245,7 @@ bool SceneSerializer::Load(
 
         std::ifstream input(filePath, std::ios::binary);
         if (!input) return Fail(error, "Could not open scene file.");
-        std::string serialized(static_cast<std::size_t>(fileSize) + 1U, '\\0');
+        std::string serialized(static_cast<std::size_t>(fileSize) + 1U, '\0');
         input.read(serialized.data(), static_cast<std::streamsize>(serialized.size()));
         const auto bytesRead = static_cast<std::size_t>(input.gcount());
         if (bytesRead > kMaximumSceneFileBytes)
