@@ -157,7 +157,12 @@ Json ToJson(const Entity& entity, const ComponentRegistry* componentRegistry)
             {"size", {render.size.x, render.size.y}},
             {"tint", {render.red, render.green, render.blue, render.alpha}},
             {"visible", render.visible},
-            {"texture_asset_id", render.textureAssetId}
+            {"texture_asset_id", render.textureAssetId},
+            {"sorting_order", render.sortingOrder},
+            {"flip_x", render.flipX},
+            {"flip_y", render.flipY},
+            {"pivot", {render.pivot.x, render.pivot.y}},
+            {"legacy_pivot", render.legacyPivot}
         }}
     };
 
@@ -366,6 +371,30 @@ bool SceneSerializer::LoadFromString(
 
             render.visible = renderJson.at("visible").get<bool>();
             render.textureAssetId = renderJson.at("texture_asset_id").get<std::string>();
+            if (renderJson.contains("sorting_order"))
+            {
+                const Json& order = renderJson.at("sorting_order");
+                if (!order.is_number_integer() ||
+                    order.get<std::int64_t>() < std::numeric_limits<int>::min() ||
+                    order.get<std::int64_t>() > std::numeric_limits<int>::max())
+                    return Fail(error, "Scene contains an invalid render sorting order.");
+                render.sortingOrder = order.get<int>();
+            }
+            if (renderJson.contains("flip_x")) render.flipX = renderJson.at("flip_x").get<bool>();
+            if (renderJson.contains("flip_y")) render.flipY = renderJson.at("flip_y").get<bool>();
+            if (renderJson.contains("pivot"))
+            {
+                if (!ReadVector2(renderJson.at("pivot"), render.pivot) ||
+                    render.pivot.x < 0.0F || render.pivot.x > 1.0F ||
+                    render.pivot.y < 0.0F || render.pivot.y > 1.0F)
+                    return Fail(error, "Scene contains an invalid render pivot.");
+                render.legacyPivot = renderJson.value("legacy_pivot", false);
+            }
+            else
+            {
+                render.pivot = {0.0F, 0.0F};
+                render.legacyPivot = true;
+            }
             // TextureHandle is deliberately not deserialized; it belongs to a live renderer.
             entity->SetActive(active);
 

@@ -94,6 +94,24 @@ float SnapValue(float value, float increment)
     return increment > 0.0F ? std::round(value / increment) * increment : value;
 }
 
+ember::Vector2 GetEditorRenderPivotWorld(
+    const ember::Transform2D& transform, const ember::RenderComponent2D& render)
+{
+    if (!render.visible && render.textureAssetId.empty()) return transform.position;
+    const ember::Vector2 pivot = render.legacyPivot
+        ? ember::Vector2{0.5F, 0.5F} : render.pivot;
+    const ember::Vector2 offset{
+        render.size.x * transform.scale.x * pivot.x,
+        render.size.y * transform.scale.y * pivot.y
+    };
+    const float cosine = std::cos(transform.rotation);
+    const float sine = std::sin(transform.rotation);
+    return {
+        transform.position.x + offset.x * cosine - offset.y * sine,
+        transform.position.y + offset.x * sine + offset.y * cosine
+    };
+}
+
 std::optional<std::filesystem::path> ResolveProjectScenePath(
     const std::filesystem::path& projectFilePath,
     const ember::ProjectConfiguration& projectConfiguration,
@@ -1738,7 +1756,12 @@ void EditorApplication::DrawInspector()
                     selectedEntities.front()->GetRenderComponent().blue,
                     selectedEntities.front()->GetRenderComponent().alpha
                 };
+                int sortingOrder = selectedEntities.front()->GetRenderComponent().sortingOrder;
+                bool flipX = selectedEntities.front()->GetRenderComponent().flipX;
+                bool flipY = selectedEntities.front()->GetRenderComponent().flipY;
+                Vector2 pivot = selectedEntities.front()->GetRenderComponent().pivot;
                 bool visibleMixed = false, sizeMixed = false, tintMixed = false;
+                bool sortingMixed = false, flipXMixed = false, flipYMixed = false, pivotMixed = false;
                 for (const Entity* selected : selectedEntities)
                 {
                     const auto& value = selected->GetRenderComponent();
@@ -1746,6 +1769,10 @@ void EditorApplication::DrawInspector()
                     sizeMixed = sizeMixed || value.size.x != renderSize.x || value.size.y != renderSize.y;
                     tintMixed = tintMixed || value.red != tint[0] || value.green != tint[1] ||
                         value.blue != tint[2] || value.alpha != tint[3];
+                    sortingMixed = sortingMixed || value.sortingOrder != sortingOrder;
+                    flipXMixed = flipXMixed || value.flipX != flipX;
+                    flipYMixed = flipYMixed || value.flipY != flipY;
+                    pivotMixed = pivotMixed || value.pivot.x != pivot.x || value.pivot.y != pivot.y;
                 }
                 showMixed(visibleMixed);
                 if (visibleMixed) ImGui::SameLine();
@@ -1773,6 +1800,40 @@ void EditorApplication::DrawInspector()
                         render.green = static_cast<std::uint8_t>(green);
                         render.blue = static_cast<std::uint8_t>(blue);
                         render.alpha = static_cast<std::uint8_t>(alpha);
+                    });
+                    MarkSceneDirty();
+                }
+                showMixed(sortingMixed);
+                if (sortingMixed) ImGui::SameLine();
+                if (ImGui::DragInt("Sorting Order", &sortingOrder))
+                {
+                    applyAll([sortingOrder](Entity& selected) { selected.GetRenderComponent().sortingOrder = sortingOrder; });
+                    MarkSceneDirty();
+                }
+                showMixed(flipXMixed);
+                if (flipXMixed) ImGui::SameLine();
+                if (ImGui::Checkbox("Flip X", &flipX))
+                {
+                    applyAll([flipX](Entity& selected) { selected.GetRenderComponent().flipX = flipX; });
+                    MarkSceneDirty();
+                }
+                showMixed(flipYMixed);
+                if (flipYMixed) ImGui::SameLine();
+                if (ImGui::Checkbox("Flip Y", &flipY))
+                {
+                    applyAll([flipY](Entity& selected) { selected.GetRenderComponent().flipY = flipY; });
+                    MarkSceneDirty();
+                }
+                showMixed(pivotMixed);
+                if (pivotMixed) ImGui::SameLine();
+                if (ImGui::DragFloat2("Physics Pivot", &pivot.x, 0.01F, 0.0F, 1.0F))
+                {
+                    pivot.x = std::clamp(pivot.x, 0.0F, 1.0F);
+                    pivot.y = std::clamp(pivot.y, 0.0F, 1.0F);
+                    applyAll([pivot](Entity& selected) {
+                        auto& render = selected.GetRenderComponent();
+                        render.pivot = pivot;
+                        render.legacyPivot = false;
                     });
                     MarkSceneDirty();
                 }
@@ -2071,6 +2132,16 @@ void EditorApplication::DrawInspector()
                 render.green = static_cast<std::uint8_t>(std::clamp(color[1], 0, 255));
                 render.blue = static_cast<std::uint8_t>(std::clamp(color[2], 0, 255));
                 render.alpha = static_cast<std::uint8_t>(std::clamp(color[3], 0, 255));
+                MarkSceneDirty();
+            }
+            TrackInspectorEdit(ImGui::DragInt("Sorting Order", &render.sortingOrder));
+            if (ImGui::Checkbox("Flip X", &render.flipX)) MarkSceneDirty();
+            if (ImGui::Checkbox("Flip Y", &render.flipY)) MarkSceneDirty();
+            if (ImGui::DragFloat2("Physics Pivot", &render.pivot.x, 0.01F, 0.0F, 1.0F))
+            {
+                render.pivot.x = std::clamp(render.pivot.x, 0.0F, 1.0F);
+                render.pivot.y = std::clamp(render.pivot.y, 0.0F, 1.0F);
+                render.legacyPivot = false;
                 MarkSceneDirty();
             }
 
@@ -3694,10 +3765,7 @@ void EditorApplication::DrawViewport()
                 {
                     const auto transform = activeScene.GetWorldTransform(selected->GetId()).value_or(selected->GetTransform());
                     const auto& render = selected->GetRenderComponent();
-                    const Vector2 origin{
-                        transform.position.x + render.size.x * transform.scale.x * 0.5F,
-                        transform.position.y + render.size.y * transform.scale.y * 0.5F
-                    };
+                    const Vector2 origin = GetEditorRenderPivotWorld(transform, render);
                     const Vector2 originScreenWorld = m_viewportCamera.WorldToScreen(origin);
                     const ImVec2 originScreen{
                         canvasMin.x + originScreenWorld.x,
@@ -3793,10 +3861,7 @@ void EditorApplication::DrawViewport()
                     m_dragStartEntityRotation = transform.rotation;
                     m_dragStartEntityScale = transform.scale;
                     const auto& render = entity->GetRenderComponent();
-                    const Vector2 pivot{
-                        transform.position.x + render.size.x * transform.scale.x * 0.5F,
-                        transform.position.y + render.size.y * transform.scale.y * 0.5F
-                    };
+                    const Vector2 pivot = GetEditorRenderPivotWorld(transform, render);
                     const Vector2 mouseOffset = worldMouse - pivot;
                     m_dragStartMouseAngle = std::atan2(mouseOffset.y, mouseOffset.x);
                 }
@@ -3814,19 +3879,22 @@ void EditorApplication::DrawViewport()
                         render.size.x * transform.scale.x,
                         render.size.y * transform.scale.y
                     };
-                    const Vector2 center{
-                        transform.position.x + scaledSize.x * 0.5F,
-                        transform.position.y + scaledSize.y * 0.5F
-                    };
+                    const Vector2 pivot = GetEditorRenderPivotWorld(transform, render);
+                    const Vector2 normalizedPivot = render.legacyPivot
+                        ? Vector2{0.5F, 0.5F} : render.pivot;
                     const float cosine = std::cos(transform.rotation);
                     const float sine = std::sin(transform.rotation);
-                    const Vector2 offset = worldMouse - center;
+                    const Vector2 offset = worldMouse - pivot;
                     const Vector2 localPoint{
                         offset.x * cosine + offset.y * sine,
                         -offset.x * sine + offset.y * cosine
                     };
-                    if (std::abs(localPoint.x) <= std::abs(scaledSize.x) * 0.5F &&
-                        std::abs(localPoint.y) <= std::abs(scaledSize.y) * 0.5F)
+                    const float left = -scaledSize.x * normalizedPivot.x;
+                    const float right = scaledSize.x * (1.0F - normalizedPivot.x);
+                    const float top = -scaledSize.y * normalizedPivot.y;
+                    const float bottom = scaledSize.y * (1.0F - normalizedPivot.y);
+                    if (localPoint.x >= std::min(left, right) && localPoint.x <= std::max(left, right) &&
+                        localPoint.y >= std::min(top, bottom) && localPoint.y <= std::max(top, bottom))
                         hitEntity = entity.GetId();
                 });
                 if (hitEntity != 0) m_entitySelection.SelectOnly(hitEntity);
@@ -3854,10 +3922,7 @@ void EditorApplication::DrawViewport()
                 if (m_draggingRotationGizmo)
                 {
                     const auto& render = entity->GetRenderComponent();
-                    const Vector2 pivot{
-                        transform.position.x + render.size.x * transform.scale.x * 0.5F,
-                        transform.position.y + render.size.y * transform.scale.y * 0.5F
-                    };
+                    const Vector2 pivot = GetEditorRenderPivotWorld(transform, render);
                     const Vector2 mouseOffset = worldMouse - pivot;
                     const float currentAngle = std::atan2(mouseOffset.y, mouseOffset.x);
                     const float angleDelta = std::atan2(
@@ -3985,27 +4050,43 @@ void EditorApplication::DrawViewport()
         drawList->AddLine(toCanvas({0.0F, top}), toCanvas({0.0F, bottom}), ToImU32(palette.viewportAxis), 1.5F);
         drawList->AddLine(toCanvas({left, 0.0F}), toCanvas({right, 0.0F}), ToImU32(palette.viewportAxis), 1.5F);
 
-        activeScene.ForEachEntity([&](const Entity& entity)
+        std::vector<const Entity*> renderEntities;
+        activeScene.ForEachEntity([&renderEntities](const Entity& entity)
         {
+            if (entity.IsActive() && entity.GetRenderComponent().visible)
+                renderEntities.push_back(&entity);
+        });
+        std::sort(renderEntities.begin(), renderEntities.end(),
+            [](const Entity* left, const Entity* right)
+            {
+                const int leftOrder = left->GetRenderComponent().sortingOrder;
+                const int rightOrder = right->GetRenderComponent().sortingOrder;
+                return leftOrder != rightOrder ? leftOrder < rightOrder : left->GetId() < right->GetId();
+            });
+        for (const Entity* entityPointer : renderEntities)
+        {
+            const Entity& entity = *entityPointer;
             const auto& render = entity.GetRenderComponent();
-            if (!entity.IsActive() || !render.visible) return;
 
             const auto transform = activeScene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
             const Vector2 scaledSize{
                 render.size.x * transform.scale.x,
                 render.size.y * transform.scale.y
             };
-            const Vector2 center{
-                transform.position.x + scaledSize.x * 0.5F,
-                transform.position.y + scaledSize.y * 0.5F
+            const Vector2 effectivePivot = render.legacyPivot
+                ? Vector2{0.5F, 0.5F} : render.pivot;
+            const Vector2 pivotOffset{
+                scaledSize.x * effectivePivot.x,
+                scaledSize.y * effectivePivot.y
             };
+            const Vector2 center = GetEditorRenderPivotWorld(transform, render);
             const float cosine = std::cos(transform.rotation);
             const float sine = std::sin(transform.rotation);
-            const float halfWidth = scaledSize.x * 0.5F;
-            const float halfHeight = scaledSize.y * 0.5F;
             const Vector2 localCorners[4]{
-                {-halfWidth, -halfHeight}, {halfWidth, -halfHeight},
-                {halfWidth, halfHeight}, {-halfWidth, halfHeight}
+                {-pivotOffset.x, -pivotOffset.y},
+                {scaledSize.x - pivotOffset.x, -pivotOffset.y},
+                {scaledSize.x - pivotOffset.x, scaledSize.y - pivotOffset.y},
+                {-pivotOffset.x, scaledSize.y - pivotOffset.y}
             };
             ImVec2 corners[4]{};
             for (int i = 0; i < 4; ++i)
@@ -4063,6 +4144,16 @@ void EditorApplication::DrawViewport()
                         }
                     }
                 }
+                if (render.flipX)
+                {
+                    std::swap(uvTopLeft, uvTopRight);
+                    std::swap(uvBottomLeft, uvBottomRight);
+                }
+                if (render.flipY)
+                {
+                    std::swap(uvTopLeft, uvBottomLeft);
+                    std::swap(uvTopRight, uvBottomRight);
+                }
                 drawList->AddImageQuad(
                     textureId,
                     corners[0], corners[1], corners[2], corners[3],
@@ -4086,7 +4177,7 @@ void EditorApplication::DrawViewport()
                 const ImVec2 labelPosition{corners[0].x, corners[0].y - 18.0F};
                 drawList->AddText(labelPosition, ToImU32(palette.entitySelectedLabel), entity.GetName().c_str());
             }
-        });
+        }
 
         // UI Canvas is a screen-space layer rendered after world entities.
         // The first active, valid Canvas in stable EntityId order defines the
@@ -4227,13 +4318,28 @@ void EditorApplication::DrawViewport()
                 if (body == nullptr || !body->enabled) return;
 
                 const Transform2D transform = activeScene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
+                const auto& render = entity.GetRenderComponent();
+                Vector2 bodyOrigin = transform.position;
+                if (!render.legacyPivot && (render.visible || !render.textureAssetId.empty()))
+                {
+                    const Vector2 pivotOffset{
+                        render.size.x * transform.scale.x * render.pivot.x,
+                        render.size.y * transform.scale.y * render.pivot.y
+                    };
+                    const float pivotCosine = std::cos(transform.rotation);
+                    const float pivotSine = std::sin(transform.rotation);
+                    bodyOrigin = bodyOrigin + Vector2{
+                        pivotOffset.x * pivotCosine - pivotOffset.y * pivotSine,
+                        pivotOffset.x * pivotSine + pivotOffset.y * pivotCosine
+                    };
+                }
                 const float bodyCosine = std::cos(transform.rotation);
                 const float bodySine = std::sin(transform.rotation);
                 const auto localToWorld = [&](const Vector2& local)
                 {
                     return Vector2{
-                        transform.position.x + local.x * bodyCosine - local.y * bodySine,
-                        transform.position.y + local.x * bodySine + local.y * bodyCosine
+                        bodyOrigin.x + local.x * bodyCosine - local.y * bodySine,
+                        bodyOrigin.y + local.x * bodySine + local.y * bodyCosine
                     };
                 };
                 const auto drawCollider = [&](ColliderShape2D shape, const Vector2& offset,
@@ -4301,10 +4407,7 @@ void EditorApplication::DrawViewport()
             {
                 const auto transform = activeScene.GetWorldTransform(selected->GetId()).value_or(selected->GetTransform());
                 const auto& render = selected->GetRenderComponent();
-                const Vector2 origin{
-                    transform.position.x + render.size.x * transform.scale.x * 0.5F,
-                    transform.position.y + render.size.y * transform.scale.y * 0.5F
-                };
+                const Vector2 origin = GetEditorRenderPivotWorld(transform, render);
                 const ImVec2 pivot = toCanvas(origin);
                 if (m_gizmoMode == 1)
                 {

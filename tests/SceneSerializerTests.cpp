@@ -105,10 +105,17 @@ int main()
     visual.blue = 60;
     visual.alpha = 200;
     visual.visible = true;
+    visual.sortingOrder = 12;
+    visual.flipX = true;
+    visual.flipY = false;
+    visual.pivot = {0.5F, 0.5F};
     visual.textureAssetId = "asset-player-texture";
     visual.texture = ember::TextureHandle{999};
 
     auto& second = source.CreateEntity("Decoration");
+    Check(second.GetRenderComponent().pivot.x == 0.5F &&
+        second.GetRenderComponent().pivot.y == 0.5F && !second.GetRenderComponent().legacyPivot,
+        "New render components default to center physics pivot");
     second.GetTransform().position = {100.0F, 200.0F};
     auto& nestedDecoration = source.CreateEntity("Nested Decoration");
     nestedDecoration.GetTransform().position = {5.0F, 7.0F};
@@ -279,8 +286,11 @@ int main()
         Check(loadedVisual.size.x == 48.0F && loadedVisual.size.y == 32.0F &&
               loadedVisual.red == 20 && loadedVisual.green == 40 &&
               loadedVisual.blue == 60 && loadedVisual.alpha == 200 &&
-              loadedVisual.visible,
-              "Render component values survive round-trip");
+              loadedVisual.visible && loadedVisual.sortingOrder == 12 &&
+              loadedVisual.flipX && !loadedVisual.flipY &&
+              loadedVisual.pivot.x == 0.5F && loadedVisual.pivot.y == 0.5F &&
+              !loadedVisual.legacyPivot,
+              "Render values, sorting, flips and center pivot survive round-trip");
         const auto* generic = loadedPlayer->GetComponent<SerializableTestComponent>();
         Check(generic != nullptr && generic->value == 73,
               "Registered generic component data survives scene round-trip");
@@ -295,6 +305,12 @@ int main()
 
     const auto legacyPath = root / "legacy_component.emberscene";
     auto legacyDocument = savedDocument;
+    auto& legacyRender = legacyDocument["entities"][0]["render"];
+    legacyRender.erase("pivot");
+    legacyRender.erase("legacy_pivot");
+    legacyRender.erase("sorting_order");
+    legacyRender.erase("flip_x");
+    legacyRender.erase("flip_y");
     auto& legacyPayload = legacyDocument["entities"][0]["components"][0];
     legacyPayload.erase("version"); // Files from the previous format had no component version.
     legacyPayload["data"]["value"] = legacyPayload["data"]["amount"];
@@ -311,6 +327,11 @@ int main()
         ? legacyPlayer->GetComponent<SerializableTestComponent>() : nullptr;
     Check(legacyComponent != nullptr && legacyComponent->value == 73,
           "Legacy component values survive schema migration");
+    const auto* legacyVisual = legacyPlayer ? &legacyPlayer->GetRenderComponent() : nullptr;
+    Check(legacyVisual != nullptr && legacyVisual->legacyPivot &&
+        legacyVisual->pivot.x == 0.0F && legacyVisual->pivot.y == 0.0F &&
+        legacyVisual->sortingOrder == 0 && !legacyVisual->flipX && !legacyVisual->flipY,
+        "Legacy render data defaults to top-left physics origin and neutral sort/flip values");
 
     const auto legacyColliderPath = root / "legacy_box_collider.emberscene";
     ember::Scene legacySource("Legacy Box");

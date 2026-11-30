@@ -1,14 +1,33 @@
 #include "Engine/Renderer/Renderer2D.hpp"
+#include "Engine/Core/Logger.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
 
 #include <array>
 #include <cmath>
-#include <iostream>
+#include <sstream>
 
 namespace ember
 {
+namespace
+{
+class RendererLogStream
+{
+public:
+    explicit RendererLogStream(Logger* logger) : m_logger(logger) {}
+    ~RendererLogStream()
+    {
+        if (m_logger != nullptr) m_logger->Error("Renderer", m_message.str());
+    }
+    template <typename T>
+    RendererLogStream& operator<<(const T& value) { m_message << value; return *this; }
+private:
+    Logger* m_logger;
+    std::ostringstream m_message;
+};
+}
+
 Renderer2D::~Renderer2D()
 {
     Shutdown();
@@ -18,7 +37,7 @@ bool Renderer2D::Initialize(SDL_Window* window)
 {
     if (window == nullptr)
     {
-        std::cerr << "EMBER: Renderer2D requires a valid window.\n";
+        RendererLogStream{m_logger} << "EMBER: Renderer2D requires a valid window.\n";
         return false;
     }
 
@@ -30,14 +49,14 @@ bool Renderer2D::Initialize(SDL_Window* window)
     m_renderer = SDL_CreateRenderer(window, nullptr);
     if (m_renderer == nullptr)
     {
-        std::cerr << "EMBER: Renderer creation failed: " << SDL_GetError() << '\n';
+        RendererLogStream{m_logger} << "EMBER: Renderer creation failed: " << SDL_GetError() << '\n';
         return false;
     }
 
     // Prefer VSync to avoid an unrestricted render loop consuming a CPU core.
     if (!SDL_SetRenderVSync(m_renderer, 1))
     {
-        std::cerr << "EMBER: VSync could not be enabled: " << SDL_GetError() << '\n';
+        RendererLogStream{m_logger} << "EMBER: VSync could not be enabled: " << SDL_GetError() << '\n';
     }
 
     return true;
@@ -102,7 +121,9 @@ void Renderer2D::DrawFilledRect(
     std::uint8_t red,
     std::uint8_t green,
     std::uint8_t blue,
-    std::uint8_t alpha)
+    std::uint8_t alpha,
+    const Vector2& pivot,
+    bool legacyPivot)
 {
     if (m_renderer == nullptr)
     {
@@ -113,20 +134,20 @@ void Renderer2D::DrawFilledRect(
         size.x * transform.scale.x,
         size.y * transform.scale.y
     };
-    const Vector2 center{
-        transform.position.x + scaledSize.x * 0.5F,
-        transform.position.y + scaledSize.y * 0.5F
-    };
-
-    const float halfWidth = scaledSize.x * 0.5F;
-    const float halfHeight = scaledSize.y * 0.5F;
+    const Vector2 effectivePivot = legacyPivot ? Vector2{0.5F, 0.5F} : pivot;
+    const Vector2 pivotOffset{scaledSize.x * effectivePivot.x, scaledSize.y * effectivePivot.y};
     const float cosine = std::cos(transform.rotation);
     const float sine = std::sin(transform.rotation);
+    const Vector2 worldPivot{
+        transform.position.x + pivotOffset.x * cosine - pivotOffset.y * sine,
+        transform.position.y + pivotOffset.x * sine + pivotOffset.y * cosine
+    };
+
     const std::array<Vector2, 4> localCorners{
-        Vector2{-halfWidth, -halfHeight},
-        Vector2{ halfWidth, -halfHeight},
-        Vector2{ halfWidth,  halfHeight},
-        Vector2{-halfWidth,  halfHeight}
+        Vector2{-pivotOffset.x, -pivotOffset.y},
+        Vector2{scaledSize.x - pivotOffset.x, -pivotOffset.y},
+        Vector2{scaledSize.x - pivotOffset.x, scaledSize.y - pivotOffset.y},
+        Vector2{-pivotOffset.x, scaledSize.y - pivotOffset.y}
     };
 
     const SDL_FColor color{
@@ -141,8 +162,8 @@ void Renderer2D::DrawFilledRect(
     {
         const Vector2& corner = localCorners[i];
         const Vector2 worldCorner{
-            center.x + corner.x * cosine - corner.y * sine,
-            center.y + corner.x * sine + corner.y * cosine
+            worldPivot.x + corner.x * cosine - corner.y * sine,
+            worldPivot.y + corner.x * sine + corner.y * cosine
         };
         const Vector2 screenCorner = camera.WorldToScreen(worldCorner);
         vertices[i] = SDL_Vertex{
@@ -163,14 +184,14 @@ TextureHandle Renderer2D::LoadTexture(
 {
     if (m_renderer == nullptr || filePath.empty())
     {
-        std::cerr << "EMBER: Cannot load a texture without an initialized renderer and file path.\n";
+        RendererLogStream{m_logger} << "EMBER: Cannot load a texture without an initialized renderer and file path.\n";
         return {};
     }
 
     SDL_Surface* surface = IMG_Load(filePath.c_str());
     if (surface == nullptr)
     {
-        std::cerr << "EMBER: Failed to load image '" << filePath << "': " << SDL_GetError() << '\n';
+        RendererLogStream{m_logger} << "EMBER: Failed to load image '" << filePath << "': " << SDL_GetError() << '\n';
         return {};
     }
 
@@ -180,7 +201,7 @@ TextureHandle Renderer2D::LoadTexture(
         uploadSurface = SDL_ConvertSurface(surface, SDL_PIXELFORMAT_RGBA32);
         if (uploadSurface == nullptr)
         {
-            std::cerr << "EMBER: Failed to convert image for premultiplied alpha '" << filePath
+            RendererLogStream{m_logger} << "EMBER: Failed to convert image for premultiplied alpha '" << filePath
                       << "': " << SDL_GetError() << '\n';
             SDL_DestroySurface(surface);
             return {};
@@ -188,7 +209,7 @@ TextureHandle Renderer2D::LoadTexture(
 
         if (SDL_MUSTLOCK(uploadSurface) && !SDL_LockSurface(uploadSurface))
         {
-            std::cerr << "EMBER: Failed to lock image for alpha processing '" << filePath
+            RendererLogStream{m_logger} << "EMBER: Failed to lock image for alpha processing '" << filePath
                       << "': " << SDL_GetError() << '\n';
             SDL_DestroySurface(uploadSurface);
             SDL_DestroySurface(surface);
@@ -224,7 +245,7 @@ TextureHandle Renderer2D::LoadTexture(
 
     if (texture == nullptr)
     {
-        std::cerr << "EMBER: Failed to create texture from '" << filePath << "': " << SDL_GetError() << '\n';
+        RendererLogStream{m_logger} << "EMBER: Failed to create texture from '" << filePath << "': " << SDL_GetError() << '\n';
         return {};
     }
 
@@ -233,7 +254,7 @@ TextureHandle Renderer2D::LoadTexture(
         : SDL_SCALEMODE_NEAREST;
     if (!SDL_SetTextureScaleMode(texture, scaleMode))
     {
-        std::cerr << "EMBER: Failed to apply texture filtering for '" << filePath
+        RendererLogStream{m_logger} << "EMBER: Failed to apply texture filtering for '" << filePath
                   << "': " << SDL_GetError() << '\n';
         SDL_DestroyTexture(texture);
         return {};
@@ -241,7 +262,7 @@ TextureHandle Renderer2D::LoadTexture(
 
     if (settings.premultiplyAlpha && !SDL_SetTextureBlendMode(texture, SDL_BLENDMODE_BLEND_PREMULTIPLIED))
     {
-        std::cerr << "EMBER: Failed to apply premultiplied alpha blending for '" << filePath
+        RendererLogStream{m_logger} << "EMBER: Failed to apply premultiplied alpha blending for '" << filePath
                   << "': " << SDL_GetError() << '\n';
         SDL_DestroyTexture(texture);
         return {};
@@ -289,9 +310,13 @@ void Renderer2D::DrawTexture(
     std::uint8_t red,
     std::uint8_t green,
     std::uint8_t blue,
-    std::uint8_t alpha)
+    std::uint8_t alpha,
+    bool flipX,
+    bool flipY,
+    const Vector2& pivot,
+    bool legacyPivot)
 {
-    DrawTexture(texture, transform, camera, size, {}, {}, red, green, blue, alpha);
+    DrawTexture(texture, transform, camera, size, {}, {}, red, green, blue, alpha, flipX, flipY, pivot, legacyPivot);
 }
 
 void Renderer2D::DrawTexture(
@@ -304,7 +329,11 @@ void Renderer2D::DrawTexture(
     std::uint8_t red,
     std::uint8_t green,
     std::uint8_t blue,
-    std::uint8_t alpha)
+    std::uint8_t alpha,
+    bool flipX,
+    bool flipY,
+    const Vector2& pivot,
+    bool legacyPivot)
 {
     if (m_renderer == nullptr) return;
     const auto iterator = m_textures.find(texture.id);
@@ -314,15 +343,23 @@ void Renderer2D::DrawTexture(
         size.x * transform.scale.x,
         size.y * transform.scale.y
     };
-    const Vector2 worldCenter{
-        transform.position.x + scaledSize.x * 0.5F,
-        transform.position.y + scaledSize.y * 0.5F
+    const Vector2 effectivePivot = legacyPivot ? Vector2{0.5F, 0.5F} : pivot;
+    const Vector2 pivotOffset{scaledSize.x * effectivePivot.x, scaledSize.y * effectivePivot.y};
+    const float cosine = std::cos(transform.rotation);
+    const float sine = std::sin(transform.rotation);
+    const Vector2 worldPivot{
+        transform.position.x + pivotOffset.x * cosine - pivotOffset.y * sine,
+        transform.position.y + pivotOffset.x * sine + pivotOffset.y * cosine
     };
     const Vector2 screenSize = camera.WorldToScreenSize(scaledSize);
-    const Vector2 screenCenter = camera.WorldToScreen(worldCenter);
+    const Vector2 screenPivot = camera.WorldToScreen(worldPivot);
+    const SDL_FPoint rotationPivot{
+        screenSize.x * effectivePivot.x,
+        screenSize.y * effectivePivot.y
+    };
     const SDL_FRect destination{
-        screenCenter.x - screenSize.x * 0.5F,
-        screenCenter.y - screenSize.y * 0.5F,
+        screenPivot.x - rotationPivot.x,
+        screenPivot.y - rotationPivot.y,
         screenSize.x,
         screenSize.y
     };
@@ -358,8 +395,10 @@ void Renderer2D::DrawTexture(
         source,
         &destination,
         screenRotation,
-        nullptr,
-        SDL_FLIP_NONE);
+        &rotationPivot,
+        static_cast<SDL_FlipMode>(
+            (flipX ? SDL_FLIP_HORIZONTAL : SDL_FLIP_NONE) |
+            (flipY ? SDL_FLIP_VERTICAL : SDL_FLIP_NONE)));
 
     SDL_SetTextureColorMod(iterator->second, 255, 255, 255);
     SDL_SetTextureAlphaMod(iterator->second, 255);
