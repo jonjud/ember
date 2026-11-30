@@ -29,9 +29,9 @@ void EditorDockSpacePanel::Draw(bool& resetLayoutRequested)
     ImGui::PopStyleVar(3);
 
     const ImGuiID dockspaceId = ImGui::GetID("EMBERMainDockSpace");
-    if (m_resetDockLayoutRequested || ImGui::DockBuilderGetNode(dockspaceId) == nullptr)
+    if (resetLayoutRequested || ImGui::DockBuilderGetNode(dockspaceId) == nullptr)
     {
-        m_resetDockLayoutRequested = false;
+        resetLayoutRequested = false;
         ImGui::DockBuilderRemoveNode(dockspaceId);
         ImGui::DockBuilderAddNode(dockspaceId,
             static_cast<ImGuiDockNodeFlags>(
