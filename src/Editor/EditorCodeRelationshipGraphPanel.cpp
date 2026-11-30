@@ -2,6 +2,7 @@
 
 #include <imgui.h>
 #include <imgui_internal.h>
+#include <SDL3/SDL.h>
 
 #include <algorithm>
 #include <cctype>
