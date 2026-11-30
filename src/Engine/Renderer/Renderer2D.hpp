@@ -39,7 +39,9 @@ public:
         std::uint8_t red,
         std::uint8_t green,
         std::uint8_t blue,
-        std::uint8_t alpha = 255);
+        std::uint8_t alpha = 255,
+        const Vector2& pivot = {0.5F, 0.5F},
+        bool legacyPivot = false);
     void DrawFilledRect(
         const Transform2D& transform,
         const Camera2D& camera,
@@ -63,7 +65,9 @@ public:
         std::uint8_t blue = 255,
         std::uint8_t alpha = 255,
         bool flipX = false,
-        bool flipY = false);
+        bool flipY = false,
+        const Vector2& pivot = {0.5F, 0.5F},
+        bool legacyPivot = false);
     void DrawTexture(
         TextureHandle texture,
         const Transform2D& transform,
@@ -74,7 +78,9 @@ public:
         std::uint8_t blue = 255,
         std::uint8_t alpha = 255,
         bool flipX = false,
-        bool flipY = false);
+        bool flipY = false,
+        const Vector2& pivot = {0.5F, 0.5F},
+        bool legacyPivot = false);
     void DrawDebugText(float x, float y, const std::string& text,
         std::uint8_t red = 255, std::uint8_t green = 255,
         std::uint8_t blue = 255, std::uint8_t alpha = 255);

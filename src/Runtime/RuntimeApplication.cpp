@@ -269,7 +269,8 @@ void RuntimeApplication::Render()
             if (animation != nullptr && animation->IsConfigurationValid())
                 m_renderer.DrawTexture(texture->second, worldTransform, m_camera,
                     visual.size, animation->GetSourcePosition(), animation->GetSourceSize(),
-                    visual.red, visual.green, visual.blue, visual.alpha, visual.flipX, visual.flipY);
+                    visual.red, visual.green, visual.blue, visual.alpha, visual.flipX, visual.flipY,
+                    visual.pivot, visual.legacyPivot);
             else
                 m_renderer.DrawTexture(texture->second, worldTransform, m_camera,
                     visual.size, visual.red, visual.green, visual.blue, visual.alpha, visual.flipX, visual.flipY);
@@ -277,7 +278,8 @@ void RuntimeApplication::Render()
         else if (visual.textureAssetId.empty())
         {
             m_renderer.DrawFilledRect(worldTransform, m_camera, visual.size,
-                visual.red, visual.green, visual.blue, visual.alpha);
+                visual.red, visual.green, visual.blue, visual.alpha,
+                visual.pivot, visual.legacyPivot);
         }
     }
 
