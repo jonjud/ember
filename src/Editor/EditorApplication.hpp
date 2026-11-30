@@ -20,6 +20,7 @@
 #include "Editor/EditorNewProjectPanel.hpp"
 #include "Editor/EditorDocumentationPanel.hpp"
 #include "Editor/EditorScriptSourcePanel.hpp"
+#include "Editor/EditorSceneHierarchyPanel.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -87,7 +88,6 @@ private:
     void DrawMenuBar();
     void DrawDockSpace();
     void DrawStudioBrandingModal();
-    void DrawSceneHierarchy();
     void DrawInspector();
     void DrawAssetBrowser();
     void DrawInputSettings();
@@ -233,6 +233,7 @@ private:
     EditorNewProjectPanel m_newProjectPanel;
     EditorDocumentationPanel m_documentationPanel;
     EditorScriptSourcePanel m_scriptSourcePanel;
+    EditorSceneHierarchyPanel m_sceneHierarchyPanel;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
     MarkdownRenderer m_markdownRenderer;
