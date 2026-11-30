@@ -11,12 +11,16 @@ namespace ember {
 class ClangdSession {
 public:
  enum class State { Stopped, Starting, Ready, Failed };
+ enum class IndexingState { Unknown, Indexing, Complete };
  ClangdSession()=default;~ClangdSession()=default;
  ClangdSession(const ClangdSession&)=delete;ClangdSession& operator=(const ClangdSession&)=delete;
  [[nodiscard]] bool Start(const std::filesystem::path& executable,const std::filesystem::path& projectRoot,const std::filesystem::path& compilationDatabasePath,const std::vector<std::string>& extraArguments = {});
  [[nodiscard]] bool Pump();void Stop() noexcept;
  [[nodiscard]] State GetState()const noexcept{return m_state;}
  [[nodiscard]] bool HasDiagnostics()const noexcept{return m_hasDiagnostics;}
+ [[nodiscard]] IndexingState GetIndexingState()const noexcept{return m_indexingState;}
+ [[nodiscard]] int GetIndexingPercentage()const noexcept{return m_indexingPercentage;}
+ [[nodiscard]] const std::string& GetIndexingMessage()const noexcept{return m_indexingMessage;}
  [[nodiscard]] const nlohmann::json& GetDiagnostics()const noexcept{return m_diagnostics;}
  [[nodiscard]] const std::filesystem::path& GetTranslationUnit()const noexcept{return m_translationUnit;}
  [[nodiscard]] const std::string& GetError()const noexcept{return m_error;}
@@ -47,6 +51,7 @@ private:
  std::filesystem::path m_translationUnit;std::string m_documentUri,m_error;
  nlohmann::json m_diagnostics=nlohmann::json::array();int m_nextRequestId=1;bool m_hasDiagnostics=false;
  bool m_supportsCallHierarchy=false,m_callHierarchyComplete=false,m_incomingCallsComplete=false,m_outgoingCallsComplete=false;
+ IndexingState m_indexingState=IndexingState::Unknown; int m_indexingPercentage=0; std::string m_indexingMessage;
  nlohmann::json m_callHierarchyItems=nlohmann::json::array(),m_incomingCalls=nlohmann::json::array(),m_outgoingCalls=nlohmann::json::array();
  std::string m_callHierarchyError,m_incomingCallsError,m_outgoingCallsError;std::map<int,PendingRequest> m_pendingRequests;
 };

@@ -3125,6 +3125,30 @@ void EditorApplication::DrawProjectSettings()
         ImGui::EndDisabled();
         if (!m_clangdSessionStatus.empty())
             ImGui::TextWrapped("%s", m_clangdSessionStatus.c_str());
+        if (m_clangdSession &&
+            m_clangdSession->GetIndexingState() == ClangdSession::IndexingState::Indexing)
+        {
+            ImGui::Text("Background index: %s",
+                m_clangdSession->GetIndexingMessage().c_str());
+            const float progress = static_cast<float>(
+                m_clangdSession->GetIndexingPercentage()) / 100.0F;
+            ImGui::ProgressBar(progress, ImVec2(-1.0F, 0.0F));
+            if (ImGui::SmallButton("Cancel indexing"))
+            {
+                // clangd exposes cancellation for individual LSP requests, not
+                // its project-wide background-index queue. Stop the optional
+                // process to cancel that work without blocking the Editor.
+                m_clangdSession->Stop();
+                m_clangdSession.reset();
+                m_clangdSessionStatus = "Indexing cancelled; clangd stopped.";
+            }
+        }
+        else if (m_clangdSession &&
+            m_clangdSession->GetIndexingState() == ClangdSession::IndexingState::Complete)
+        {
+            ImGui::Text("Background index complete: %s",
+                m_clangdSession->GetIndexingMessage().c_str());
+        }
         if (ImGui::Button("Save Project Settings"))
         {
             if (SaveProjectSettings())

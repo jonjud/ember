@@ -151,6 +151,26 @@ filters and real-clangd integration validation remain future work.
 Incoming and outgoing call-hierarchy requests retain independent error messages. A failed LSP response completes only its own request with an empty result and marks only that direction Partial; successful sibling requests remain Complete. The Editor displays each error beside coverage. A five-second per-request deadline now cancels stalled LSP requests and completes their direction as Partial. Unexpected clangd process exit also completes all outstanding requests with an error. Validation against a real clangd installation remains open.
 
 
+## Background indexing progress and cancellation
+
+The Editor advertises LSP work-done progress support and consumes clangd's
+`backgroundIndexProgress` stream. The session tracks Unknown, Indexing and
+Complete states, the reported percentage and the latest message; the Editor
+shows a progress bar while the background index is active. The progress stream
+is optional, so an older or different language server may remain Unknown.
+
+The **Cancel indexing** action stops the optional clangd process. This is an
+intentional coarse-grained cancellation boundary: clangd exposes cancellation
+for individual LSP requests, but not a portable request to cancel its entire
+project-wide background-index queue. Stopping clangd therefore also ends
+semantic queries until the user starts a new session. The Editor remains
+responsive because indexing runs in the external process and is pumped
+incrementally from the frame loop.
+
+A deterministic fake-server test covers begin/report/end notifications. This
+validates protocol handling, not real clangd performance or complete project
+coverage.
+
 ## Request lifecycle and failure handling
 
 Call-hierarchy requests have a bounded five-second deadline. On timeout,

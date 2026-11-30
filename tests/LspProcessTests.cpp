@@ -72,6 +72,30 @@ int RunFakeServer()
             const nlohmann::json diagnostic = {
                 {"range", range}, {"severity", 1}, {"message", "fixture diagnostic"}
             };
+            const auto sendNotification = [](const nlohmann::json& message) {
+                std::string frame;
+                if (!ember::LspMessageCodec::Encode(message, frame)) return false;
+                std::cout.write(frame.data(), static_cast<std::streamsize>(frame.size()));
+                std::cout.flush();
+                return true;
+            };
+            const std::string token = "backgroundIndexProgress";
+            if (!sendNotification({
+                {"jsonrpc", "2.0"}, {"method", "$/progress"},
+                {"params", {{"token", token}, {"value", {
+                    {"kind", "begin"}, {"title", "Indexing"}, {"percentage", 0}
+                }}}}
+            })) return 6;
+            if (!sendNotification({
+                {"jsonrpc", "2.0"}, {"method", "$/progress"},
+                {"params", {{"token", token}, {"value", {
+                    {"kind", "report"}, {"message", "2/2"}, {"percentage", 100}
+                }}}}
+            })) return 7;
+            if (!sendNotification({
+                {"jsonrpc", "2.0"}, {"method", "$/progress"},
+                {"params", {{"token", token}, {"value", {{"kind", "end"}}}}}
+            })) return 8;
             outgoing = {
                 {"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"},
                 {"params", {{"uri", uri}, {"diagnostics", nlohmann::json::array({diagnostic})}}}
@@ -236,6 +260,10 @@ int main(int argc, char** argv)
     }), "initializes LSP, opens the first translation unit and receives diagnostics");
     Check(session.GetDiagnostics().size() == 1,
         "collects publishDiagnostics for the opened translation unit");
+    Check(session.GetIndexingState() == ember::ClangdSession::IndexingState::Complete &&
+        session.GetIndexingPercentage() == 100 &&
+        session.GetIndexingMessage() == "2/2",
+        "tracks clangd background-index begin, report and end progress notifications");
     Check(session.SupportsCallHierarchy(), "detects call-hierarchy capability from server initialization");
 
     Check(session.RequestCallHierarchy(0, 5), "sends prepareCallHierarchy for a source position");

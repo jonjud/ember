@@ -1,5 +1,6 @@
 #include "Editor/ClangdSession.hpp"
 #include "Editor/CompilationDatabase.hpp"
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <system_error>
@@ -25,6 +26,7 @@ bool ReadSource(const std::filesystem::path& p,std::string& out,std::string& err
 bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath,const std::vector<std::string>& extraArguments){
  Stop();m_error.clear();m_codec.Reset();m_diagnostics=nlohmann::json::array();m_hasDiagnostics=false;m_nextRequestId=1;
  m_supportsCallHierarchy=false;m_callHierarchyComplete=false;m_incomingCallsComplete=false;m_outgoingCallsComplete=false;
+ m_indexingState=IndexingState::Unknown;m_indexingPercentage=0;m_indexingMessage.clear();
  m_callHierarchyItems=nlohmann::json::array();m_incomingCalls=nlohmann::json::array();m_outgoingCalls=nlohmann::json::array();m_callHierarchyError.clear();m_incomingCallsError.clear();m_outgoingCallsError.clear();m_pendingRequests.clear();
  CompilationDatabase db;if(!db.Load(dbPath)){m_error=db.GetError();m_state=State::Failed;return false;}
  m_translationUnit=db.GetCommands().front().file;std::string source;if(!ReadSource(m_translationUnit,source,m_error)){m_state=State::Failed;return false;}
@@ -32,7 +34,7 @@ bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem
  std::vector<std::string> arguments{"--compile-commands-dir="+PathUtf8(dbDir),"--background-index"};arguments.insert(arguments.end(),extraArguments.begin(),extraArguments.end());
  if(!m_process.Start(exe,arguments,project)){m_error=m_process.GetError();m_state=State::Failed;return false;}
  m_documentUri=FileUri(m_translationUnit);
- nlohmann::json init={{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","initialize"},{"params",{{"processId",nullptr},{"rootUri",FileUri(project)},{"clientInfo",{{"name","EMBER Editor"},{"version","0.1.0"}}},{"capabilities",{{"workspace",{{"configuration",true},{"workspaceFolders",true}}},{"textDocument",{{"publishDiagnostics",{{"relatedInformation",true}}},{"callHierarchy",{{"dynamicRegistration",false}}}}}}}}}};
+ nlohmann::json init={{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","initialize"},{"params",{{"processId",nullptr},{"rootUri",FileUri(project)},{"clientInfo",{{"name","EMBER Editor"},{"version","0.1.0"}}},{"capabilities",{{"window",{{"workDoneProgress",true},{"implicitWorkDoneProgressCreate",true}}},{"workspace",{{"configuration",true},{"workspaceFolders",true}}},{"textDocument",{{"publishDiagnostics",{{"relatedInformation",true}}},{"callHierarchy",{{"dynamicRegistration",false}}}}}}}}}};
  if(!Send(init)){m_state=State::Failed;m_process.Stop();return false;}m_state=State::Starting;return true;
 }
 bool ClangdSession::Send(const nlohmann::json& m){std::string frame;if(!LspMessageCodec::Encode(m,frame,&m_error))return false;if(!m_process.Write(frame)){m_error=m_process.GetError();return false;}return true;}
@@ -113,11 +115,24 @@ bool ClangdSession::Pump(){
  auto messages=m_codec.Feed(bytes);if(m_codec.HasError()){m_error=m_codec.GetError();FailPendingRequests(m_error);m_state=State::Failed;return false;}
  for(const auto& msg:messages){
   if(msg.contains("id")&&!msg.contains("method")){HandleResponse(msg);if(m_state==State::Failed)return false;continue;}
+  if(msg.value("method",std::string{})=="$/progress"){
+   const auto params=msg.find("params");
+   if(params!=msg.end()&&params->is_object()&&params->value("token",std::string{})=="backgroundIndexProgress"){
+    const auto value=params->find("value");
+    if(value!=params->end()&&value->is_object()){
+     const std::string kind=value->value("kind",std::string{});
+     if(kind=="begin"){m_indexingState=IndexingState::Indexing;m_indexingPercentage=0;m_indexingMessage=value->value("title",std::string{"Indexing"});}
+     else if(kind=="report"){m_indexingState=IndexingState::Indexing;if(value->contains("percentage")&&(*value)["percentage"].is_number())m_indexingPercentage=std::clamp(static_cast<int>((*value)["percentage"].get<double>()),0,100);if(value->contains("message")&&(*value)["message"].is_string())m_indexingMessage=(*value)["message"].get<std::string>();}
+     else if(kind=="end"){m_indexingState=IndexingState::Complete;m_indexingPercentage=100;if(value->contains("message")&&(*value)["message"].is_string())m_indexingMessage=(*value)["message"].get<std::string>();}
+    }
+   }
+   continue;
+  }
   if(msg.value("method",std::string{})=="textDocument/publishDiagnostics"){
    auto p=msg.find("params");if(p==msg.end()||!p->is_object()||!p->contains("uri")||!(*p)["uri"].is_string()||!p->contains("diagnostics")||!(*p)["diagnostics"].is_array())continue;
    if((*p)["uri"].get<std::string>()==m_documentUri){m_diagnostics=(*p)["diagnostics"];m_hasDiagnostics=true;}continue;
   }
-  if(msg.contains("id")&&msg.contains("method")){if(!Send({{"jsonrpc","2.0"},{"id",msg["id"]},{"result",nlohmann::json::array()}})){m_state=State::Failed;return false;}}
+  if(msg.contains("id")&&msg.contains("method")){const nlohmann::json result=msg["method"]=="window/workDoneProgress/create"?nlohmann::json(nullptr):nlohmann::json::array();if(!Send({{"jsonrpc","2.0"},{"id",msg["id"]},{"result",result}})){m_state=State::Failed;return false;}}
  }
  const auto now=std::chrono::steady_clock::now();
  for(auto it=m_pendingRequests.begin();it!=m_pendingRequests.end();){
