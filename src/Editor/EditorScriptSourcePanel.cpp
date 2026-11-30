@@ -92,7 +92,7 @@ void EditorScriptSourcePanel::Draw(EditorContext& context,
                     isDirty = false;
                     hasValidationResult = false;
                     validationMessage.clear();
-                    sourceBuffer.fill('\\0');
+                    sourceBuffer.fill('\0');
                     originalSource.clear();
                     assetId.clear();
                     sourcePath.clear();
