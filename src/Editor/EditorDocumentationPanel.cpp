@@ -41,7 +41,7 @@ void EditorDocumentationPanel::Draw(EditorContext& context, bool& isOpen,
             knowledgeHub.GetEngineVersion().empty() ? "version unavailable" : knowledgeHub.GetEngineVersion().c_str());
         if (!knowledgeHub.GetVersionWarning().empty())
         {
-            ImGui::PushStyleColor(ImGuiCol_Text, ToImVec4(context.themePalette.warning));
+            ImGui::PushStyleColor(ImGuiCol_Text, ToDocumentationColor(context.themePalette.warning));
             ImGui::TextWrapped("%s", knowledgeHub.GetVersionWarning().c_str());
             ImGui::PopStyleColor();
         }
@@ -75,8 +75,8 @@ void EditorDocumentationPanel::Draw(EditorContext& context, bool& isOpen,
                         if (ImGui::Selectable(page.title.c_str(), index == selectedPage))
                         {
                             selectedPage = index;
-                            std::string error;
-                            if (!knowledgeHub.ReadPage(index, content, error)) error = std::move(error);
+                            std::string pageError;
+                            if (!knowledgeHub.ReadPage(index, content, pageError)) error = std::move(pageError);
                             else error.clear();
                         }
                         ImGui::PopID();
