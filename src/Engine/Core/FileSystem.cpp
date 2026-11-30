@@ -20,7 +20,11 @@ std::string PathToUtf8(const std::filesystem::path& path)
 
 std::filesystem::path PathFromUtf8(std::string_view path)
 {
-    return std::filesystem::u8path(path.begin(), path.end());
+    std::u8string encoded;
+    encoded.reserve(path.size());
+    for (const unsigned char byte : path)
+        encoded.push_back(static_cast<char8_t>(byte));
+    return std::filesystem::path(encoded);
 }
 
 bool WriteFileAtomically(const std::filesystem::path& destination,

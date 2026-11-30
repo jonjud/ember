@@ -7,6 +7,20 @@
 
 namespace ember
 {
+namespace
+{
+std::filesystem::path PathFromUtf8(const std::string& value)
+{
+    std::u8string utf8;
+    utf8.reserve(value.size());
+    for (const unsigned char character : value)
+    {
+        utf8.push_back(static_cast<char8_t>(character));
+    }
+    return std::filesystem::path(utf8);
+}
+} // namespace
+
 bool CompilationDatabase::Load(const std::filesystem::path& databasePath)
 {
     m_commands.clear();
@@ -47,9 +61,9 @@ bool CompilationDatabase::Load(const std::filesystem::path& databasePath)
             }
 
             const std::filesystem::path rawDirectory =
-                std::filesystem::u8path(entry["directory"].get<std::string>());
+                PathFromUtf8(entry["directory"].get<std::string>());
             const std::filesystem::path rawFile =
-                std::filesystem::u8path(entry["file"].get<std::string>());
+                PathFromUtf8(entry["file"].get<std::string>());
             if (rawDirectory.empty() || rawFile.empty())
             {
                 m_error = "Compilation database entry " + std::to_string(index) +

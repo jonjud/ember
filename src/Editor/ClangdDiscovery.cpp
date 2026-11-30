@@ -13,6 +13,15 @@ namespace ember
 {
 namespace
 {
+std::filesystem::path PathFromUtf8(std::string_view value)
+{
+    std::u8string encoded;
+    encoded.reserve(value.size());
+    for (const unsigned char byte : value)
+        encoded.push_back(static_cast<char8_t>(byte));
+    return std::filesystem::path(encoded);
+}
+
 std::vector<std::filesystem::path> ExecutableCandidates(
     const std::filesystem::path& value)
 {
@@ -63,7 +72,7 @@ std::optional<std::filesystem::path> ClangdDiscovery::Find(
     if (!explicitPath.empty())
     {
         for (const auto& candidate : ExecutableCandidates(
-            std::filesystem::u8path(explicitPath)))
+            PathFromUtf8(explicitPath)))
             if (IsUsableExecutable(candidate))
                 return std::filesystem::absolute(candidate).lexically_normal();
     }
@@ -81,7 +90,7 @@ std::optional<std::filesystem::path> ClangdDiscovery::Find(
             start, end == std::string_view::npos ? searchPath.size() - start : end - start);
         if (!entry.empty())
         {
-            if (const auto found = FindInDirectory(std::filesystem::u8path(entry)))
+            if (const auto found = FindInDirectory(PathFromUtf8(entry)))
                 return found;
         }
         if (end == std::string_view::npos) break;
