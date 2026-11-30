@@ -2665,8 +2665,9 @@ void EditorApplication::DrawCodeRelationshipGraph()
 
 void EditorApplication::DrawProjectSettings()
 {
+    EditorContext context = CreateEditorContext();
     m_projectSettingsPanel.Draw(
-        CreateEditorContext(), m_projectFilePath, m_projectName, m_assetDirectory,
+        context, m_projectFilePath, m_projectName, m_assetDirectory,
         m_startupScenePath, m_clangdPath, m_compilationDatabasePath,
         m_compilationDatabaseStatus, m_clangdSession, m_clangdSessionStatus,
         [this]() { return SaveProjectSettings(); });
