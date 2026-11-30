@@ -154,6 +154,7 @@ public:
     int updates = 0;
     int destroys = 0;
     int uiClicks = 0;
+    bool throwUnknown = false;
 
     [[nodiscard]] std::unique_ptr<ember::Component> Clone() const override
     {
@@ -167,7 +168,9 @@ public:
 private:
     void ThrowIf(Callback callback) const
     {
-        if (throwOn == callback) throw std::runtime_error("intentional component callback failure");
+        if (throwOn != callback) return;
+        if (throwUnknown) throw 42;
+        throw std::runtime_error("intentional component callback failure");
     }
 };
 }
@@ -410,6 +413,10 @@ int main()
           createFaultScene.GetComponentDiagnostics().front().find("OnCreate") != std::string::npos &&
           createFaultLogger.Size() > 0,
         "OnCreate exceptions produce Component diagnostics and are logged");
+    createFaultScene.Start();
+    createFaultScene.Stop();
+    Check(createFault.creates == 2 && createFaultScene.GetComponentDiagnostics().size() == 1,
+        "A Component fault is reset for the next Scene run");
 
     ember::Scene updateFaultScene("Component OnUpdate Exception");
     auto& updateFaultEntity = updateFaultScene.CreateEntity("Update fault");
@@ -426,6 +433,21 @@ int main()
     Check(updateFaultScene.GetComponentDiagnostics().size() == 1 &&
           updateFaultScene.GetComponentDiagnostics().front().find("OnUpdate") != std::string::npos,
         "OnUpdate exceptions are exposed through Component diagnostics");
+
+    ember::Scene unknownFaultScene("Non-standard Component Exception");
+    auto& unknownFaultEntity = unknownFaultScene.CreateEntity("Unknown fault");
+    auto& unknownFault = unknownFaultEntity.AddComponent<ThrowingComponent>();
+    unknownFault.throwOn = ThrowingComponent::Callback::Update;
+    unknownFault.throwUnknown = true;
+    auto& unknownFaultPeer = unknownFaultEntity.AddComponent<CounterComponent>();
+    unknownFaultScene.Start();
+    unknownFaultScene.Update(0.016F);
+    unknownFaultScene.Update(0.016F);
+    unknownFaultScene.Stop();
+    Check(unknownFault.updates == 1 && unknownFaultPeer.updates == 2 &&
+          unknownFaultScene.GetComponentDiagnostics().size() == 1 &&
+          unknownFaultScene.GetComponentDiagnostics().front().find("unknown exception") != std::string::npos,
+        "Non-standard callback exceptions are contained and diagnosed");
 
     ember::Scene destroyFaultScene("Component OnDestroy Exception");
     auto& destroyFaultEntity = destroyFaultScene.CreateEntity("Destroy fault");
