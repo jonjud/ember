@@ -13,6 +13,7 @@
 #include "Engine/Project/ProjectConfiguration.hpp"
 #include "Engine/Project/ProjectExporter.hpp"
 #include "Engine/Scripting/ScriptRuntime.hpp"
+#include "Editor/EditorContext.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -120,6 +121,7 @@ private:
     void StartPlayMode();
     void StopPlayMode();
     [[nodiscard]] Scene& GetActiveScene();
+    [[nodiscard]] EditorContext CreateEditorContext();
     [[nodiscard]] bool SaveScene();
     void LoadScene();
     void RefreshAssets();

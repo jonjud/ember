@@ -4690,6 +4690,19 @@ Scene& EditorApplication::GetActiveScene()
     return m_isPlaying ? m_playScene : m_scene;
 }
 
+EditorContext EditorApplication::CreateEditorContext()
+{
+    return {
+        GetActiveScene(),
+        m_entitySelection,
+        m_componentRegistry,
+        m_assetRegistry,
+        m_projectConfiguration,
+        m_logger,
+        m_statusMessage
+    };
+}
+
 void EditorApplication::StartPlayMode()
 {
     if (m_isPlaying) return;
