@@ -144,6 +144,32 @@ public:
         destroyBlocked = VerifyBlocked(entity, scene);
     }
 };
+
+class ThrowingComponent final : public ember::Component
+{
+public:
+    enum class Callback { None, Create, Update, Destroy, UIButtonClicked };
+    Callback throwOn = Callback::None;
+    int creates = 0;
+    int updates = 0;
+    int destroys = 0;
+    int uiClicks = 0;
+
+    [[nodiscard]] std::unique_ptr<ember::Component> Clone() const override
+    {
+        return std::make_unique<ThrowingComponent>(*this);
+    }
+    void OnCreate(ember::Entity&) override { ++creates; ThrowIf(Callback::Create); }
+    void OnUpdate(ember::Entity&, float) override { ++updates; ThrowIf(Callback::Update); }
+    void OnDestroy(ember::Entity&) override { ++destroys; ThrowIf(Callback::Destroy); }
+    void OnUIButtonClicked(ember::Entity&) override { ++uiClicks; ThrowIf(Callback::UIButtonClicked); }
+
+private:
+    void ThrowIf(Callback callback) const
+    {
+        if (throwOn == callback) throw std::runtime_error("intentional component callback failure");
+    }
+};
 }
 
 int main()
@@ -363,6 +389,75 @@ int main()
     std::cerr << "[TRACE] before inputScene.Stop\\n" << std::flush;
     inputScene.Stop();
     std::cerr << "[TRACE] after inputScene.Stop\\n" << std::flush;
+
+
+    ember::Scene createFaultScene("Component OnCreate Exception");
+    ember::Logger createFaultLogger;
+    createFaultScene.SetLogger(&createFaultLogger);
+    auto& createFaultEntity = createFaultScene.CreateEntity("Create fault");
+    auto& createFault = createFaultEntity.AddComponent<ThrowingComponent>();
+    createFault.throwOn = ThrowingComponent::Callback::Create;
+    auto& createFaultPeer = createFaultEntity.AddComponent<CounterComponent>();
+    createFaultScene.Start();
+    createFaultScene.Update(0.016F);
+    createFaultScene.Stop();
+    Check(!createFaultScene.IsStarted() && createFault.creates == 1 &&
+          createFault.updates == 0 && createFault.destroys == 0 &&
+          createFaultPeer.creates == 1 && createFaultPeer.updates == 1 &&
+          createFaultPeer.destroys == 1,
+        "A throwing OnCreate faults only its Component and does not stop other callbacks");
+    Check(createFaultScene.GetComponentDiagnostics().size() == 1 &&
+          createFaultScene.GetComponentDiagnostics().front().find("OnCreate") != std::string::npos &&
+          createFaultLogger.Size() > 0,
+        "OnCreate exceptions produce Component diagnostics and are logged");
+
+    ember::Scene updateFaultScene("Component OnUpdate Exception");
+    auto& updateFaultEntity = updateFaultScene.CreateEntity("Update fault");
+    auto& updateFault = updateFaultEntity.AddComponent<ThrowingComponent>();
+    updateFault.throwOn = ThrowingComponent::Callback::Update;
+    auto& updateFaultPeer = updateFaultEntity.AddComponent<CounterComponent>();
+    updateFaultScene.Start();
+    updateFaultScene.Update(0.016F);
+    updateFaultScene.Update(0.016F);
+    updateFaultScene.Stop();
+    Check(updateFault.updates == 1 && updateFault.destroys == 0 &&
+          updateFaultPeer.updates == 2 && updateFaultPeer.destroys == 1,
+        "A throwing OnUpdate is disabled for the rest of the run while peers continue");
+    Check(updateFaultScene.GetComponentDiagnostics().size() == 1 &&
+          updateFaultScene.GetComponentDiagnostics().front().find("OnUpdate") != std::string::npos,
+        "OnUpdate exceptions are exposed through Component diagnostics");
+
+    ember::Scene destroyFaultScene("Component OnDestroy Exception");
+    auto& destroyFaultEntity = destroyFaultScene.CreateEntity("Destroy fault");
+    auto& destroyFault = destroyFaultEntity.AddComponent<ThrowingComponent>();
+    destroyFault.throwOn = ThrowingComponent::Callback::Destroy;
+    auto& destroyFaultPeer = destroyFaultEntity.AddComponent<CounterComponent>();
+    destroyFaultScene.Start();
+    destroyFaultScene.Stop();
+    Check(!destroyFaultScene.IsStarted() && destroyFault.destroys == 1 &&
+          destroyFaultPeer.destroys == 1,
+        "A throwing OnDestroy cannot prevent remaining Components from being destroyed");
+    Check(destroyFaultScene.GetComponentDiagnostics().size() == 1 &&
+          destroyFaultScene.GetComponentDiagnostics().front().find("OnDestroy") != std::string::npos,
+        "OnDestroy exceptions are exposed through Component diagnostics");
+
+    ember::Scene uiFaultScene("Component UI Callback Exception");
+    auto& uiFaultEntity = uiFaultScene.CreateEntity("UI callback fault");
+    auto& uiFault = uiFaultEntity.AddComponent<ThrowingComponent>();
+    uiFault.throwOn = ThrowingComponent::Callback::UIButtonClicked;
+    auto& uiFaultPeer = uiFaultEntity.AddComponent<CounterComponent>();
+    (void)uiFaultEntity.AddComponent<ember::UIButton2D>();
+    uiFaultScene.Start();
+    const bool uiFaultDispatched = uiFaultScene.DispatchUIButtonClicked(uiFaultEntity.GetId());
+    uiFaultScene.Update(0.016F);
+    uiFaultScene.Stop();
+    Check(uiFaultDispatched && uiFault.uiClicks == 1 && uiFault.updates == 0 &&
+          uiFault.destroys == 0 && uiFaultPeer.uiClicks == 1 && uiFaultPeer.updates == 1 &&
+          uiFaultPeer.destroys == 1,
+        "A throwing UI callback faults only its Component without escaping Scene dispatch");
+    Check(uiFaultScene.GetComponentDiagnostics().size() == 1 &&
+          uiFaultScene.GetComponentDiagnostics().front().find("OnUIButtonClicked") != std::string::npos,
+        "UI callback exceptions are exposed through Component diagnostics");
 
     if (g_failures != 0)
     {

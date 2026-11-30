@@ -15,19 +15,19 @@ public:
     virtual ~Component() = default;
     [[nodiscard]] virtual std::unique_ptr<Component> Clone() const = 0;
 
-    virtual void OnCreate(Entity& entity) noexcept { (void)entity; }
-    virtual void OnUpdate(Entity& entity, float deltaSeconds) noexcept
+    virtual void OnCreate(Entity& entity) { (void)entity; }
+    virtual void OnUpdate(Entity& entity, float deltaSeconds)
     {
         (void)entity;
         (void)deltaSeconds;
     }
-    virtual void OnUpdate(Entity& entity, float deltaSeconds, const InputActionState& input) noexcept
+    virtual void OnUpdate(Entity& entity, float deltaSeconds, const InputActionState& input)
     {
         (void)input;
         OnUpdate(entity, deltaSeconds);
     }
-    virtual void OnDestroy(Entity& entity) noexcept { (void)entity; }
+    virtual void OnDestroy(Entity& entity) { (void)entity; }
     // Called on components attached to the Entity whose UI Button was clicked.
-    virtual void OnUIButtonClicked(Entity& entity) noexcept { (void)entity; }
+    virtual void OnUIButtonClicked(Entity& entity) { (void)entity; }
 };
 } // namespace ember

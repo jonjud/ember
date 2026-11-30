@@ -6,6 +6,8 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstddef>
+#include <exception>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -54,6 +56,8 @@ public:
         auto component = std::make_unique<T>(std::forward<Args>(args)...);
         T& result = *component;
         m_components.push_back(std::move(component));
+        try { m_componentFaulted.push_back(false); }
+        catch (...) { m_components.pop_back(); throw; }
         return result;
     }
 
@@ -64,6 +68,8 @@ public:
         if (!component) throw std::invalid_argument("Cannot add a null component.");
         Component& result = *component;
         m_components.push_back(std::move(component));
+        try { m_componentFaulted.push_back(false); }
+        catch (...) { m_components.pop_back(); throw; }
         return result;
     }
 
@@ -86,7 +92,9 @@ public:
         const auto it = std::find_if(m_components.begin(), m_components.end(),
             [component](const std::unique_ptr<Component>& value) { return value.get() == component; });
         if (it == m_components.end()) return false;
+        const auto index = static_cast<std::size_t>(std::distance(m_components.begin(), it));
         m_components.erase(it);
+        if (index < m_componentFaulted.size()) m_componentFaulted.erase(m_componentFaulted.begin() + static_cast<std::ptrdiff_t>(index));
         return true;
     }
 
@@ -129,7 +137,9 @@ public:
                 return dynamic_cast<T*>(component.get()) != nullptr;
             });
         if (it == m_components.end()) return false;
+        const auto index = static_cast<std::size_t>(std::distance(m_components.begin(), it));
         m_components.erase(it);
+        if (index < m_componentFaulted.size()) m_componentFaulted.erase(m_componentFaulted.begin() + static_cast<std::ptrdiff_t>(index));
         return true;
     }
 
@@ -145,6 +155,7 @@ private:
     void CopyComponentsTo(Entity& destination) const
     {
         destination.m_components.reserve(m_components.size());
+        destination.m_componentFaulted.assign(m_components.size(), false);
         for (const auto& component : m_components)
         {
             auto copy = component->Clone();
@@ -153,29 +164,79 @@ private:
         }
     }
 
-    void StartComponents() noexcept
+    void StartComponents(std::vector<std::string>& diagnostics) noexcept
     {
         m_componentsStarted = true;
-        for (const auto& component : m_components) component->OnCreate(*this);
+        std::fill(m_componentFaulted.begin(), m_componentFaulted.end(), false);
+        for (std::size_t index = 0; index < m_components.size(); ++index)
+        {
+            try { m_components[index]->OnCreate(*this); }
+            catch (const std::exception& exception) { FaultComponent(index, "OnCreate", exception.what(), diagnostics); }
+            catch (...) { FaultComponent(index, "OnCreate", "unknown exception", diagnostics); }
+        }
     }
 
-    void UpdateComponents(float deltaSeconds) noexcept
+    void UpdateComponents(float deltaSeconds, std::vector<std::string>& diagnostics) noexcept
     {
-        for (const auto& component : m_components) component->OnUpdate(*this, deltaSeconds);
+        for (std::size_t index = 0; index < m_components.size(); ++index)
+        {
+            if (m_componentFaulted[index]) continue;
+            try { m_components[index]->OnUpdate(*this, deltaSeconds); }
+            catch (const std::exception& exception) { FaultComponent(index, "OnUpdate", exception.what(), diagnostics); }
+            catch (...) { FaultComponent(index, "OnUpdate", "unknown exception", diagnostics); }
+        }
     }
 
-    void UpdateComponents(float deltaSeconds, const InputActionState& input) noexcept
+    void UpdateComponents(float deltaSeconds, const InputActionState& input,
+        std::vector<std::string>& diagnostics) noexcept
     {
-        for (const auto& component : m_components)
-            component->OnUpdate(*this, deltaSeconds, input);
+        for (std::size_t index = 0; index < m_components.size(); ++index)
+        {
+            if (m_componentFaulted[index]) continue;
+            try { m_components[index]->OnUpdate(*this, deltaSeconds, input); }
+            catch (const std::exception& exception) { FaultComponent(index, "OnUpdate", exception.what(), diagnostics); }
+            catch (...) { FaultComponent(index, "OnUpdate", "unknown exception", diagnostics); }
+        }
     }
 
-    void DestroyComponents() noexcept
+    void DispatchUIButtonClicked(std::vector<std::string>& diagnostics) noexcept
+    {
+        for (std::size_t index = 0; index < m_components.size(); ++index)
+        {
+            if (m_componentFaulted[index]) continue;
+            try { m_components[index]->OnUIButtonClicked(*this); }
+            catch (const std::exception& exception) { FaultComponent(index, "OnUIButtonClicked", exception.what(), diagnostics); }
+            catch (...) { FaultComponent(index, "OnUIButtonClicked", "unknown exception", diagnostics); }
+        }
+    }
+
+    void DestroyComponents(std::vector<std::string>& diagnostics) noexcept
     {
         if (!m_componentsStarted) return;
-        for (auto it = m_components.rbegin(); it != m_components.rend(); ++it)
-            (*it)->OnDestroy(*this);
+        for (std::size_t index = m_components.size(); index > 0; --index)
+        {
+            const std::size_t componentIndex = index - 1;
+            if (m_componentFaulted[componentIndex]) continue;
+            try { m_components[componentIndex]->OnDestroy(*this); }
+            catch (const std::exception& exception) { FaultComponent(componentIndex, "OnDestroy", exception.what(), diagnostics); }
+            catch (...) { FaultComponent(componentIndex, "OnDestroy", "unknown exception", diagnostics); }
+        }
         m_componentsStarted = false;
+        std::fill(m_componentFaulted.begin(), m_componentFaulted.end(), false);
+    }
+
+    void FaultComponent(std::size_t index, const char* callback, const char* reason,
+        std::vector<std::string>& diagnostics) noexcept
+    {
+        if (index >= m_components.size() || m_componentFaulted[index]) return;
+        m_componentFaulted[index] = true;
+        try
+        {
+            diagnostics.push_back("Entity \"" + m_name + "\" (" + std::to_string(m_id) +
+                "), component[" + std::to_string(index) + "] faulted in " + callback +
+                ": " + reason);
+        }
+        catch (...) {}
     }
 
     EntityId m_id = 0;
@@ -185,6 +246,7 @@ private:
     RenderComponent2D m_renderComponent{};
     MovementComponent2D m_movementComponent{};
     std::vector<std::unique_ptr<Component>> m_components;
+    std::vector<bool> m_componentFaulted;
     bool m_componentsStarted = false;
     bool m_active = true;
 };

@@ -73,6 +73,7 @@ public:
     [[nodiscard]] bool IsAudioSourcePlaying(EntityId entity) const noexcept;
     [[nodiscard]] const std::vector<std::string>& GetAudioDiagnostics() const { return m_audioDiagnostics; }
     [[nodiscard]] const std::vector<std::string>& GetScriptDiagnostics() const { return m_scriptDiagnostics; }
+    [[nodiscard]] const std::vector<std::string>& GetComponentDiagnostics() const { return m_componentDiagnostics; }
     [[nodiscard]] std::size_t GetScriptInstanceCount() const { return m_scriptInstances.size(); }
     [[nodiscard]] std::size_t GetPhysicsJointCount() const { return m_physicsWorld ? m_physicsWorld->GetJointCount() : 0; }
     [[nodiscard]] const std::vector<std::string>& GetPhysicsDiagnostics() const { return m_physicsDiagnostics; }
@@ -145,6 +146,7 @@ private:
     std::size_t m_loggedAudioDiagnostics = 0;
     std::size_t m_loggedPhysicsDiagnostics = 0;
     std::size_t m_loggedScriptDiagnostics = 0;
+    std::size_t m_loggedComponentDiagnostics = 0;
     std::string m_name;
     EntityId m_nextEntityId = 1;
     std::map<EntityId, std::unique_ptr<Entity>> m_entities;
@@ -169,6 +171,7 @@ private:
     bool m_scriptRuntimeInitialized = false;
     std::vector<RuntimeScriptInstance> m_scriptInstances;
     std::vector<std::string> m_scriptDiagnostics;
+    std::vector<std::string> m_componentDiagnostics;
     std::map<EntityId, PhysicsBodyHandle> m_physicsBodies;
     std::vector<std::string> m_physicsDiagnostics;
     std::vector<SceneContactEvent2D> m_physicsContactEvents;
