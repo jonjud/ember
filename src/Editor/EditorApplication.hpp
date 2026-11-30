@@ -27,6 +27,7 @@
 #include "Editor/EditorDockSpacePanel.hpp"
 #include "Editor/EditorInspectorPanel.hpp"
 #include "Editor/EditorStudioBrandingPanel.hpp"
+#include "Editor/EditorUnsavedSceneDialogPanel.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -244,6 +245,7 @@ private:
     EditorAssetBrowserPanel m_assetBrowserPanel;
     EditorDockSpacePanel m_dockSpacePanel;
     EditorStudioBrandingPanel m_studioBrandingPanel;
+    EditorUnsavedSceneDialogPanel m_unsavedSceneDialogPanel;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
     MarkdownRenderer m_markdownRenderer;
