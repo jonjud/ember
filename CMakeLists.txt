@@ -365,6 +365,10 @@ ember_apply_warnings(ember_engine_core)
 
 if(BUILD_TESTING)
     ember_add_test(
+        NAME ember_file_system_tests
+        SOURCES tests/FileSystemTests.cpp
+    )
+    ember_add_test(
         NAME ember_editor_theme_tests
         SOURCES tests/EditorThemeTests.cpp
     )
