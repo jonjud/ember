@@ -1,0 +1,429 @@
+#include "Editor/EditorCodeRelationshipGraphPanel.hpp"
+
+#include <imgui.h>
+#include <imgui_internal.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cmath>
+#include <map>
+#include <string>
+#include <unordered_set>
+#include <utility>
+#include <vector>
+
+namespace ember
+{
+void EditorCodeRelationshipGraphPanel::Draw(
+    bool& showGraph, ClangdSession* clangdSession,
+    int& queryLine, int& queryCharacter, int& selectedSymbol,
+    bool& awaitingCalls, bool& incomingPending, bool& outgoingPending,
+    bool& requestHadFailure, std::string& selectedNodeId, char (&symbolFilter)[128],
+    std::unordered_set<std::string>& collapsedNodes, float& zoom, float& panX, float& panY,
+    std::string& status, nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph)
+{
+    if (!showGraph) return;
+    if (ImGui::Begin("Code Relationship Graph", &showGraph))
+    {
+        if (!clangdSession || clangdSession->GetState() != ClangdSession::State::Ready)
+        {
+            ImGui::TextDisabled("Start clangd in Project Settings and wait until it is ready.");
+        }
+        else if (!clangdSession->SupportsCallHierarchy())
+        {
+            ImGui::TextDisabled("The configured language server does not support call hierarchy.");
+        }
+        else
+        {
+            ImGui::TextWrapped("Query a symbol in the first translation unit opened by clangd. Results are compiler-aware call relationships, not a complete project-wide graph.");
+            ImGui::SetNextItemWidth(110.0F);
+            ImGui::InputInt("Line (0-based)", &queryLine);
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(110.0F);
+            ImGui::InputInt("Character", &queryCharacter);
+            ImGui::SameLine();
+            ImGui::BeginDisabled(queryLine < 0 || queryCharacter < 0 ||
+                awaitingCalls || !clangdSession->IsCallHierarchyComplete() &&
+                status == "Preparing symbol candidates...");
+            if (ImGui::Button("Find Symbol"))
+            {
+                codeGraph.Clear();
+                preparedItem = nlohmann::json();
+                selectedSymbol = 0;
+                selectedNodeId.clear();
+                collapsedNodes.clear();
+                symbolFilter[0] = 0;
+                awaitingCalls = false;
+                if (clangdSession->RequestCallHierarchy(queryLine, queryCharacter))
+                    status = "Preparing symbol candidates...";
+                else
+                    status = clangdSession->GetCallHierarchyError();
+            }
+            ImGui::EndDisabled();
+
+            if (status == "Preparing symbol candidates..." &&
+                clangdSession->IsCallHierarchyComplete())
+            {
+                const auto& items = clangdSession->GetCallHierarchyItems();
+                status = items.empty() ? "No symbol found at that source position."
+                    : "Found " + std::to_string(items.size()) + " symbol candidate(s). Select one and load its calls.";
+            }
+
+            const auto requestNodeCalls = [&](const nlohmann::json& item)
+            {
+                preparedItem = item;
+                incomingPending = clangdSession->RequestIncomingCalls(item);
+                outgoingPending = clangdSession->RequestOutgoingCalls(item);
+                requestHadFailure = !incomingPending || !outgoingPending;
+                if (!incomingPending)
+                    (void)codeGraph.AddIncomingCalls(item, nlohmann::json::array(), CodeGraphCoverage::Partial);
+                if (!outgoingPending)
+                    (void)codeGraph.AddOutgoingCalls(item, nlohmann::json::array(), CodeGraphCoverage::Partial);
+                awaitingCalls = incomingPending || outgoingPending;
+                status = awaitingCalls ? "Loading call relationships..." :
+                    clangdSession->GetCallHierarchyError();
+            };
+
+            const auto& items = clangdSession->GetCallHierarchyItems();
+            if (clangdSession->IsCallHierarchyComplete() && !items.empty())
+            {
+                ImGui::SeparatorText("Symbol Candidates");
+                for (std::size_t i = 0; i < items.size(); ++i)
+                {
+                    const std::string label = items[i].value("name", std::string("<unnamed>")) +
+                        "  [" + items[i].value("uri", std::string{}) + "]";
+                    ImGui::PushID(static_cast<int>(i));
+                    if (ImGui::Selectable(label.c_str(), selectedSymbol == static_cast<int>(i)))
+                        selectedSymbol = static_cast<int>(i);
+                    ImGui::PopID();
+                }
+                ImGui::BeginDisabled(awaitingCalls || selectedSymbol < 0 ||
+                    selectedSymbol >= static_cast<int>(items.size()));
+                if (ImGui::Button("Load Incoming + Outgoing Calls"))
+                {
+                    preparedItem = items[static_cast<std::size_t>(selectedSymbol)];
+                    std::string nodeId;
+                    (void)codeGraph.AddSymbol(preparedItem, &nodeId);
+                    selectedNodeId = nodeId;
+                    requestNodeCalls(preparedItem);
+                }
+                ImGui::EndDisabled();
+            }
+
+            if (incomingPending && clangdSession->AreIncomingCallsComplete())
+            {
+                const CodeGraphCoverage coverage = clangdSession->GetIncomingCallsError().empty()
+                    ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                if (coverage == CodeGraphCoverage::Partial) requestHadFailure = true;
+                if (!codeGraph.AddIncomingCalls(
+                    preparedItem, clangdSession->GetIncomingCalls(), coverage))
+                    requestHadFailure = true;
+                incomingPending = false;
+            }
+            if (outgoingPending && clangdSession->AreOutgoingCallsComplete())
+            {
+                const CodeGraphCoverage coverage = clangdSession->GetOutgoingCallsError().empty()
+                    ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                if (coverage == CodeGraphCoverage::Partial) requestHadFailure = true;
+                if (!codeGraph.AddOutgoingCalls(
+                    preparedItem, clangdSession->GetOutgoingCalls(), coverage))
+                    requestHadFailure = true;
+                outgoingPending = false;
+            }
+            if (awaitingCalls && !incomingPending && !outgoingPending)
+            {
+                awaitingCalls = false;
+                status = requestHadFailure
+                    ? "Graph expanded with partial call-hierarchy coverage. Check the clangd response and coverage indicators."
+                    : "Graph expanded. Empty results mean no calls were returned for this query, not project-wide completeness.";
+            }
+
+            if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
+            ImGui::SeparatorText("Graph Canvas");
+            ImGui::SetNextItemWidth(240.0F);
+            ImGui::InputTextWithHint("##GraphSymbolFilter", "Filter symbols by name...", symbolFilter, sizeof(symbolFilter));
+            ImGui::SameLine();
+            if (ImGui::Button("Clear Filter")) symbolFilter[0] = 0;
+            ImGui::SameLine();
+            if (ImGui::Button("Expand All")) collapsedNodes.clear();
+            const auto matchesGraphFilter = [&](const CodeGraphNode& node)
+            {
+                if (symbolFilter[0] == 0) return true;
+                std::string name = node.name;
+                std::string filter = symbolFilter;
+                std::transform(name.begin(), name.end(), name.begin(),
+                    [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                std::transform(filter.begin(), filter.end(), filter.begin(),
+                    [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
+                return name.find(filter) != std::string::npos;
+            };
+            std::unordered_set<std::string> visibleNodeIds;
+            for (const auto& [id, node] : codeGraph.GetNodes())
+                if (matchesGraphFilter(node)) visibleNodeIds.insert(id);
+            ImGui::SameLine();
+            ImGui::TextDisabled("%zu / %zu symbols", visibleNodeIds.size(), codeGraph.GetNodes().size());
+            if (codeGraph.GetNodes().empty())
+            {
+                ImGui::TextDisabled("Load a symbol's call relationships to display the graph.");
+            }
+            else
+            {
+                if (ImGui::Button("Zoom -"))
+                    zoom = std::max(0.35F, zoom / 1.2F);
+                ImGui::SameLine();
+                if (ImGui::Button("Zoom +"))
+                    zoom = std::min(2.5F, zoom * 1.2F);
+                ImGui::SameLine();
+                if (ImGui::Button("Reset View"))
+                {
+                    zoom = 1.0F;
+                    panX = 0.0F;
+                    panY = 0.0F;
+                }
+                ImGui::SameLine();
+                ImGui::TextDisabled("Zoom: %.0f%%", zoom * 100.0F);
+
+                ImGui::BeginChild("CodeRelationshipGraphCanvas", ImVec2(0.0F, 320.0F), true);
+                const ImVec2 canvasOrigin = ImGui::GetCursorScreenPos();
+                const ImVec2 canvasSize = ImGui::GetContentRegionAvail();
+                ImDrawList* drawList = ImGui::GetWindowDrawList();
+                const ImVec2 canvasEnd(canvasOrigin.x + canvasSize.x, canvasOrigin.y + canvasSize.y);
+                drawList->AddRectFilled(canvasOrigin, canvasEnd, IM_COL32(24, 28, 36, 255), 5.0F);
+                const ImVec2 canvasCenter(canvasOrigin.x + canvasSize.x * 0.5F,
+                    canvasOrigin.y + canvasSize.y * 0.5F);
+
+                // Zoom around the mouse position so the point under the cursor stays fixed.
+                if (ImGui::IsWindowHovered() && ImGui::GetIO().MouseWheel != 0.0F)
+                {
+                    const float oldZoom = zoom;
+                    const float newZoom = std::clamp(oldZoom * std::pow(1.15F, ImGui::GetIO().MouseWheel),
+                        0.35F, 2.5F);
+                    const ImVec2 mouse = ImGui::GetIO().MousePos;
+                    const float ratio = newZoom / oldZoom;
+                    panX = mouse.x - canvasCenter.x -
+                        (mouse.x - canvasCenter.x - panX) * ratio;
+                    panY = mouse.y - canvasCenter.y -
+                        (mouse.y - canvasCenter.y - panY) * ratio;
+                    zoom = newZoom;
+                }
+                if (ImGui::IsWindowHovered() && ImGui::IsMouseDragging(ImGuiMouseButton_Middle))
+                {
+                    const ImVec2 drag = ImGui::GetMouseDragDelta(ImGuiMouseButton_Middle);
+                    panX += drag.x;
+                    panY += drag.y;
+                    ImGui::ResetMouseDragDelta(ImGuiMouseButton_Middle);
+                }
+
+                const float nodeWidth = 176.0F * zoom;
+                const float nodeHeight = 48.0F * zoom;
+                const float centerX = canvasCenter.x + panX;
+                const float centerY = canvasCenter.y + panY;
+                const float columnOffset = std::max(105.0F, std::min(230.0F, canvasSize.x * 0.31F)) * zoom;
+                std::map<std::string, ImVec2> nodeCenters;
+                std::map<std::string, std::vector<std::pair<std::string, int>>> adjacency;
+                for (const auto& [edgeId, edge] : codeGraph.GetEdges())
+                {
+                    (void)edgeId;
+                    if (!visibleNodeIds.contains(edge.from) || !visibleNodeIds.contains(edge.to)) continue;
+                    adjacency[edge.from].emplace_back(edge.to, 1);
+                    adjacency[edge.to].emplace_back(edge.from, -1);
+                }
+
+                // Assign each connected node a depth and the side of the first edge
+                // from the selected symbol, so expanded layers remain readable.
+                std::map<std::string, int> nodeDepth;
+                std::map<std::string, int> nodeSide;
+                std::vector<std::string> traversal;
+                if (codeGraph.GetNodes().contains(selectedNodeId))
+                {
+                    nodeDepth[selectedNodeId] = 0;
+                    nodeSide[selectedNodeId] = 0;
+                    traversal.push_back(selectedNodeId);
+                    for (std::size_t cursor = 0; cursor < traversal.size(); ++cursor)
+                    {
+                        const std::string current = traversal[cursor];
+                        if (collapsedNodes.contains(current)) continue;
+                        const auto neighbors = adjacency.find(current);
+                        if (neighbors == adjacency.end()) continue;
+                        for (const auto& [neighbor, direction] : neighbors->second)
+                        {
+                            if (nodeDepth.contains(neighbor)) continue;
+                            nodeDepth[neighbor] = nodeDepth[current] + 1;
+                            nodeSide[neighbor] = nodeDepth[current] == 0
+                                ? direction : nodeSide[current];
+                            traversal.push_back(neighbor);
+                        }
+                    }
+                }
+                if (!collapsedNodes.empty())
+                {
+                    for (auto it = visibleNodeIds.begin(); it != visibleNodeIds.end();)
+                    {
+                        if (!nodeDepth.contains(*it)) it = visibleNodeIds.erase(it);
+                        else ++it;
+                    }
+                }
+                if (nodeDepth.contains(selectedNodeId))
+                    nodeCenters[selectedNodeId] = ImVec2(centerX, centerY);
+
+                std::map<std::pair<int, int>, std::vector<std::string>> graphLayers;
+                for (const auto& [id, node] : codeGraph.GetNodes())
+                {
+                    if (!visibleNodeIds.contains(id)) continue;
+                    const auto depth = nodeDepth.find(id);
+                    if (depth != nodeDepth.end() && depth->second > 0)
+                        graphLayers[{nodeSide[id], depth->second}].push_back(id);
+                }
+                for (const auto& [layer, ids] : graphLayers)
+                {
+                    const int side = layer.first;
+                    const int depth = layer.second;
+                    const float x = centerX + static_cast<float>(side * depth) * columnOffset;
+                    const float count = static_cast<float>(ids.size());
+                    const float spacing = std::min(76.0F * zoom,
+                        std::max(56.0F * zoom,
+                            (canvasSize.y - nodeHeight - 16.0F * zoom) /
+                                std::max(1.0F, count)));
+                    for (std::size_t i = 0; i < ids.size(); ++i)
+                    {
+                        const float y = centerY + (static_cast<float>(i) - (count - 1.0F) * 0.5F) * spacing;
+                        nodeCenters[ids[i]] = ImVec2(x, y);
+                    }
+                }
+
+                float fallbackY = centerY - canvasSize.y * 0.5F * zoom + 34.0F * zoom;
+                for (const auto& [id, node] : codeGraph.GetNodes())
+                {
+                    if (!visibleNodeIds.contains(id)) continue;
+                    if (!nodeCenters.contains(id))
+                    {
+                        nodeCenters[id] = ImVec2(centerX, fallbackY);
+                        fallbackY += nodeHeight + 8.0F * zoom;
+                    }
+                }
+
+                for (const auto& [edgeId, edge] : codeGraph.GetEdges())
+                {
+                    (void)edgeId;
+                    const auto from = nodeCenters.find(edge.from);
+                    const auto to = nodeCenters.find(edge.to);
+                    if (from == nodeCenters.end() || to == nodeCenters.end() ||
+                        !visibleNodeIds.contains(edge.from) || !visibleNodeIds.contains(edge.to)) continue;
+                    const ImVec2 start(from->second.x + (from->second.x < to->second.x ? nodeWidth * 0.5F : -nodeWidth * 0.5F),
+                        from->second.y);
+                    const ImVec2 finish(to->second.x + (from->second.x < to->second.x ? -nodeWidth * 0.5F : nodeWidth * 0.5F),
+                        to->second.y);
+                    drawList->AddLine(start, finish, IM_COL32(112, 145, 190, 220), 2.0F * zoom);
+                    const float direction = finish.x >= start.x ? 1.0F : -1.0F;
+                    const ImVec2 tip(finish.x, finish.y);
+                    drawList->AddTriangleFilled(tip,
+                        ImVec2(tip.x - direction * 9.0F * zoom, tip.y - 5.0F * zoom),
+                        ImVec2(tip.x - direction * 9.0F * zoom, tip.y + 5.0F * zoom),
+                        IM_COL32(150, 185, 230, 255));
+                }
+
+                for (const auto& [id, node] : codeGraph.GetNodes())
+                {
+                    if (!visibleNodeIds.contains(id)) continue;
+                    const ImVec2 center = nodeCenters.at(id);
+                    const ImVec2 minimum(center.x - nodeWidth * 0.5F, center.y - nodeHeight * 0.5F);
+                    const ImVec2 maximum(center.x + nodeWidth * 0.5F, center.y + nodeHeight * 0.5F);
+                    const bool selected = id == selectedNodeId;
+                    const ImU32 fill = selected ? IM_COL32(48, 91, 145, 255) : IM_COL32(48, 55, 68, 255);
+                    const ImU32 border = selected ? IM_COL32(125, 180, 245, 255) : IM_COL32(95, 108, 128, 255);
+                    drawList->AddRectFilled(minimum, maximum, fill, 6.0F * zoom);
+                    drawList->AddRect(minimum, maximum, border, 6.0F * zoom, 0,
+                        selected ? 2.0F * zoom : 1.0F * zoom);
+                    const std::string label = node.name.size() > 22 ? node.name.substr(0, 19) + "..." : node.name;
+                    const ImVec2 textSize = ImGui::CalcTextSize(label.c_str());
+                    drawList->AddText(ImVec2(center.x - textSize.x * 0.5F, center.y - textSize.y * 0.5F),
+                        IM_COL32(240, 244, 250, 255), label.c_str());
+                    if (ImGui::IsMouseHoveringRect(minimum, maximum))
+                    {
+                        ImGui::SetMouseCursor(ImGuiMouseCursor_Hand);
+                        ImGui::SetTooltip("%s\n%s", node.name.c_str(), node.uri.c_str());
+                        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+                            selectedNodeId = id;
+                    }
+                }
+                ImGui::EndChild();
+                ImGui::TextDisabled("Mouse wheel: zoom at cursor | Middle-drag: pan | Zoom buttons / Reset View are also available.");
+            }
+
+            ImGui::SeparatorText("Graph Nodes");
+            if (codeGraph.GetNodes().empty()) ImGui::TextDisabled("No graph nodes yet.");
+            for (const auto& [id, node] : codeGraph.GetNodes())
+            {
+                if (!matchesGraphFilter(node)) continue;
+                const std::string label = node.name + "  (" + node.uri + ":" +
+                    std::to_string(node.selectionRange.start.line + 1) + ")";
+                if (ImGui::Selectable(label.c_str(), selectedNodeId == id))
+                    selectedNodeId = id;
+            }
+            const auto selectedNode = codeGraph.GetNodes().find(selectedNodeId);
+            if (selectedNode != codeGraph.GetNodes().end())
+            {
+                ImGui::TextDisabled("Selected: %s", selectedNode->second.name.c_str());
+                ImGui::TextDisabled("Range: %d:%d - %d:%d",
+                    selectedNode->second.range.start.line + 1,
+                    selectedNode->second.range.start.character + 1,
+                    selectedNode->second.range.end.line + 1,
+                    selectedNode->second.range.end.character + 1);
+                ImGui::BeginDisabled(awaitingCalls);
+                if (ImGui::Button("Collapse Selected Branch"))
+                    collapsedNodes.insert(selectedNodeId);
+                ImGui::SameLine();
+                if (ImGui::Button("Expand Selected Node"))
+                {
+                    const auto toJsonPosition = [](const CodeGraphPosition& position)
+                    {
+                        return nlohmann::json{
+                            {"line", position.line},
+                            {"character", position.character}
+                        };
+                    };
+                    const CodeGraphNode& node = selectedNode->second;
+                    const nlohmann::json item = {
+                        {"name", node.name},
+                        {"kind", node.symbolKind},
+                        {"uri", node.uri},
+                        {"range", {
+                            {"start", toJsonPosition(node.range.start)},
+                            {"end", toJsonPosition(node.range.end)}
+                        }},
+                        {"selectionRange", {
+                            {"start", toJsonPosition(node.selectionRange.start)},
+                            {"end", toJsonPosition(node.selectionRange.end)}
+                        }}
+                    };
+                    requestNodeCalls(item);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                if (ImGui::Button("Open Source Location"))
+                    (void)SDL_OpenURL(selectedNode->second.uri.c_str());
+            }
+            ImGui::SeparatorText("Call Edges");
+            if (codeGraph.GetEdges().empty()) ImGui::TextDisabled("No call edges returned yet.");
+            for (const auto& [id, edge] : codeGraph.GetEdges())
+            {
+                const auto from = codeGraph.GetNodes().find(edge.from);
+                const auto to = codeGraph.GetNodes().find(edge.to);
+                if (from == codeGraph.GetNodes().end() || to == codeGraph.GetNodes().end()) continue;
+                ImGui::BulletText("%s -> %s  (%zu call site(s))",
+                    from->second.name.c_str(), to->second.name.c_str(), edge.callSites.size());
+            }
+            if (!clangdSession->GetIncomingCallsError().empty())
+                ImGui::TextWrapped("Incoming query: %s", clangdSession->GetIncomingCallsError().c_str());
+            if (!clangdSession->GetOutgoingCallsError().empty())
+                ImGui::TextWrapped("Outgoing query: %s", clangdSession->GetOutgoingCallsError().c_str());
+            ImGui::TextDisabled("Coverage: incoming %s | outgoing %s",
+                codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Complete ? "complete" :
+                codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",
+                codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Complete ? "complete" :
+                codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried");
+        }
+    }
+    ImGui::End();
+}
+} // namespace ember
