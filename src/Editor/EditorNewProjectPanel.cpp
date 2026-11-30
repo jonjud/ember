@@ -1,0 +1,76 @@
+#include "Editor/EditorNewProjectPanel.hpp"
+
+#include "Engine/Project/ProjectTemplateService.hpp"
+
+#include <imgui.h>
+
+#include <cstdio>
+#include <filesystem>
+#include <string>
+
+namespace ember
+{
+void EditorNewProjectPanel::Draw(EditorContext& context, char (&projectName)[128],
+    char (&projectDirectory)[1024], int& selectedTemplate,
+    bool sceneDirty, bool scriptDirty,
+    const std::function<void(const ProjectTemplateResult&)>& onProjectCreated)
+{
+    if (!ImGui::BeginPopupModal("Create New Project", nullptr,
+        ImGuiWindowFlags_AlwaysAutoResize))
+        return;
+
+    ImGui::TextWrapped("Create a new EMBER project from a built-in 2D template.");
+    ImGui::Spacing();
+    ImGui::Text("Project name");
+    ImGui::SetNextItemWidth(420.0F);
+    ImGui::InputText("##NewProjectName", projectName, sizeof(projectName));
+    ImGui::Text("Project directory");
+    ImGui::SetNextItemWidth(520.0F);
+    ImGui::InputText("##NewProjectDirectory", projectDirectory,
+        sizeof(projectDirectory));
+    const char* templateNames[] = {"Blank 2D", "2D Starter"};
+    ImGui::SetNextItemWidth(240.0F);
+    ImGui::Combo("Template", &selectedTemplate, templateNames,
+        static_cast<int>(std::size(templateNames)));
+    if (selectedTemplate == 0)
+        ImGui::TextDisabled("An empty scene and assets folder.");
+    else
+        ImGui::TextDisabled("A visible Player entity with WASD movement enabled.");
+
+    ImGui::Separator();
+    const bool canCreate = projectName[0] != '\0' &&
+        projectDirectory[0] != '\0' && !context.isPlaying &&
+        !sceneDirty && !scriptDirty;
+    ImGui::BeginDisabled(!canCreate);
+    if (ImGui::Button("Create Project", ImVec2(150.0F, 0.0F)))
+    {
+        ProjectTemplateResult result;
+        std::string error;
+        const auto templateId = selectedTemplate == 1
+            ? ProjectTemplateId::Starter2D : ProjectTemplateId::Blank2D;
+        if (!ProjectTemplateService::CreateProject(
+                std::filesystem::u8path(projectDirectory), projectName,
+                templateId, &result, &error))
+        {
+            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                "Project creation failed: %.180s", error.c_str());
+            context.logger.Error("Project", error);
+        }
+        else
+        {
+            if (onProjectCreated) onProjectCreated(result);
+            const auto path = result.projectDirectory.u8string();
+            const std::string createdPath(path.begin(), path.end());
+            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                "Created project: %.190s", createdPath.c_str());
+            context.logger.Info("Project", "Created project: " + createdPath);
+            ImGui::CloseCurrentPopup();
+        }
+    }
+    ImGui::EndDisabled();
+    ImGui::SameLine();
+    if (ImGui::Button("Cancel", ImVec2(120.0F, 0.0F)))
+        ImGui::CloseCurrentPopup();
+    ImGui::EndPopup();
+}
+} // namespace ember
