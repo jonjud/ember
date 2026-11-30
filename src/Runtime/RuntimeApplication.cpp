@@ -49,8 +49,8 @@ bool RuntimeApplication::Initialize(const std::filesystem::path& projectFile)
         return false;
     }
 
-    if (!m_renderer.SetLogger(&m_logger);
-    m_renderer.Initialize(m_window))
+    m_renderer.SetLogger(&m_logger);
+    if (!m_renderer.Initialize(m_window))
     {
         Shutdown();
         return false;
