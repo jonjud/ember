@@ -79,7 +79,7 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
         activeScene.SetPhysicsInterpolationEnabled(m_projectConfiguration.physicsInterpolationEnabled);
         if (m_isPlaying)
         {
-            ImGui::TextColored(ToImVec4(GetActiveThemePalette().success),
+            ImGui::TextColored(ToImVec4(context.themePalette.success),
                 "PLAY MODE - isolated scene preview | UI input active");
         }
         ImGui::TextDisabled("Middle-drag: pan | Wheel: zoom | Click: select");
