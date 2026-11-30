@@ -46,6 +46,7 @@
 #include <vector>
 #include <string>
 #include <string_view>
+#include <string_view>
 #include <filesystem>
 #include <system_error>
 
@@ -56,6 +57,20 @@
 #include <windows.h>
 #endif
 
+
+namespace
+{
+std::string DocumentationTopicForComponent(std::string_view componentId)
+{
+    if (componentId.find("joint") != std::string_view::npos) return "joints-design";
+    if (componentId.find("collider") != std::string_view::npos) return "multiple-colliders";
+    if (componentId.find("physics") != std::string_view::npos) return "physics-design";
+    if (componentId.find("audio") != std::string_view::npos) return "audio-design";
+    if (componentId.find("script") != std::string_view::npos) return "scripting-design";
+    if (componentId.find("ui") != std::string_view::npos || componentId.find("button") != std::string_view::npos) return "ui-verification";
+    return "architecture";
+}
+} // namespace
 
 namespace ember
 {
