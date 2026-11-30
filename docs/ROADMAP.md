@@ -1,6 +1,6 @@
 # EMBER Engine Roadmap
 
-> Live status, latest commit/CI and handoff: [PROJECT_STATUS.md](PROJECT_STATUS.md).  
+> Live status, latest commit/CI and handoff: [PROJECT_STATUS.md](dev/PROJECT_STATUS.md).  
 > Physics design decisions: [PHYSICS_DESIGN.md](PHYSICS_DESIGN.md). Editor workspace details: [EDITOR_WORKSPACE.md](EDITOR_WORKSPACE.md).
 
 EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, testable vertical slice.

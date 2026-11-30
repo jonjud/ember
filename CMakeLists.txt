@@ -224,11 +224,13 @@ target_include_directories(ember_editor PRIVATE src)
 target_compile_definitions(ember_editor PRIVATE EMBER_ENGINE_VERSION="${PROJECT_VERSION}")
 target_link_libraries(ember_editor PRIVATE ember_engine ember_imgui SDL3::SDL3 SDL3_image::SDL3_image)
 
+# Package only pages registered in the Documentation Center catalog.
+# Internal handoff notes and authoring templates remain in the source tree.
 add_custom_command(TARGET ember_editor POST_BUILD
-    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:ember_editor>/documentation"
-    COMMAND ${CMAKE_COMMAND} -E copy_directory
-        "${CMAKE_CURRENT_SOURCE_DIR}/docs"
-        "$<TARGET_FILE_DIR:ember_editor>/documentation"
+    COMMAND ${CMAKE_COMMAND}
+        "-DDOCS_SOURCE=${CMAKE_CURRENT_SOURCE_DIR}/docs"
+        "-DDOCS_DEST=$<TARGET_FILE_DIR:ember_editor>/documentation"
+        -P "${CMAKE_CURRENT_SOURCE_DIR}/tools/PackageDocumentation.cmake"
     VERBATIM
 )
 
@@ -765,6 +767,13 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_documentation.py"
     )
     add_test(
+        NAME ember_documentation_bundle_tests
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/DocumentationBundleTests.py"
+            "${CMAKE_COMMAND}"
+            "${CMAKE_CURRENT_SOURCE_DIR}"
+    )
+    add_test(
         NAME ember_third_party_notices_tests
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_third_party_notices.py"
     )
@@ -777,7 +786,7 @@ set_target_properties(ember_editor PROPERTIES
 # Install a self-contained Editor layout. Documentation remains available
 # offline and can be replaced independently with a newer compatible bundle.
 install(TARGETS ember_editor RUNTIME DESTINATION .)
-install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/docs/" DESTINATION documentation)
+install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/InstallDocumentation.cmake")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/" DESTINATION fonts
     FILES_MATCHING PATTERN "NotoSansThai-VF.ttf" PATTERN "OFL-NotoSansThai.txt")
 install(FILES

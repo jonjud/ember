@@ -86,7 +86,7 @@ The Editor runs Play Mode on an isolated Scene clone. The authoring Scene remain
 - The initial host API exposes Entity identity/name, Transform access and named Input Action state. Physics/audio/rendering/UI bindings, source editing/debugging and additional backends are deferred.
 
 ## Known gaps
-- Interactive Editor/Play Mode physics verification has been completed manually on Windows; see [PHYSICS_RUNTIME_VERIFICATION.md](PHYSICS_RUNTIME_VERIFICATION.md). Multiple colliders per entity remain the active physics extension.
+- Interactive Editor/Play Mode physics verification has been completed manually on Windows. The detailed maintainer checklist is kept under `docs/dev/` and is not part of the offline user documentation. Multiple colliders per entity are implemented.
 - Numeric body/collider configuration validation and disabled/static/kinematic transform-authority tests are implemented.
 - Scene exposes closest raycast and AABB overlap queries with engine-owned results and EntityId mapping. Query category/mask filters are forwarded to PhysicsWorld. Automated tests cover excluded masks/categories, allowed query categories, and sensor inclusion in raycast and AABB overlap results.
 - Runtime InputMap supports named actions, persistent project bindings, and per-frame Down/Pressed/Released state. Further work: expose action state cleanly to gameplay Components and expand beyond keyboard bindings (mouse/controller).
