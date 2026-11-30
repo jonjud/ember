@@ -67,6 +67,7 @@ bool RuntimeApplication::Initialize(const std::filesystem::path& projectFile)
     }
 
     m_scene.SetLogger(&m_logger);
+    m_scene.SetPhysicsInterpolationEnabled(m_projectConfiguration.physicsInterpolationEnabled);
     m_scriptRuntime = std::make_unique<LuaScriptRuntime>(m_assetRegistry);
     m_scene.Start(&m_audio, &m_assetRegistry, m_scriptRuntime.get());
     m_initialized = true;
@@ -250,7 +251,7 @@ void RuntimeApplication::Render()
         if (!visual.visible)
             return;
 
-        const Transform2D worldTransform = m_scene.GetWorldTransform(entity.GetId()).value_or(entity.GetTransform());
+        const Transform2D worldTransform = m_scene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
         const auto texture = m_textures.find(visual.textureAssetId);
         if (!visual.textureAssetId.empty() && texture != m_textures.end())
         {

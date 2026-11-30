@@ -122,7 +122,8 @@ bool ProjectConfigurationStore::Save(
             {"startup_scene", PathToUtf8(configuration.startupScene)},
             {"input_bindings", configuration.inputBindings},
             {"clangd_path", PathToUtf8(configuration.clangdExecutablePath)},
-            {"compilation_database", PathToUtf8(configuration.compilationDatabasePath)}
+            {"compilation_database", PathToUtf8(configuration.compilationDatabasePath)},
+            {"physics_interpolation", configuration.physicsInterpolationEnabled}
         };
 
         const std::string serialized = document.dump(4) + "\n";
@@ -190,6 +191,10 @@ std::optional<ProjectConfiguration> ProjectConfigurationStore::Load(
         if (storedSchemaVersion >= 4 && document.contains("compilation_database"))
             configuration.compilationDatabasePath =
                 PathFromUtf8(document.at("compilation_database").get<std::string>());
+
+        if (storedSchemaVersion >= 5 && document.contains("physics_interpolation"))
+            configuration.physicsInterpolationEnabled =
+                document.at("physics_interpolation").get<bool>();
 
         if (!Validate(configuration, error))
         {

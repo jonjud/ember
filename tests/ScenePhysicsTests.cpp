@@ -4,6 +4,7 @@
 #include <cmath>
 #include <iostream>
 #include <limits>
+#include <vector>
 
 namespace
 {
@@ -347,6 +348,64 @@ int main()
         !missingBodyScene.GetPhysicsDiagnostics().empty(),
         "Scene skips and diagnoses a joint with a missing Entity reference");
     missingBodyScene.Stop();
+
+    ember::Scene interpolationScene("Physics Interpolation Test");
+    auto& interpolatedBody = interpolationScene.CreateEntity("Falling Body");
+    auto& interpolatedConfig = interpolatedBody.AddComponent<ember::PhysicsBody2D>();
+    interpolatedConfig.type = ember::PhysicsBodyType2D::Dynamic;
+    interpolationScene.Start();
+    interpolationScene.Update(1.0F / 60.0F);
+    const float simulatedY = interpolationScene.GetWorldTransform(interpolatedBody.GetId())->position.y;
+    interpolationScene.Update(1.0F / 120.0F);
+    const auto interpolatedWorld = interpolationScene.GetRenderWorldTransform(interpolatedBody.GetId());
+    Check(std::abs(interpolationScene.GetPhysicsInterpolationAlpha() - 0.5F) < 0.001F,
+        "Physics interpolation alpha is accumulator divided by the fixed timestep");
+    Check(interpolatedWorld && std::abs(interpolatedWorld->position.y - simulatedY * 0.5F) < 0.02F,
+        "Render transform interpolates halfway between previous and current physics states");
+    interpolationScene.SetPhysicsInterpolationEnabled(false);
+    const auto nonInterpolatedWorld = interpolationScene.GetRenderWorldTransform(interpolatedBody.GetId());
+    Check(nonInterpolatedWorld &&
+        std::abs(nonInterpolatedWorld->position.y - simulatedY) < 0.02F,
+        "Disabling physics interpolation returns the authoritative simulated transform");
+    interpolationScene.Stop();
+
+    ember::Scene reverseLookupScene("Physics Handle Reverse Lookup Test");
+    auto& firstLookupBody = reverseLookupScene.CreateEntity("First");
+    firstLookupBody.GetTransform().position = {-100.0F, 0.0F};
+    firstLookupBody.AddComponent<ember::PhysicsBody2D>();
+    firstLookupBody.AddComponent<ember::CircleCollider2D>().radius = 20.0F;
+    const ember::EntityId firstLookupId = firstLookupBody.GetId();
+    auto& secondLookupBody = reverseLookupScene.CreateEntity("Second");
+    secondLookupBody.GetTransform().position = {100.0F, 0.0F};
+    secondLookupBody.AddComponent<ember::PhysicsBody2D>();
+    secondLookupBody.AddComponent<ember::CircleCollider2D>().radius = 20.0F;
+    const ember::EntityId secondLookupId = secondLookupBody.GetId();
+    reverseLookupScene.Start();
+    const auto firstLookupHit = reverseLookupScene.RaycastClosest({0.0F, 0.0F}, {200.0F, 0.0F});
+    Check(firstLookupHit && firstLookupHit->entity == secondLookupId,
+        "Physics handle reverse lookup maps raycast hits to the owning Entity");
+    reverseLookupScene.Stop();
+    Check(reverseLookupScene.DestroyEntity(firstLookupId),
+        "A physics Entity can be destroyed after its Scene stops");
+    reverseLookupScene.Start();
+    const auto remainingHit = reverseLookupScene.RaycastClosest({0.0F, 0.0F}, {200.0F, 0.0F});
+    Check(reverseLookupScene.GetPhysicsBodyCount() == 1 && remainingHit &&
+        remainingHit->entity == secondLookupId &&
+        reverseLookupScene.OverlapAABB({70.0F, -30.0F}, {130.0F, 30.0F}) ==
+            std::vector<ember::EntityId>{secondLookupId},
+        "Reverse lookup remains correct after Stop, Entity destruction and a fresh Start");
+    reverseLookupScene.Stop();
+
+    ember::Scene boundedDiagnosticsScene("Bounded Physics Diagnostics");
+    for (int index = 0; index < 160; ++index)
+    {
+        auto& invalidCollider = boundedDiagnosticsScene.CreateEntity("Orphan Collider");
+        invalidCollider.AddComponent<ember::BoxCollider2D>();
+    }
+    boundedDiagnosticsScene.Start();
+    Check(boundedDiagnosticsScene.GetPhysicsDiagnostics().size() == 128,
+        "Physics diagnostics are deduplicated and capped per Scene run");
+    boundedDiagnosticsScene.Stop();
 
     if (failures != 0)
     {

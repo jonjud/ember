@@ -73,6 +73,8 @@ int main()
               "Optional clangd path survives round-trip");
         Check(loaded->compilationDatabasePath == std::filesystem::path("build/compile_commands.json"),
               "Compilation database path survives round-trip");
+        Check(loaded->physicsInterpolationEnabled,
+              "Physics interpolation defaults to enabled and survives round-trip");
         const auto resolvedDatabase = ember::ProjectConfigurationStore::ResolveCompilationDatabase(projectFile, *loaded);
         Check(resolvedDatabase.has_value() && *resolvedDatabase == (root / "build" / "compile_commands.json").lexically_normal(),
               "Compilation database path resolves relative to the project file");
@@ -93,6 +95,14 @@ int main()
               *resolvedScene == (root / "Scenes" / "Main.emberscene").lexically_normal(),
               "Startup scene resolves relative to the project file");
     }
+
+    configuration.physicsInterpolationEnabled = false;
+    Check(ember::ProjectConfigurationStore::Save(projectFile, configuration, &error),
+          "Disabled physics interpolation setting can be saved");
+    const auto interpolationDisabled = ember::ProjectConfigurationStore::Load(projectFile, &error);
+    Check(interpolationDisabled.has_value() && !interpolationDisabled->physicsInterpolationEnabled,
+          "Disabled physics interpolation setting survives round-trip");
+    configuration.physicsInterpolationEnabled = true;
 
     configuration.inputBindings.clear();
     configuration.inputBindingsConfigured = true;
@@ -158,6 +168,12 @@ int main()
     const auto versionThree = ember::ProjectConfigurationStore::Load(projectFile, &error);
     Check(versionThree.has_value() && versionThree->compilationDatabasePath.empty(),
           "Version 3 project files migrate with no compilation database override");
+
+    std::ofstream(projectFile, std::ios::trunc)
+        << R"({"schema_version":4,"name":"Version Four","asset_directory":"assets","startup_scene":"","input_bindings":{},"clangd_path":"","compilation_database":""})";
+    const auto versionFour = ember::ProjectConfigurationStore::Load(projectFile, &error);
+    Check(versionFour.has_value() && versionFour->physicsInterpolationEnabled,
+          "Version 4 project files migrate with physics interpolation enabled by default");
 
     std::ofstream(projectFile, std::ios::trunc)
         << R"({"schema_version":99,"name":"Future","asset_directory":"assets","startup_scene":""})";
