@@ -57,6 +57,7 @@ void Scene::MoveFrom(Scene&& other) noexcept
     m_loggedAudioDiagnostics = other.m_loggedAudioDiagnostics;
     m_loggedPhysicsDiagnostics = other.m_loggedPhysicsDiagnostics;
     m_loggedScriptDiagnostics = other.m_loggedScriptDiagnostics;
+    m_loggedComponentDiagnostics = other.m_loggedComponentDiagnostics;
     m_nextEntityId = other.m_nextEntityId;
     m_entities = std::move(other.m_entities);
     m_started = other.m_started;
@@ -72,6 +73,7 @@ void Scene::MoveFrom(Scene&& other) noexcept
     m_scriptRuntimeInitialized = other.m_scriptRuntimeInitialized;
     m_scriptInstances = std::move(other.m_scriptInstances);
     m_scriptDiagnostics = std::move(other.m_scriptDiagnostics);
+    m_componentDiagnostics = std::move(other.m_componentDiagnostics);
     m_audioDiagnostics = std::move(other.m_audioDiagnostics);
     m_physicsBodies = std::move(other.m_physicsBodies);
     m_physicsDiagnostics = std::move(other.m_physicsDiagnostics);
@@ -101,6 +103,7 @@ void Scene::SetLogger(Logger* logger) noexcept
     m_loggedAudioDiagnostics = 0;
     m_loggedPhysicsDiagnostics = 0;
     m_loggedScriptDiagnostics = 0;
+    m_loggedComponentDiagnostics = 0;
     FlushDiagnosticsToLogger();
 }
 
@@ -111,6 +114,7 @@ void Scene::FlushDiagnosticsToLogger() noexcept
     if (m_loggedAudioDiagnostics > m_audioDiagnostics.size()) m_loggedAudioDiagnostics = 0;
     if (m_loggedPhysicsDiagnostics > m_physicsDiagnostics.size()) m_loggedPhysicsDiagnostics = 0;
     if (m_loggedScriptDiagnostics > m_scriptDiagnostics.size()) m_loggedScriptDiagnostics = 0;
+    if (m_loggedComponentDiagnostics > m_componentDiagnostics.size()) m_loggedComponentDiagnostics = 0;
 
     for (; m_loggedAudioDiagnostics < m_audioDiagnostics.size(); ++m_loggedAudioDiagnostics)
         m_logger->Warning("Audio", m_audioDiagnostics[m_loggedAudioDiagnostics]);
@@ -118,6 +122,8 @@ void Scene::FlushDiagnosticsToLogger() noexcept
         m_logger->Error("Physics", m_physicsDiagnostics[m_loggedPhysicsDiagnostics]);
     for (; m_loggedScriptDiagnostics < m_scriptDiagnostics.size(); ++m_loggedScriptDiagnostics)
         m_logger->Error("Scripting", m_scriptDiagnostics[m_loggedScriptDiagnostics]);
+    for (; m_loggedComponentDiagnostics < m_componentDiagnostics.size(); ++m_loggedComponentDiagnostics)
+        m_logger->Error("Components", m_componentDiagnostics[m_loggedComponentDiagnostics]);
 }
 
 void Scene::BuildPhysicsWorld() noexcept
@@ -498,6 +504,8 @@ void Scene::Start(AudioEngine* audioEngine, const AssetRegistry* assets,
     m_stopRequested = false;
     m_audioEngine = audioEngine;
     m_scriptDiagnostics.clear();
+    m_componentDiagnostics.clear();
+    m_loggedComponentDiagnostics = 0;
     m_scriptRuntime = scriptRuntime;
     if (m_scriptRuntime != nullptr)
     {
@@ -532,7 +540,7 @@ void Scene::Start(AudioEngine* audioEngine, const AssetRegistry* assets,
         for (auto& [id, entity] : m_entities)
         {
             (void)id;
-            entity->StartComponents();
+            entity->StartComponents(m_componentDiagnostics);
             if (m_stopRequested) break;
         }
     }
@@ -767,8 +775,8 @@ bool Scene::DispatchUIButtonClicked(EntityId entityId) noexcept
         !button->IsConfigurationValid())
         return false;
 
-    for (const auto& component : entity->GetComponents())
-        component->OnUIButtonClicked(*entity);
+    entity->DispatchUIButtonClicked(m_componentDiagnostics);
+    FlushDiagnosticsToLogger();
     return true;
 }
 
@@ -794,8 +802,8 @@ void Scene::UpdateInternal(float deltaSeconds, const InputActionState* input) no
     {
         (void)id;
         if (!entity->IsActive()) continue;
-        if (input != nullptr) entity->UpdateComponents(safeDeltaSeconds, *input);
-        else entity->UpdateComponents(safeDeltaSeconds);
+        if (input != nullptr) entity->UpdateComponents(safeDeltaSeconds, *input, m_componentDiagnostics);
+        else entity->UpdateComponents(safeDeltaSeconds, m_componentDiagnostics);
         if (m_stopRequested) break;
     }
     if (!m_stopRequested)
@@ -824,7 +832,8 @@ void Scene::Stop() noexcept
     DestroyAudioSources();
     DestroyPhysicsWorld();
     for (auto it = m_entities.rbegin(); it != m_entities.rend(); ++it)
-        it->second->DestroyComponents();
+        it->second->DestroyComponents(m_componentDiagnostics);
+    FlushDiagnosticsToLogger();
     m_started = false;
     m_stopping = false;
     m_stopRequested = false;
