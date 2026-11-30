@@ -1,4 +1,4 @@
-name: EMBER Windows CI
+name: EMBER CI
 
 on:
   push:
@@ -42,3 +42,37 @@ jobs:
 
       - name: Run engine tests
         run: ctest --test-dir build -C ${{ matrix.configuration }} --verbose --output-on-failure --timeout 60
+  linux-tests:
+    name: Linux Clang ASan + UBSan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Install Clang and Ninja
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes clang ninja-build
+
+      - name: Configure CMake
+        run: >-
+          cmake -S . -B build -G Ninja
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_C_COMPILER=clang
+          -DCMAKE_CXX_COMPILER=clang++
+          -DEMBER_BUILD_EDITOR=OFF
+          -DEMBER_BUILD_RUNTIME=OFF
+          -DEMBER_SKIP_AUDIO_DEVICE_TESTS=ON
+          -DEMBER_ENABLE_SANITIZERS=ON
+          -DEMBER_WARNINGS_AS_ERRORS=ON
+
+      - name: Build test targets
+        run: cmake --build build --parallel 2
+
+      - name: Run tests
+        env:
+          SDL_VIDEODRIVER: dummy
+          SDL_AUDIODRIVER: dummy
+        run: ctest --test-dir build --output-on-failure --timeout 60
