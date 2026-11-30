@@ -405,6 +405,7 @@ ember_add_test(
     add_test(NAME ember_logging_zero_capacity_sink_tests COMMAND ember_logging_tests zero-capacity)
     set_tests_properties(ember_logging_recording_sink_tests ember_logging_file_sink_tests ember_logging_file_rotation_tests ember_logging_zero_capacity_sink_tests PROPERTIES TIMEOUT 30)
     add_test(NAME ember_logging_concurrency_tests COMMAND ember_logging_tests concurrency)
+    set_tests_properties(ember_logging_history_tests ember_logging_concurrency_tests PROPERTIES TIMEOUT 60)
 
     if(NOT EMBER_SKIP_AUDIO_DEVICE_TESTS)
 ember_add_test(
@@ -637,6 +638,9 @@ endif()
 if(EMBER_BUILD_EDITOR)
     ember_apply_warnings(ember_imgui)
     ember_apply_warnings(ember_editor)
+endif()
+if(EMBER_BUILD_RUNTIME)
+    ember_apply_warnings(ember_runtime)
 endif()
 
 if(EMBER_BUILD_EDITOR AND BUILD_TESTING)
