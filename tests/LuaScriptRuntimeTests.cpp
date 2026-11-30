@@ -105,7 +105,7 @@ end
                   "end\n";
     }
     {
-        std::ofstream script(root / "scripts" / "cache.lua");
+        std::ofstream script(root / "scripts" / "cache.lua", std::ios::binary);
         script << "function OnCreate() entity.set_local_position(11, 12) end\n";
     }
     {
@@ -328,7 +328,7 @@ end
     auto writeCacheScript = [&cachePath](int x, int y)
     {
         std::ofstream script(cachePath, std::ios::binary | std::ios::trunc);
-        script << "function OnCreate() entity.set_local_position(" << x << ", " << y << ") end\\n";
+        script << "function OnCreate() entity.set_local_position(" << x << ", " << y << ") end\n";
     };
     const auto requestedCacheTime = std::filesystem::file_time_type::clock::now() -
         std::chrono::hours(1);
@@ -352,11 +352,6 @@ end
         const bool invokedB = cacheRuntime.InvokeOnCreate(*cacheHandleB, cacheActorB);
         Check(invokedA, "First cached Lua instance invokes OnCreate");
         Check(invokedB, "Second cached Lua instance invokes OnCreate");
-        std::cerr << "[INFO] Cache instance positions: A=("
-                  << cacheActorA.GetTransform().position.x << ", "
-                  << cacheActorA.GetTransform().position.y << "), B=("
-                  << cacheActorB.GetTransform().position.x << ", "
-                  << cacheActorB.GetTransform().position.y << ")\\n";
         Check(cacheActorA.GetTransform().position.x == 11.0F &&
               cacheActorA.GetTransform().position.y == 12.0F &&
               cacheActorB.GetTransform().position.x == 11.0F &&
