@@ -107,15 +107,13 @@ FetchContent_MakeAvailable(SDL3_image)
 # Dear ImGui is an editor-only dependency. It is deliberately excluded from
 # ember_engine so runtime/game builds do not inherit editor UI code.
 if(EMBER_BUILD_EDITOR)
-FetchContent_Declare(
-    imgui
-    GIT_REPOSITORY https://github.com/ocornut/imgui.git
-    GIT_TAG 4806a1924ff6181180bf5e4b8b79ab4394118875 # v1.91.9b-docking
-)
+    FetchContent_Declare(
+        imgui
+        GIT_REPOSITORY https://github.com/ocornut/imgui.git
+        GIT_TAG 4806a1924ff6181180bf5e4b8b79ab4394118875 # v1.91.9b-docking
+    )
+    FetchContent_MakeAvailable(imgui)
 endif()
-
-
-FetchContent_MakeAvailable(imgui)
 
 
 # Lua 5.5.1 is compiled as a private static dependency. Only approved standard
@@ -506,11 +504,7 @@ ember_add_test(
     target_link_libraries(ember_component_tests PRIVATE box2d::box2d SDL3::SDL3)
     # SDL3 is a shared dependency of Input.cpp; place the runtime DLL beside
     # the test executable so Windows can load it before entering main().
-    add_custom_command(TARGET ember_component_tests POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:SDL3::SDL3>
-            $<TARGET_FILE_DIR:ember_component_tests>
-    )
+    
 set_tests_properties(ember_component_tests PROPERTIES TIMEOUT 60)
 
     ember_add_test(
@@ -525,11 +519,7 @@ ember_add_test(
     )
     target_include_directories(ember_script_runtime_scene_tests PRIVATE src)
     target_link_libraries(ember_script_runtime_scene_tests PRIVATE ember_engine)
-    add_custom_command(TARGET ember_script_runtime_scene_tests POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:SDL3::SDL3>
-            $<TARGET_FILE_DIR:ember_script_runtime_scene_tests>
-    )
+    
 ember_add_test(
         NAME ember_component_registry_tests
         SOURCES tests/ComponentRegistryTests.cpp
@@ -615,14 +605,7 @@ ember_add_test(
     )
     target_include_directories(ember_project_template_tests PRIVATE src)
     target_link_libraries(ember_project_template_tests PRIVATE ember_engine)
-    add_custom_command(TARGET ember_project_template_tests POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:SDL3::SDL3>
-            $<TARGET_FILE_DIR:ember_project_template_tests>
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:SDL3_image::SDL3_image>
-            $<TARGET_FILE_DIR:ember_project_template_tests>
-    )
+    
 ember_add_test(
         NAME ember_project_configuration_tests
         SOURCES tests/ProjectConfigurationTests.cpp
@@ -637,11 +620,7 @@ ember_add_test(
     )
     target_include_directories(ember_lua_script_runtime_tests PRIVATE src)
     target_link_libraries(ember_lua_script_runtime_tests PRIVATE ember_engine SDL3::SDL3)
-    add_custom_command(TARGET ember_lua_script_runtime_tests POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            $<TARGET_FILE:SDL3::SDL3>
-            $<TARGET_FILE_DIR:ember_lua_script_runtime_tests>
-    )
+    
 ember_add_test(
         NAME ember_asset_import_service_tests
         SOURCES tests/AssetImportServiceTests.cpp
@@ -655,8 +634,8 @@ ember_add_test(
     target_link_libraries(ember_asset_import_service_tests PRIVATE nlohmann_json::nlohmann_json)
 endif()
 
-ember_apply_warnings(ember_imgui)
 if(EMBER_BUILD_EDITOR)
+    ember_apply_warnings(ember_imgui)
     ember_apply_warnings(ember_editor)
 endif()
 
@@ -759,9 +738,11 @@ if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     )
 endif()
 
-set_target_properties(ember_editor PROPERTIES
+if(EMBER_BUILD_EDITOR)
+    set_target_properties(ember_editor PROPERTIES
     OUTPUT_NAME "ember"
 )
+endif()
 
 # Install a self-contained Editor layout. Documentation remains available
 # offline and can be replaced independently with a newer compatible bundle.
