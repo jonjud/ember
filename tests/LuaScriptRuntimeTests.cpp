@@ -324,20 +324,21 @@ end
     ember::LuaScriptRuntime cacheRuntime(assets);
     cacheRuntime.SetSceneContext(&cacheScene);
     Check(cacheRuntime.Initialize(), "Lua source-cache runtime initializes");
-    const auto cacheHandleA = cacheRuntime.CreateInstance(cacheComponent, cacheActorA);
     const auto cachePath = root / "scripts" / "cache.lua";
     const auto originalCacheTime = std::filesystem::last_write_time(cachePath, filesystemError);
+    const auto originalCacheSize = std::filesystem::file_size(cachePath, filesystemError);
+    const auto cacheHandleA = cacheRuntime.CreateInstance(cacheComponent, cacheActorA);
     auto writeCacheScript = [&cachePath](int x, int y)
     {
         std::ofstream script(cachePath, std::ios::binary | std::ios::trunc);
-        script << "function OnCreate() entity.set_local_position(" << x << ", " << y << ") end\n";
+        script << "function OnCreate() entity.set_local_position(" << x << ", " << y << ") end\\n";
     };
     writeCacheScript(21, 22);
     std::filesystem::last_write_time(cachePath, originalCacheTime, filesystemError);
     const auto restoredCacheTime = std::filesystem::last_write_time(cachePath, filesystemError);
     const auto restoredCacheSize = std::filesystem::file_size(cachePath, filesystemError);
     Check(!filesystemError && restoredCacheTime == originalCacheTime &&
-          restoredCacheSize == std::filesystem::file_size(cachePath, filesystemError),
+          restoredCacheSize == originalCacheSize,
         "Cache fixture restores its original file metadata");
     const auto cacheHandleB = cacheRuntime.CreateInstance(cacheComponent, cacheActorB);
     Check(cacheHandleA.has_value() && cacheHandleB.has_value(),
@@ -348,8 +349,15 @@ end
         const bool invokedB = cacheRuntime.InvokeOnCreate(*cacheHandleB, cacheActorB);
         Check(invokedA, "First cached Lua instance invokes OnCreate");
         Check(invokedB, "Second cached Lua instance invokes OnCreate");
+        std::cerr << "[INFO] Cache instance positions: A=("
+                  << cacheActorA.GetTransform().position.x << ", "
+                  << cacheActorA.GetTransform().position.y << "), B=("
+                  << cacheActorB.GetTransform().position.x << ", "
+                  << cacheActorB.GetTransform().position.y << ")\\n";
         Check(cacheActorA.GetTransform().position.x == 11.0F &&
-              cacheActorB.GetTransform().position.x == 11.0F,
+              cacheActorA.GetTransform().position.y == 12.0F &&
+              cacheActorB.GetTransform().position.x == 11.0F &&
+              cacheActorB.GetTransform().position.y == 12.0F,
             "Unchanged asset metadata reuses the cached source text across instances");
     }
     writeCacheScript(31, 32);
