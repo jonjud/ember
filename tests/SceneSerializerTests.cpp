@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include <memory>
+#include <cmath>
 
 namespace
 {
@@ -17,6 +18,24 @@ public:
     std::unique_ptr<ember::Component> Clone() const override
     {
         return std::make_unique<SerializableTestComponent>(*this);
+    }
+};
+
+class ReentrantSceneLoadComponent final : public ember::Component
+{
+public:
+    ember::Scene* scene = nullptr;
+    std::string snapshot;
+    bool rejected = false;
+    std::unique_ptr<ember::Component> Clone() const override
+    {
+        return std::make_unique<ReentrantSceneLoadComponent>(*this);
+    }
+    void OnCreate(ember::Entity&) override
+    {
+        std::string error;
+        rejected = scene != nullptr &&
+            !ember::SceneSerializer::LoadFromString(*scene, snapshot, &error);
     }
 };
 
@@ -91,6 +110,7 @@ int main()
 
     auto& second = source.CreateEntity("Decoration");
     second.GetTransform().position = {100.0F, 200.0F};
+    second.GetTransform().rotation = 0.100000001F;
     auto& nestedDecoration = source.CreateEntity("Nested Decoration");
     nestedDecoration.GetTransform().position = {5.0F, 7.0F};
     Check(source.SetParent(nestedDecoration.GetId(), second.GetId(), false),
@@ -171,6 +191,41 @@ int main()
           restoredFromSnapshot.GetEntityCount() == source.GetEntityCount(),
           "Failed in-memory restore leaves the destination Scene unchanged");
     Check(loaded.GetEntityCount() == 4, "All entities survive round-trip");
+    const auto* loadedSecond = loaded.FindEntity(second.GetId());
+    Check(loadedSecond != nullptr &&
+          loadedSecond->GetTransform().rotation == second.GetTransform().rotation,
+          "Floating-point transforms survive shortest round-trip JSON serialization exactly");
+
+    ember::Scene runningScene("Running Scene");
+    runningScene.CreateEntity("Keep Me");
+    runningScene.Start();
+    const auto runningSceneName = runningScene.GetName();
+    Check(!ember::SceneSerializer::LoadFromString(
+              runningScene, inMemorySnapshot, &error, &registry),
+          "Loading into a running Scene is rejected");
+    Check(runningScene.IsStarted() && runningScene.GetName() == runningSceneName &&
+          runningScene.GetEntityCount() == 1,
+          "Rejected running-Scene load leaves runtime state unchanged");
+    runningScene.Stop();
+
+    ember::Scene startingScene("Starting Scene");
+    auto& startingEntity = startingScene.CreateEntity("Load Guard");
+    auto& loadGuard = startingEntity.AddComponent<ReentrantSceneLoadComponent>();
+    loadGuard.scene = &startingScene;
+    loadGuard.snapshot = inMemorySnapshot;
+    startingScene.Start();
+    Check(loadGuard.rejected,
+          "Loading while Scene::Start is executing is rejected");
+    Check(startingScene.GetName() == "Starting Scene" &&
+          startingScene.GetEntityCount() == 1,
+          "Rejected starting-Scene load leaves the destination unchanged");
+    startingScene.Stop();
+
+    constexpr std::size_t maximumSceneBytes = 64U * 1024U * 1024U;
+    const std::string oversizedSnapshot(maximumSceneBytes + 1U, ' ');
+    Check(!ember::SceneSerializer::LoadFromString(
+              loaded, oversizedSnapshot, &error, &registry),
+          "In-memory Scene data larger than 64 MiB is rejected");
     const auto* loadedNested = loaded.FindEntity(nestedDecoration.GetId());
     Check(loadedNested != nullptr && loadedNested->GetParentId() == second.GetId(),
           "Parent-child relationships survive Scene serialization");
