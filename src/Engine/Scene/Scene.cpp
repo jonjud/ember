@@ -38,6 +38,21 @@ constexpr float kPhysicsFixedTimeStep = 1.0F / 60.0F;
 constexpr float kPhysicsInterpolationPi = 3.14159265358979323846F;
 constexpr std::size_t kMaximumHierarchyDepth = 256;
 constexpr std::size_t kMaximumPhysicsDiagnostics = 128;
+
+Vector2 GetRenderBodyOriginOffset(const Transform2D& transform, const RenderComponent2D& render)
+{
+    if (render.legacyPivot) return {};
+    const Vector2 localOffset{
+        render.size.x * transform.scale.x * render.pivot.x,
+        render.size.y * transform.scale.y * render.pivot.y
+    };
+    return RotateVector(localOffset, transform.rotation);
+}
+
+Vector2 GetPhysicsOriginPosition(const Transform2D& transform, const RenderComponent2D& render)
+{
+    return transform.position + GetRenderBodyOriginOffset(transform, render);
+}
 } // namespace
 
 Scene::Scene(std::string name) : m_name(std::move(name)) {}
@@ -203,8 +218,9 @@ void Scene::BuildPhysicsWorld() noexcept
             const Transform2D transform = GetWorldTransform(entityId).value_or(entity->GetTransform());
             PhysicsBodyDefinition2D bodyDefinition;
             bodyDefinition.type = bodyConfig->type;
-            bodyDefinition.position = {transform.position.x * pixelsToMeters,
-                transform.position.y * pixelsToMeters};
+            const Vector2 physicsOrigin = GetPhysicsOriginPosition(transform, entity->GetRenderComponent());
+            bodyDefinition.position = {physicsOrigin.x * pixelsToMeters,
+                physicsOrigin.y * pixelsToMeters};
             bodyDefinition.rotation = transform.rotation;
             bodyDefinition.gravityScale = bodyConfig->gravityScale;
             bodyDefinition.linearDamping = bodyConfig->linearDamping;
@@ -412,8 +428,9 @@ void Scene::StepPhysics(float deltaSeconds) noexcept
         if (bodyConfig == nullptr) continue;
 
         const Transform2D transform = GetWorldTransform(entityId).value_or(entity->GetTransform());
+        const Vector2 physicsOrigin = GetPhysicsOriginPosition(transform, entity->GetRenderComponent());
         const PhysicsTransform2D desired{
-            {transform.position.x / metersToPixels, transform.position.y / metersToPixels},
+            {physicsOrigin.x / metersToPixels, physicsOrigin.y / metersToPixels},
             transform.rotation
         };
 
@@ -504,9 +521,10 @@ void Scene::StepPhysics(float deltaSeconds) noexcept
         const auto transform = m_physicsWorld->GetBodyTransform(handle);
         if (!transform.has_value()) continue;
         Transform2D world = GetWorldTransform(entityId).value_or(entity->GetTransform());
-        world.position = {transform->position.x * metersToPixels,
-            transform->position.y * metersToPixels};
         world.rotation = transform->rotation;
+        const Vector2 offset = GetRenderBodyOriginOffset(world, entity->GetRenderComponent());
+        world.position = {transform->position.x * metersToPixels - offset.x,
+            transform->position.y * metersToPixels - offset.y};
         (void)SetWorldTransform(entityId, world);
     }
 }
@@ -1059,6 +1077,8 @@ std::optional<Transform2D> Scene::GetRenderWorldTransform(EntityId id) const
     const float angleDelta = std::remainder(
         current.rotation - previous.rotation, 2.0F * kPhysicsInterpolationPi);
     world->rotation = previous.rotation + angleDelta * alpha;
+    if (const Entity* entity = FindEntity(id))
+        world->position = world->position - GetRenderBodyOriginOffset(*world, entity->GetRenderComponent());
     return world;
 }
 

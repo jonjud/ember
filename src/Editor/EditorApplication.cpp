@@ -1738,7 +1738,12 @@ void EditorApplication::DrawInspector()
                     selectedEntities.front()->GetRenderComponent().blue,
                     selectedEntities.front()->GetRenderComponent().alpha
                 };
+                int sortingOrder = selectedEntities.front()->GetRenderComponent().sortingOrder;
+                bool flipX = selectedEntities.front()->GetRenderComponent().flipX;
+                bool flipY = selectedEntities.front()->GetRenderComponent().flipY;
+                Vector2 pivot = selectedEntities.front()->GetRenderComponent().pivot;
                 bool visibleMixed = false, sizeMixed = false, tintMixed = false;
+                bool sortingMixed = false, flipXMixed = false, flipYMixed = false, pivotMixed = false;
                 for (const Entity* selected : selectedEntities)
                 {
                     const auto& value = selected->GetRenderComponent();
@@ -1746,6 +1751,10 @@ void EditorApplication::DrawInspector()
                     sizeMixed = sizeMixed || value.size.x != renderSize.x || value.size.y != renderSize.y;
                     tintMixed = tintMixed || value.red != tint[0] || value.green != tint[1] ||
                         value.blue != tint[2] || value.alpha != tint[3];
+                    sortingMixed = sortingMixed || value.sortingOrder != sortingOrder;
+                    flipXMixed = flipXMixed || value.flipX != flipX;
+                    flipYMixed = flipYMixed || value.flipY != flipY;
+                    pivotMixed = pivotMixed || value.pivot.x != pivot.x || value.pivot.y != pivot.y;
                 }
                 showMixed(visibleMixed);
                 if (visibleMixed) ImGui::SameLine();
@@ -1773,6 +1782,40 @@ void EditorApplication::DrawInspector()
                         render.green = static_cast<std::uint8_t>(green);
                         render.blue = static_cast<std::uint8_t>(blue);
                         render.alpha = static_cast<std::uint8_t>(alpha);
+                    });
+                    MarkSceneDirty();
+                }
+                showMixed(sortingMixed);
+                if (sortingMixed) ImGui::SameLine();
+                if (ImGui::DragInt("Sorting Order", &sortingOrder))
+                {
+                    applyAll([sortingOrder](Entity& selected) { selected.GetRenderComponent().sortingOrder = sortingOrder; });
+                    MarkSceneDirty();
+                }
+                showMixed(flipXMixed);
+                if (flipXMixed) ImGui::SameLine();
+                if (ImGui::Checkbox("Flip X", &flipX))
+                {
+                    applyAll([flipX](Entity& selected) { selected.GetRenderComponent().flipX = flipX; });
+                    MarkSceneDirty();
+                }
+                showMixed(flipYMixed);
+                if (flipYMixed) ImGui::SameLine();
+                if (ImGui::Checkbox("Flip Y", &flipY))
+                {
+                    applyAll([flipY](Entity& selected) { selected.GetRenderComponent().flipY = flipY; });
+                    MarkSceneDirty();
+                }
+                showMixed(pivotMixed);
+                if (pivotMixed) ImGui::SameLine();
+                if (ImGui::DragFloat2("Physics Pivot", &pivot.x, 0.01F, 0.0F, 1.0F))
+                {
+                    pivot.x = std::clamp(pivot.x, 0.0F, 1.0F);
+                    pivot.y = std::clamp(pivot.y, 0.0F, 1.0F);
+                    applyAll([pivot](Entity& selected) {
+                        auto& render = selected.GetRenderComponent();
+                        render.pivot = pivot;
+                        render.legacyPivot = false;
                     });
                     MarkSceneDirty();
                 }
@@ -2071,6 +2114,16 @@ void EditorApplication::DrawInspector()
                 render.green = static_cast<std::uint8_t>(std::clamp(color[1], 0, 255));
                 render.blue = static_cast<std::uint8_t>(std::clamp(color[2], 0, 255));
                 render.alpha = static_cast<std::uint8_t>(std::clamp(color[3], 0, 255));
+                MarkSceneDirty();
+            }
+            TrackInspectorEdit(ImGui::DragInt("Sorting Order", &render.sortingOrder));
+            if (ImGui::Checkbox("Flip X", &render.flipX)) MarkSceneDirty();
+            if (ImGui::Checkbox("Flip Y", &render.flipY)) MarkSceneDirty();
+            if (ImGui::DragFloat2("Physics Pivot", &render.pivot.x, 0.01F, 0.0F, 1.0F))
+            {
+                render.pivot.x = std::clamp(render.pivot.x, 0.0F, 1.0F);
+                render.pivot.y = std::clamp(render.pivot.y, 0.0F, 1.0F);
+                render.legacyPivot = false;
                 MarkSceneDirty();
             }
 
@@ -3985,10 +4038,23 @@ void EditorApplication::DrawViewport()
         drawList->AddLine(toCanvas({0.0F, top}), toCanvas({0.0F, bottom}), ToImU32(palette.viewportAxis), 1.5F);
         drawList->AddLine(toCanvas({left, 0.0F}), toCanvas({right, 0.0F}), ToImU32(palette.viewportAxis), 1.5F);
 
-        activeScene.ForEachEntity([&](const Entity& entity)
+        std::vector<const Entity*> renderEntities;
+        activeScene.ForEachEntity([&renderEntities](const Entity& entity)
         {
+            if (entity.IsActive() && entity.GetRenderComponent().visible)
+                renderEntities.push_back(&entity);
+        });
+        std::sort(renderEntities.begin(), renderEntities.end(),
+            [](const Entity* left, const Entity* right)
+            {
+                const int leftOrder = left->GetRenderComponent().sortingOrder;
+                const int rightOrder = right->GetRenderComponent().sortingOrder;
+                return leftOrder != rightOrder ? leftOrder < rightOrder : left->GetId() < right->GetId();
+            });
+        for (const Entity* entityPointer : renderEntities)
+        {
+            const Entity& entity = *entityPointer;
             const auto& render = entity.GetRenderComponent();
-            if (!entity.IsActive() || !render.visible) return;
 
             const auto transform = activeScene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
             const Vector2 scaledSize{
@@ -4063,6 +4129,16 @@ void EditorApplication::DrawViewport()
                         }
                     }
                 }
+                if (render.flipX)
+                {
+                    std::swap(uvTopLeft, uvTopRight);
+                    std::swap(uvBottomLeft, uvBottomRight);
+                }
+                if (render.flipY)
+                {
+                    std::swap(uvTopLeft, uvBottomLeft);
+                    std::swap(uvTopRight, uvBottomRight);
+                }
                 drawList->AddImageQuad(
                     textureId,
                     corners[0], corners[1], corners[2], corners[3],
@@ -4086,7 +4162,7 @@ void EditorApplication::DrawViewport()
                 const ImVec2 labelPosition{corners[0].x, corners[0].y - 18.0F};
                 drawList->AddText(labelPosition, ToImU32(palette.entitySelectedLabel), entity.GetName().c_str());
             }
-        });
+        }
 
         // UI Canvas is a screen-space layer rendered after world entities.
         // The first active, valid Canvas in stable EntityId order defines the
@@ -4227,13 +4303,28 @@ void EditorApplication::DrawViewport()
                 if (body == nullptr || !body->enabled) return;
 
                 const Transform2D transform = activeScene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
+                const auto& render = entity.GetRenderComponent();
+                Vector2 bodyOrigin = transform.position;
+                if (!render.legacyPivot)
+                {
+                    const Vector2 pivotOffset{
+                        render.size.x * transform.scale.x * render.pivot.x,
+                        render.size.y * transform.scale.y * render.pivot.y
+                    };
+                    const float pivotCosine = std::cos(transform.rotation);
+                    const float pivotSine = std::sin(transform.rotation);
+                    bodyOrigin = bodyOrigin + Vector2{
+                        pivotOffset.x * pivotCosine - pivotOffset.y * pivotSine,
+                        pivotOffset.x * pivotSine + pivotOffset.y * pivotCosine
+                    };
+                }
                 const float bodyCosine = std::cos(transform.rotation);
                 const float bodySine = std::sin(transform.rotation);
                 const auto localToWorld = [&](const Vector2& local)
                 {
                     return Vector2{
-                        transform.position.x + local.x * bodyCosine - local.y * bodySine,
-                        transform.position.y + local.x * bodySine + local.y * bodyCosine
+                        bodyOrigin.x + local.x * bodyCosine - local.y * bodySine,
+                        bodyOrigin.y + local.x * bodySine + local.y * bodyCosine
                     };
                 };
                 const auto drawCollider = [&](ColliderShape2D shape, const Vector2& offset,

@@ -19,6 +19,7 @@
 #include <chrono>
 #include <iostream>
 #include <string>
+#include <vector>
 
 namespace ember
 {
@@ -48,7 +49,8 @@ bool RuntimeApplication::Initialize(const std::filesystem::path& projectFile)
         return false;
     }
 
-    if (!m_renderer.Initialize(m_window))
+    if (!m_renderer.SetLogger(&m_logger);
+    m_renderer.Initialize(m_window))
     {
         Shutdown();
         return false;
@@ -243,33 +245,41 @@ void RuntimeApplication::Render()
     m_camera.SetViewportSize(static_cast<float>(width), static_cast<float>(height));
 
     m_renderer.Clear(24, 27, 35);
-    m_scene.ForEachEntity([this](const Entity& entity)
+    std::vector<const Entity*> renderEntities;
+    m_scene.ForEachEntity([&renderEntities](const Entity& entity)
     {
-        if (!entity.IsActive())
-            return;
-        const auto& visual = entity.GetRenderComponent();
-        if (!visual.visible)
-            return;
-
-        const Transform2D worldTransform = m_scene.GetRenderWorldTransform(entity.GetId()).value_or(entity.GetTransform());
+        if (entity.IsActive() && entity.GetRenderComponent().visible)
+            renderEntities.push_back(&entity);
+    });
+    std::sort(renderEntities.begin(), renderEntities.end(),
+        [](const Entity* left, const Entity* right)
+        {
+            const int leftOrder = left->GetRenderComponent().sortingOrder;
+            const int rightOrder = right->GetRenderComponent().sortingOrder;
+            return leftOrder != rightOrder ? leftOrder < rightOrder : left->GetId() < right->GetId();
+        });
+    for (const Entity* entity : renderEntities)
+    {
+        const auto& visual = entity->GetRenderComponent();
+        const Transform2D worldTransform = m_scene.GetRenderWorldTransform(entity->GetId()).value_or(entity->GetTransform());
         const auto texture = m_textures.find(visual.textureAssetId);
         if (!visual.textureAssetId.empty() && texture != m_textures.end())
         {
-            const auto* animation = entity.GetComponent<SpriteAnimation2D>();
+            const auto* animation = entity->GetComponent<SpriteAnimation2D>();
             if (animation != nullptr && animation->IsConfigurationValid())
                 m_renderer.DrawTexture(texture->second, worldTransform, m_camera,
                     visual.size, animation->GetSourcePosition(), animation->GetSourceSize(),
-                    visual.red, visual.green, visual.blue, visual.alpha);
+                    visual.red, visual.green, visual.blue, visual.alpha, visual.flipX, visual.flipY);
             else
                 m_renderer.DrawTexture(texture->second, worldTransform, m_camera,
-                    visual.size, visual.red, visual.green, visual.blue, visual.alpha);
+                    visual.size, visual.red, visual.green, visual.blue, visual.alpha, visual.flipX, visual.flipY);
         }
         else if (visual.textureAssetId.empty())
         {
             m_renderer.DrawFilledRect(worldTransform, m_camera, visual.size,
                 visual.red, visual.green, visual.blue, visual.alpha);
         }
-    });
+    }
 
     const Vector2 viewport{static_cast<float>(width), static_cast<float>(height)};
     const UICanvas2D* canvas = nullptr;

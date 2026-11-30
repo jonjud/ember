@@ -20,5 +20,10 @@ struct RenderComponent2D
     std::uint8_t blue = 255;
     std::uint8_t alpha = 255;
     bool visible = false;
+    int sortingOrder = 0;
+    bool flipX = false;
+    bool flipY = false;
+    Vector2 pivot{0.5F, 0.5F};
+    bool legacyPivot = false;
 };
 } // namespace ember

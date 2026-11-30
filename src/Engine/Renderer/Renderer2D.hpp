@@ -13,6 +13,8 @@ struct SDL_Window;
 struct SDL_Renderer;
 struct SDL_Texture;
 
+namespace ember { class Logger; }
+
 namespace ember
 {
 class Renderer2D
@@ -24,6 +26,7 @@ public:
     Renderer2D(const Renderer2D&) = delete;
     Renderer2D& operator=(const Renderer2D&) = delete;
 
+    void SetLogger(Logger* logger) noexcept { m_logger = logger; }
     [[nodiscard]] bool Initialize(SDL_Window* window);
     void Shutdown();
 
@@ -58,7 +61,9 @@ public:
         std::uint8_t red = 255,
         std::uint8_t green = 255,
         std::uint8_t blue = 255,
-        std::uint8_t alpha = 255);
+        std::uint8_t alpha = 255,
+        bool flipX = false,
+        bool flipY = false);
     void DrawTexture(
         TextureHandle texture,
         const Transform2D& transform,
@@ -67,13 +72,16 @@ public:
         std::uint8_t red = 255,
         std::uint8_t green = 255,
         std::uint8_t blue = 255,
-        std::uint8_t alpha = 255);
+        std::uint8_t alpha = 255,
+        bool flipX = false,
+        bool flipY = false);
     void DrawDebugText(float x, float y, const std::string& text,
         std::uint8_t red = 255, std::uint8_t green = 255,
         std::uint8_t blue = 255, std::uint8_t alpha = 255);
     void Present();
 
 private:
+    Logger* m_logger = nullptr;
     SDL_Renderer* m_renderer = nullptr;
     std::unordered_map<std::uint32_t, SDL_Texture*> m_textures;
     std::uint32_t m_nextTextureId = 1;
