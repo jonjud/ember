@@ -7,6 +7,7 @@
 #include <iostream>
 #include <string>
 #include <memory>
+#include <cmath>
 
 namespace
 {
@@ -91,6 +92,7 @@ int main()
 
     auto& second = source.CreateEntity("Decoration");
     second.GetTransform().position = {100.0F, 200.0F};
+    second.GetTransform().rotation = 0.100000001F;
     auto& nestedDecoration = source.CreateEntity("Nested Decoration");
     nestedDecoration.GetTransform().position = {5.0F, 7.0F};
     Check(source.SetParent(nestedDecoration.GetId(), second.GetId(), false),
@@ -171,6 +173,28 @@ int main()
           restoredFromSnapshot.GetEntityCount() == source.GetEntityCount(),
           "Failed in-memory restore leaves the destination Scene unchanged");
     Check(loaded.GetEntityCount() == 4, "All entities survive round-trip");
+    const auto* loadedSecond = loaded.FindEntity(second.GetId());
+    Check(loadedSecond != nullptr &&
+          loadedSecond->GetTransform().rotation == second.GetTransform().rotation,
+          "Floating-point transforms survive shortest round-trip JSON serialization exactly");
+
+    ember::Scene runningScene("Running Scene");
+    runningScene.CreateEntity("Keep Me");
+    runningScene.Start();
+    const auto runningSceneName = runningScene.GetName();
+    Check(!ember::SceneSerializer::LoadFromString(
+              runningScene, inMemorySnapshot, &error, &registry),
+          "Loading into a running Scene is rejected");
+    Check(runningScene.IsStarted() && runningScene.GetName() == runningSceneName &&
+          runningScene.GetEntityCount() == 1,
+          "Rejected running-Scene load leaves runtime state unchanged");
+    runningScene.Stop();
+
+    constexpr std::size_t maximumSceneBytes = 64U * 1024U * 1024U;
+    const std::string oversizedSnapshot(maximumSceneBytes + 1U, ' ');
+    Check(!ember::SceneSerializer::LoadFromString(
+              loaded, oversizedSnapshot, &error, &registry),
+          "In-memory Scene data larger than 64 MiB is rejected");
     const auto* loadedNested = loaded.FindEntity(nestedDecoration.GetId());
     Check(loadedNested != nullptr && loadedNested->GetParentId() == second.GetId(),
           "Parent-child relationships survive Scene serialization");
