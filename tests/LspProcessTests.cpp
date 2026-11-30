@@ -79,7 +79,34 @@ int RunFakeServer()
                 std::cout.flush();
                 return true;
             };
-            const std::string token = "backgroundIndexProgress";
+            const std::string token = "fixture-index-token";
+            const nlohmann::json createProgress = {
+                {"jsonrpc", "2.0"}, {"id", 99},
+                {"method", "window/workDoneProgress/create"},
+                {"params", {{"token", token}}}
+            };
+            std::string createFrame;
+            if (!ember::LspMessageCodec::Encode(createProgress, createFrame)) return 9;
+            std::cout.write(createFrame.data(), static_cast<std::streamsize>(createFrame.size()));
+            std::cout.flush();
+            std::string responseHeader;
+            std::size_t responseLength = 0;
+            bool hasLength = false;
+            while (std::getline(std::cin, responseHeader))
+            {
+                if (!responseHeader.empty() && responseHeader.back() == '\r') responseHeader.pop_back();
+                if (responseHeader.empty()) break;
+                constexpr std::string_view prefix = "Content-Length:";
+                if (responseHeader.starts_with(prefix))
+                {
+                    responseLength = static_cast<std::size_t>(std::stoull(responseHeader.substr(prefix.size())));
+                    hasLength = true;
+                }
+            }
+            if (!hasLength || responseLength > ember::LspMessageCodec::MaxBodyBytes) return 10;
+            std::string responseBody(responseLength, '\0');
+            std::cin.read(responseBody.data(), static_cast<std::streamsize>(responseLength));
+            if (!std::cin || !nlohmann::json::parse(responseBody).contains("result")) return 11;
             if (!sendNotification({
                 {"jsonrpc", "2.0"}, {"method", "$/progress"},
                 {"params", {{"token", token}, {"value", {

@@ -26,7 +26,7 @@ bool ReadSource(const std::filesystem::path& p,std::string& out,std::string& err
 bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath,const std::vector<std::string>& extraArguments){
  Stop();m_error.clear();m_codec.Reset();m_diagnostics=nlohmann::json::array();m_hasDiagnostics=false;m_nextRequestId=1;
  m_supportsCallHierarchy=false;m_callHierarchyComplete=false;m_incomingCallsComplete=false;m_outgoingCallsComplete=false;
- m_indexingState=IndexingState::Unknown;m_indexingPercentage=0;m_indexingMessage.clear();
+ m_indexingState=IndexingState::Unknown;m_indexingPercentage=0;m_indexingMessage.clear();m_indexingProgressToken.clear();
  m_callHierarchyItems=nlohmann::json::array();m_incomingCalls=nlohmann::json::array();m_outgoingCalls=nlohmann::json::array();m_callHierarchyError.clear();m_incomingCallsError.clear();m_outgoingCallsError.clear();m_pendingRequests.clear();
  CompilationDatabase db;if(!db.Load(dbPath)){m_error=db.GetError();m_state=State::Failed;return false;}
  m_translationUnit=db.GetCommands().front().file;std::string source;if(!ReadSource(m_translationUnit,source,m_error)){m_state=State::Failed;return false;}
@@ -117,7 +117,7 @@ bool ClangdSession::Pump(){
   if(msg.contains("id")&&!msg.contains("method")){HandleResponse(msg);if(m_state==State::Failed)return false;continue;}
   if(msg.value("method",std::string{})=="$/progress"){
    const auto params=msg.find("params");
-   if(params!=msg.end()&&params->is_object()&&params->value("token",std::string{})=="backgroundIndexProgress"){
+   if(params!=msg.end()&&params->is_object()&&params->contains("token")&&!m_indexingProgressToken.empty()&&(*params)["token"]==m_indexingProgressToken){
     const auto value=params->find("value");
     if(value!=params->end()&&value->is_object()){
      const std::string kind=value->value("kind",std::string{});
@@ -132,7 +132,7 @@ bool ClangdSession::Pump(){
    auto p=msg.find("params");if(p==msg.end()||!p->is_object()||!p->contains("uri")||!(*p)["uri"].is_string()||!p->contains("diagnostics")||!(*p)["diagnostics"].is_array())continue;
    if((*p)["uri"].get<std::string>()==m_documentUri){m_diagnostics=(*p)["diagnostics"];m_hasDiagnostics=true;}continue;
   }
-  if(msg.contains("id")&&msg.contains("method")){const nlohmann::json result=msg["method"]=="window/workDoneProgress/create"?nlohmann::json(nullptr):nlohmann::json::array();if(!Send({{"jsonrpc","2.0"},{"id",msg["id"]},{"result",result}})){m_state=State::Failed;return false;}}
+  if(msg.contains("id")&&msg.contains("method")){if(msg["method"]=="window/workDoneProgress/create"){const auto params=msg.find("params");if(params!=msg.end()&&params->is_object()&&params->contains("token"))m_indexingProgressToken=(*params)["token"].is_string()?(*params)["token"].get<std::string>():(*params)["token"].dump();}const nlohmann::json result=msg["method"]=="window/workDoneProgress/create"?nlohmann::json(nullptr):nlohmann::json::array();if(!Send({{"jsonrpc","2.0"},{"id",msg["id"]},{"result",result}})){m_state=State::Failed;return false;}}
  }
  const auto now=std::chrono::steady_clock::now();
  for(auto it=m_pendingRequests.begin();it!=m_pendingRequests.end();){

@@ -153,8 +153,9 @@ Incoming and outgoing call-hierarchy requests retain independent error messages.
 
 ## Background indexing progress and cancellation
 
-The Editor advertises LSP work-done progress support and consumes clangd's
-`backgroundIndexProgress` stream. The session tracks Unknown, Indexing and
+The Editor advertises LSP work-done progress support, records the token supplied
+by the server's `window/workDoneProgress/create` request, and consumes progress
+notifications for that token. It does not assume a clangd-private token name. The session tracks Unknown, Indexing and
 Complete states, the reported percentage and the latest message; the Editor
 shows a progress bar while the background index is active. The progress stream
 is optional, so an older or different language server may remain Unknown.
