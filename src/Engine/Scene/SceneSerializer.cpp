@@ -8,6 +8,7 @@
 #include <fstream>
 #include <iterator>
 #include <limits>
+#include <map>
 #include <memory>
 #include <string>
 #include <stdexcept>
@@ -19,6 +20,7 @@ namespace
 {
 using Json = nlohmann::json;
 constexpr std::uint32_t kSceneSchemaVersion = 1;
+constexpr std::uintmax_t kMaximumSceneFileBytes = 64U * 1024U * 1024U;
 
 bool Fail(std::string* error, const std::string& message)
 {
@@ -230,10 +232,33 @@ bool SceneSerializer::Load(
 {
     try
     {
+        if (scene.m_started || scene.m_starting)
+            return Fail(error, "Cannot load a Scene while it is running or starting.");
+
+        std::error_code fileSizeError;
+        const std::uintmax_t fileSize = std::filesystem::file_size(filePath, fileSizeError);
+        if (fileSizeError)
+            return Fail(error, "Could not determine scene file size.");
+        if (fileSize > kMaximumSceneFileBytes)
+            return Fail(error, "Scene file exceeds the 64 MiB size limit.");
+
         std::ifstream input(filePath, std::ios::binary);
         if (!input) return Fail(error, "Could not open scene file.");
-        const std::string serialized(
-            (std::istreambuf_iterator<char>(input)), std::istreambuf_iterator<char>());
+
+        std::string serialized(static_cast<std::size_t>(fileSize), '\\0');
+        if (!serialized.empty())
+        {
+            input.read(serialized.data(), static_cast<std::streamsize>(serialized.size()));
+            if (input.gcount() != static_cast<std::streamsize>(serialized.size()))
+                return Fail(error, "Scene file changed or could not be read completely.");
+        }
+
+        char extraByte = 0;
+        if (input.get(extraByte))
+            return Fail(error, "Scene file grew while it was being read.");
+        if (input.bad())
+            return Fail(error, "Could not read scene file.");
+
         return LoadFromString(scene, serialized, error, componentRegistry);
     }
     catch (const std::exception& exception)
@@ -250,6 +275,11 @@ bool SceneSerializer::LoadFromString(
 {
     try
     {
+        if (scene.m_started || scene.m_starting)
+            return Fail(error, "Cannot load a Scene while it is running or starting.");
+        if (serialized.size() > kMaximumSceneFileBytes)
+            return Fail(error, "Scene data exceeds the 64 MiB size limit.");
+
         const Json document = Json::parse(serialized.begin(), serialized.end());
         if (document.at("schema_version").get<std::uint32_t>() != kSceneSchemaVersion)
         {

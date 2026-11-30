@@ -191,7 +191,6 @@ int main()
           restoredFromSnapshot.GetEntityCount() == source.GetEntityCount(),
           "Failed in-memory restore leaves the destination Scene unchanged");
     Check(loaded.GetEntityCount() == 4, "All entities survive round-trip");
-    const auto* loadedSecond = loaded.FindEntity(second.GetId());
     ember::Scene runningScene("Running Scene");
     runningScene.CreateEntity("Keep Me");
     runningScene.Start();
