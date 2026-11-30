@@ -1,3 +1,5 @@
+> **Status: Frozen.** The Code Relationship Graph is paused as a side-scope item while EMBER prioritizes core product readiness. Existing source code and tests are retained unchanged. Do not expand this feature until it is reactivated from the ideas backlog.
+
 # Code Relationship Graph — Foundation
 
 The Code Relationship Graph will help developers navigate from documentation and
