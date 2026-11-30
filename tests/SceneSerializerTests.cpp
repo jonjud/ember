@@ -21,6 +21,24 @@ public:
     }
 };
 
+class ReentrantSceneLoadComponent final : public ember::Component
+{
+public:
+    ember::Scene* scene = nullptr;
+    std::string snapshot;
+    bool rejected = false;
+    std::unique_ptr<ember::Component> Clone() const override
+    {
+        return std::make_unique<ReentrantSceneLoadComponent>(*this);
+    }
+    void OnCreate(ember::Entity&) override
+    {
+        std::string error;
+        rejected = scene != nullptr &&
+            !ember::SceneSerializer::LoadFromString(*scene, snapshot, &error);
+    }
+};
+
 int g_failures = 0;
 
 void Check(bool condition, const char* description)
@@ -189,6 +207,19 @@ int main()
           runningScene.GetEntityCount() == 1,
           "Rejected running-Scene load leaves runtime state unchanged");
     runningScene.Stop();
+
+    ember::Scene startingScene("Starting Scene");
+    auto& startingEntity = startingScene.CreateEntity("Load Guard");
+    auto& loadGuard = startingEntity.AddComponent<ReentrantSceneLoadComponent>();
+    loadGuard.scene = &startingScene;
+    loadGuard.snapshot = inMemorySnapshot;
+    startingScene.Start();
+    Check(loadGuard.rejected,
+          "Loading while Scene::Start is executing is rejected");
+    Check(startingScene.GetName() == "Starting Scene" &&
+          startingScene.GetEntityCount() == 1,
+          "Rejected starting-Scene load leaves the destination unchanged");
+    startingScene.Stop();
 
     constexpr std::size_t maximumSceneBytes = 64U * 1024U * 1024U;
     const std::string oversizedSnapshot(maximumSceneBytes + 1U, ' ');
