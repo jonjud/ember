@@ -184,6 +184,10 @@ bool ProjectExporter::ExportWindows(
     if (!CopyRegularFile(runtime, runtimeDestination, copied, error)) return false;
     if (!CopyRuntimeLibraries(runtime.parent_path(), output, copied, runtimeLibraries, error)) return false;
 
+    const auto noticesSource = runtime.parent_path() / "THIRD_PARTY_NOTICES.md";
+    if (!CopyRegularFile(noticesSource, output / "THIRD_PARTY_NOTICES.md", copied, error))
+        return false;
+
     const auto projectDestination = output / project.filename();
     if (!CopyRegularFile(project, projectDestination, copied, error)) return false;
 
@@ -205,6 +209,7 @@ bool ProjectExporter::ExportWindows(
         {"platform", "windows-x64"},
         {"runtime", "ember_runtime.exe"},
         {"runtime_dependencies", runtimeLibraries},
+        {"third_party_notices", "THIRD_PARTY_NOTICES.md"},
         {"project", PathToUtf8(project.filename())},
         {"project_name", configuration->name},
         {"startup_scene", PathToUtf8(startupScene.lexically_relative(projectRoot))},
