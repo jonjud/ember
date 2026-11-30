@@ -254,7 +254,7 @@ bool KnowledgeHub::ReadPage(std::size_t index, std::string& content, std::string
         error = "Documentation page index is out of range.";
         return false;
     }
-    std::ifstream input(m_root / std::filesystem::u8path(m_pages[index].path),
+    std::ifstream input(m_root / std::filesystem::path(m_pages[index].path),
         std::ios::binary);
     if (!input)
     {
