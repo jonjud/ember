@@ -1,6 +1,7 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorDockSpacePanel.hpp"
 #include "Editor/EditorInspectorPanel.hpp"
+#include "Editor/EditorStudioBrandingPanel.hpp"
 #include "Editor/EditorTheme.hpp"
 #include "Editor/EditorThemePreferences.hpp"
 #include "Editor/EditorThemeFile.hpp"
@@ -1266,62 +1267,16 @@ void EditorApplication::DrawMenuBar()
 
 void EditorApplication::DrawStudioBrandingModal()
 {
-    if (m_openStudioBrandingPopup)
-    {
-        ImGui::OpenPopup("Studio Branding");
-        m_openStudioBrandingPopup = false;
-    }
-    if (!ImGui::BeginPopupModal("Studio Branding", nullptr,
-        ImGuiWindowFlags_AlwaysAutoResize))
-        return;
-
-    ImGui::TextWrapped("Create a studio branding JSON file for an EMBER Editor distribution.");
-    ImGui::TextDisabled("The saved file must be named ember-studio.json and placed beside the Editor executable to activate automatically.");
-    ImGui::Spacing();
-    ImGui::SetNextItemWidth(360.0F);
-    ImGui::InputText("Studio name", m_studioBrandingName, sizeof(m_studioBrandingName));
-    const char* themeNames[] = {"Dark", "Light"};
-    ImGui::SetNextItemWidth(180.0F);
-    ImGui::Combo("Default theme", &m_studioBrandingTheme, themeNames, 2);
-    ImGui::ColorEdit4("Accent color", m_studioBrandingAccent,
-        ImGuiColorEditFlags_Float | ImGuiColorEditFlags_AlphaBar);
-
-    EditorStudioBranding branding;
-    branding.brandName = m_studioBrandingName;
-    branding.defaultTheme = m_studioBrandingTheme == 1
-        ? EditorThemeKind::Light : EditorThemeKind::Dark;
-    branding.accentColor = {m_studioBrandingAccent[0], m_studioBrandingAccent[1],
-        m_studioBrandingAccent[2], m_studioBrandingAccent[3]};
-    std::string validationError;
-    const bool valid = EditorStudioBrandingStore::Validate(branding, &validationError);
-    if (ImGui::Button("Validate"))
-    {
-        m_studioBrandingValidation = valid
-            ? "Configuration is valid." : validationError;
-    }
-    if (!m_studioBrandingValidation.empty())
-    {
-        if (valid)
-            ImGui::TextColored(ToImVec4(GetActiveThemePalette().success), "%s",
-                m_studioBrandingValidation.c_str());
-        else
-            ImGui::TextColored(ToImVec4(GetActiveThemePalette().error), "%s",
-                validationError.c_str());
-    }
-    ImGui::Separator();
-    ImGui::BeginDisabled(!valid);
-    if (ImGui::Button("Save JSON...", ImVec2(140.0F, 0.0F)))
-    {
-        const SDL_DialogFileFilter filters[]{{"JSON", "json"}};
-        SDL_ShowSaveFileDialog(&EditorApplication::ExportStudioBrandingDialogCallback,
-            this, m_window, filters, 1, "ember-studio.json");
-        ImGui::CloseCurrentPopup();
-    }
-    ImGui::EndDisabled();
-    ImGui::SameLine();
-    if (ImGui::Button("Close", ImVec2(100.0F, 0.0F)))
-        ImGui::CloseCurrentPopup();
-    ImGui::EndPopup();
+    EditorContext context = CreateEditorContext();
+    m_studioBrandingPanel.Draw(context, m_openStudioBrandingPopup,
+        m_studioBrandingName, m_studioBrandingTheme, m_studioBrandingAccent,
+        m_studioBrandingValidation, [this]()
+        {
+            const SDL_DialogFileFilter filters[]{{"JSON", "json"}};
+            SDL_ShowSaveFileDialog(&EditorApplication::ExportStudioBrandingDialogCallback,
+                this, m_window, filters, 1, "ember-studio.json");
+            ImGui::CloseCurrentPopup();
+        });
 }
 
 
