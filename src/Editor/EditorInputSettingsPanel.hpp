@@ -14,8 +14,8 @@ class EditorInputSettingsPanel
 public:
     void Draw(EditorContext& context, InputMap& inputMap,
         std::vector<std::string>& customInputActions, std::string& rebindAction,
-        bool& replaceActionOnRebind, char (&newInputActionName)[64],
-        char (&renamedInputActionName)[64], std::string& selectedCustomInputAction,
+        bool& replaceActionOnRebind, std::string& newInputActionName,
+        std::string& renamedInputActionName, std::string& selectedCustomInputAction,
         const std::function<bool()>& saveInputSettings);
 };
 } // namespace ember

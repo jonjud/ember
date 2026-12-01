@@ -214,8 +214,8 @@ private:
     ProjectTemplateId m_newProjectTemplate = ProjectTemplateId::Blank2D;
     char m_assetDirectory[260] = "assets";
     char m_startupScenePath[260]{};
-    char m_newInputActionName[64]{};
-    char m_renamedInputActionName[64]{};
+    std::string m_newInputActionName;
+    std::string m_renamedInputActionName;
     std::string m_selectedCustomInputAction;
     Camera2D m_viewportCamera;
     AssetRegistry m_assetRegistry{"assets"};

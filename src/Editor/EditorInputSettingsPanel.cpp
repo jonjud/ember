@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace ember
 {
@@ -15,6 +16,23 @@ namespace
 ImVec4 ToImVec4(const EditorColor& color)
 {
     return ImVec4(color.r, color.g, color.b, color.a);
+}
+
+int ResizeStringInputCallback(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+    {
+        auto* value = static_cast<std::string*>(data->UserData);
+        value->resize(static_cast<std::size_t>(data->BufTextLen));
+        data->Buf = value->data();
+    }
+    return 0;
+}
+
+void InputTextWithString(const char* label, std::string& value)
+{
+    ImGui::InputText(label, value.data(), value.capacity() + 1,
+        ImGuiInputTextFlags_CallbackResize, ResizeStringInputCallback, &value);
 }
 
 bool IsDefaultInputAction(std::string_view action)
@@ -26,8 +44,8 @@ bool IsDefaultInputAction(std::string_view action)
 
 void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
     std::vector<std::string>& customInputActions, std::string& rebindAction,
-    bool& replaceActionOnRebind, char (&newInputActionName)[64],
-    char (&renamedInputActionName)[64], std::string& selectedCustomInputAction,
+    bool& replaceActionOnRebind, std::string& newInputActionName,
+    std::string& renamedInputActionName, std::string& selectedCustomInputAction,
     const std::function<bool()>& saveInputSettings)
 {
     ImGui::SetNextWindowPos(ImVec2(1080.0F, 620.0F), ImGuiCond_FirstUseEver);
@@ -109,7 +127,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
 
         ImGui::SeparatorText("Create action");
         ImGui::SetNextItemWidth(210.0F);
-        ImGui::InputText("New action", newInputActionName, sizeof(newInputActionName));
+        InputTextWithString("New action", newInputActionName);
         ImGui::SameLine();
         if (ImGui::Button("Add + Bind"))
         {
@@ -132,7 +150,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                     replaceActionOnRebind = false;
                     std::snprintf(context.statusMessage, sizeof(context.statusMessage),
                         "Press a key to bind action: %.170s", action.c_str());
-                    newInputActionName[0] = '\0';
+                    newInputActionName.clear();
                 }
             }
         }
@@ -148,8 +166,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                 selectedCustomInputAction) == customInputActions.end())
             {
                 selectedCustomInputAction = customInputActions.front();
-                std::snprintf(renamedInputActionName, sizeof(renamedInputActionName),
-                    "%s", selectedCustomInputAction.c_str());
+                renamedInputActionName = selectedCustomInputAction;
             }
             if (ImGui::BeginCombo("Action", selectedCustomInputAction.c_str()))
             {
@@ -159,15 +176,13 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                     if (ImGui::Selectable(action.c_str(), selected))
                     {
                         selectedCustomInputAction = action;
-                        std::snprintf(renamedInputActionName,
-                            sizeof(renamedInputActionName), "%s", action.c_str());
+                        renamedInputActionName = action;
                     }
                 }
                 ImGui::EndCombo();
             }
             ImGui::SetNextItemWidth(210.0F);
-            ImGui::InputText("New name", renamedInputActionName,
-                sizeof(renamedInputActionName));
+            InputTextWithString("New name", renamedInputActionName);
             ImGui::SameLine();
             if (ImGui::Button("Rename"))
             {
@@ -204,9 +219,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                     ? std::string{} : customInputActions.front();
                 if (!selectedCustomInputAction.empty())
                 {
-                    std::snprintf(renamedInputActionName,
-                        sizeof(renamedInputActionName), "%s",
-                        selectedCustomInputAction.c_str());
+                    renamedInputActionName = selectedCustomInputAction;
                 }
                 (void)saveInputSettings();
             }
