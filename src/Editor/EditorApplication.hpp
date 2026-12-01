@@ -14,6 +14,7 @@
 #include "Engine/Project/ProjectExporter.hpp"
 #include "Engine/Scripting/ScriptRuntime.hpp"
 #include "Editor/EditorContext.hpp"
+#include "Editor/EditorModes.hpp"
 #include "Editor/EditorStatusBar.hpp"
 #include "Editor/EditorConsolePanel.hpp"
 #include "Editor/EditorExportWindowsPanel.hpp"
@@ -172,7 +173,7 @@ private:
     bool m_sceneDirty = false;
     bool m_inspectorEditPending = false;
     SceneUndoHistory m_sceneUndoHistory;
-    int m_pendingSceneChange = 0;
+    PendingSceneChange m_pendingSceneChange = PendingSceneChange::None;
     std::filesystem::path m_pendingScenePath;
     std::filesystem::path m_currentScenePath{"assets/scenes/untitled.emberscene"};
     Time m_time;
@@ -225,7 +226,7 @@ private:
     Vector2 m_dragStartEntityPosition{};
     Vector2 m_dragGizmoAxis{};
     bool m_draggingGizmoAxis = false;
-    int m_gizmoMode = 0;
+    EditorGizmoMode m_gizmoMode = EditorGizmoMode::Move;
     bool m_gizmoLocalSpace = false;
     int m_dragGizmoAxisIndex = 0;
     bool m_snapTransforms = false;
