@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Editor/EditorContext.hpp"
+#include "Editor/EditorModes.hpp"
 #include "Engine/Renderer/Camera2D.hpp"
 #include "Engine/UI/UIInputRouter2D.hpp"
 
@@ -20,7 +21,7 @@ struct EditorViewportState
     Vector2& dragStartEntityPosition;
     Vector2& dragGizmoAxis;
     bool& draggingGizmoAxis;
-    int& gizmoMode;
+    EditorGizmoMode& gizmoMode;
     bool& gizmoLocalSpace;
     int& dragGizmoAxisIndex;
     bool& snapTransforms;
