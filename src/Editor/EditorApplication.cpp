@@ -875,8 +875,7 @@ void EditorApplication::DrawMenuBar()
         .stopPlayMode = [this]() { StopPlayMode(); },
         .studioBranding = [this]()
         {
-            std::snprintf(m_studioBrandingName, sizeof(m_studioBrandingName), "%s",
-                m_studioBrandName.empty() ? "My Studio" : m_studioBrandName.c_str());
+            m_studioBrandingName = m_studioBrandName.empty() ? "My Studio" : m_studioBrandName;
             m_studioBrandingTheme = m_themeKind == EditorThemeKind::Light
                 ? EditorThemeKind::Light : EditorThemeKind::Dark;
             const EditorColor accent = m_studioAccentColor.value_or(
