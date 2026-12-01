@@ -330,10 +330,11 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
     else
         m_logger.Info("Code Intelligence",
             "clangd is not installed or not configured; Code Relationship Graph semantic indexing is unavailable");
-    if (!SDL_Init(SDL_INIT_VIDEO))
+    std::string platformError;
+    if (!m_platformLifecycle.InitializeSDL(platformError))
     {
-        m_logger.Error("Platform", std::string("SDL initialization failed: ") + SDL_GetError());
-        std::cerr << "EMBER Editor: SDL initialization failed: " << SDL_GetError() << '\n';
+        m_logger.Error("Platform", platformError);
+        std::cerr << "EMBER Editor: " << platformError << '\n';
         return false;
     }
 
@@ -396,61 +397,49 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
 
     const std::string windowTitle = m_studioBrandName.empty()
         ? "EMBER Editor" : "EMBER Editor - " + m_studioBrandName;
-    m_window = SDL_CreateWindow(windowTitle.c_str(), kWindowWidth, kWindowHeight, SDL_WINDOW_RESIZABLE);
-    if (m_window == nullptr)
+    if (!m_platformLifecycle.CreateWindowAndRenderer(
+            windowTitle, kWindowWidth, kWindowHeight, platformError))
     {
-        m_logger.Error("Platform", std::string("Window creation failed: ") + SDL_GetError());
-        std::cerr << "EMBER Editor: Window creation failed: " << SDL_GetError() << '\n';
+        m_logger.Error("Platform", platformError);
+        std::cerr << "EMBER Editor: " << platformError << '\n';
         Shutdown();
         return false;
     }
+    m_window = m_platformLifecycle.GetWindow();
+    m_renderer = m_platformLifecycle.GetRenderer();
 
-    m_renderer = SDL_CreateRenderer(m_window, nullptr);
-    if (m_renderer == nullptr)
+    if (!m_platformLifecycle.InitializeImGui(
+            [this](float dpiScale)
+            {
+                ImGuiIO& imguiIO = ImGui::GetIO();
+                imguiIO.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard |
+                    ImGuiConfigFlags_DockingEnable;
+                const char* fontBasePath = SDL_GetBasePath();
+                if (fontBasePath != nullptr)
+                {
+                    const std::filesystem::path thaiFontPath =
+                        std::filesystem::u8path(fontBasePath) / "fonts" / "NotoSansThai-VF.ttf";
+                    const std::string thaiFontPathUtf8 = PathToUtf8(thaiFontPath);
+                    ImFont* thaiFont = imguiIO.Fonts->AddFontFromFileTTF(
+                        thaiFontPathUtf8.c_str(), 16.0F * dpiScale, nullptr,
+                        imguiIO.Fonts->GetGlyphRangesThai());
+                    if (thaiFont != nullptr) imguiIO.FontDefault = thaiFont;
+                    else m_logger.Warning("Editor",
+                        "Could not load bundled Noto Sans Thai font; using ImGui default font");
+                }
+                else
+                {
+                    m_logger.Warning("Editor",
+                        "Could not resolve Editor executable path for bundled fonts");
+                }
+                m_dpiScale = dpiScale;
+                m_fontDpiScale = dpiScale;
+                imguiIO.FontGlobalScale = 1.0F;
+                ApplyEditorTheme(GetActiveThemePalette(), m_dpiScale);
+            }, platformError))
     {
-        m_logger.Error("Renderer", std::string("Renderer creation failed: ") + SDL_GetError());
-        std::cerr << "EMBER Editor: Renderer creation failed: " << SDL_GetError() << '\n';
-        Shutdown();
-        return false;
-    }
-
-    (void)SDL_SetRenderVSync(m_renderer, 1);
-
-    IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
-    ImGuiIO& imguiIO = ImGui::GetIO();
-    imguiIO.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_DockingEnable;
-    const float dpiScale = std::max(SDL_GetWindowDisplayScale(m_window), 1.0F);
-    const char* fontBasePath = SDL_GetBasePath();
-    if (fontBasePath != nullptr)
-    {
-        const std::filesystem::path thaiFontPath =
-            std::filesystem::u8path(fontBasePath) / "fonts" / "NotoSansThai-VF.ttf";
-        const std::string thaiFontPathUtf8 = PathToUtf8(thaiFontPath);
-        ImFont* thaiFont = imguiIO.Fonts->AddFontFromFileTTF(
-            thaiFontPathUtf8.c_str(), 16.0F * dpiScale, nullptr,
-            imguiIO.Fonts->GetGlyphRangesThai());
-        if (thaiFont != nullptr) imguiIO.FontDefault = thaiFont;
-        else m_logger.Warning("Editor", "Could not load bundled Noto Sans Thai font; using ImGui default font");
-    }
-    else
-    {
-        m_logger.Warning("Editor", "Could not resolve Editor executable path for bundled fonts");
-    }
-    m_dpiScale = dpiScale;
-    m_fontDpiScale = dpiScale;
-    imguiIO.FontGlobalScale = 1.0F;
-    ApplyEditorTheme(GetActiveThemePalette(), m_dpiScale);
-
-    if (!ImGui_ImplSDL3_InitForSDLRenderer(m_window, m_renderer))
-    {
-        std::cerr << "EMBER Editor: ImGui SDL3 platform initialization failed.\n";
-        Shutdown();
-        return false;
-    }
-    if (!ImGui_ImplSDLRenderer3_Init(m_renderer))
-    {
-        std::cerr << "EMBER Editor: ImGui SDL renderer initialization failed.\n";
+        m_logger.Error("Platform", platformError);
+        std::cerr << "EMBER Editor: " << platformError << '\n';
         Shutdown();
         return false;
     }
@@ -580,23 +569,9 @@ void EditorApplication::Shutdown()
     m_audio.Shutdown();
     m_markdownRenderer.ClearTextures();
     ClearPreviewTextures();
-    if (ImGui::GetCurrentContext() != nullptr)
-    {
-        ImGui_ImplSDLRenderer3_Shutdown();
-        ImGui_ImplSDL3_Shutdown();
-        ImGui::DestroyContext();
-    }
-    if (m_renderer != nullptr)
-    {
-        SDL_DestroyRenderer(m_renderer);
-        m_renderer = nullptr;
-    }
-    if (m_window != nullptr)
-    {
-        SDL_DestroyWindow(m_window);
-        m_window = nullptr;
-    }
-    SDL_Quit();
+    m_platformLifecycle.Shutdown();
+    m_renderer = nullptr;
+    m_window = nullptr;
     m_isRunning = false;
 }
 

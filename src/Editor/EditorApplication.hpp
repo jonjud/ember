@@ -31,6 +31,7 @@
 #include "Editor/EditorViewportPanel.hpp"
 #include "Editor/EditorDialogResultQueue.hpp"
 #include "Editor/EditorEventProcessor.hpp"
+#include "Editor/EditorPlatformLifecycle.hpp"
 #include "Editor/SceneUndoHistory.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
@@ -161,6 +162,7 @@ private:
     bool m_openStudioBrandingPopup = false;
     EditorDialogResultQueue m_dialogResultQueue;
     EditorEventProcessor m_eventProcessor;
+    EditorPlatformLifecycle m_platformLifecycle;
     char m_studioBrandingName[65] = "My Studio";
     int m_studioBrandingTheme = 0;
     float m_studioBrandingAccent[4] = {0.22F, 0.55F, 0.92F, 1.0F};
