@@ -15,7 +15,7 @@ public:
         bool& showGraph, ClangdSession* clangdSession,
         int& queryLine, int& queryCharacter, int& selectedSymbol,
         bool& awaitingCalls, bool& incomingPending, bool& outgoingPending,
-        bool& requestHadFailure, std::string& selectedNodeId, char (&symbolFilter)[128],
+        bool& requestHadFailure, std::string& selectedNodeId, std::string& symbolFilter,
         std::unordered_set<std::string>& collapsedNodes, float& zoom, float& panX, float& panY,
         std::string& status, nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph);
 };
