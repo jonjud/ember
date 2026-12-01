@@ -1416,50 +1416,30 @@ void EditorApplication::RequestExit()
 
 void EditorApplication::DrawUnsavedScriptExitModal()
 {
-    if (!m_pendingScriptExit) return;
-    ImGui::OpenPopup("Unsaved Changes");
-    if (ImGui::BeginPopupModal("Unsaved Changes", nullptr,
-        ImGuiWindowFlags_AlwaysAutoResize))
-    {
-        ImGui::TextUnformatted("EMBER has unsaved changes.");
-        if (m_sceneDirty) ImGui::BulletText("Current Scene");
-        if (m_scriptSourceDirty) ImGui::BulletText("Script Source Editor");
-        ImGui::TextUnformatted("Save your changes before exiting?");
-        if (ImGui::Button("Save and Exit", ImVec2(130.0F, 0.0F)))
+    m_unsavedScriptExitDialogPanel.Draw(m_pendingScriptExit,
+        m_sceneDirty, m_scriptSourceDirty,
+        [this]()
         {
             if (m_isPlaying) StopPlayMode();
             if (m_sceneDirty) (void)SaveScene();
             if (m_scriptSourceDirty) SaveScriptSource();
-            if (!m_sceneDirty && !m_scriptSourceDirty)
-            {
-                m_pendingScriptExit = false;
-                m_isRunning = false;
-                ImGui::CloseCurrentPopup();
-            }
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Discard and Exit", ImVec2(130.0F, 0.0F)))
+            if (m_sceneDirty || m_scriptSourceDirty) return false;
+            m_isRunning = false;
+            return true;
+        },
+        [this]()
         {
             m_sceneDirty = false;
             m_scriptSourceDirty = false;
             m_hasScriptValidationResult = false;
             m_scriptValidationMessage.clear();
-            m_scriptSourceBuffer.fill('\0');
+            m_scriptSourceBuffer.fill('\\0');
             m_scriptSourceOriginal.clear();
             m_scriptSourceAssetId.clear();
             m_scriptSourcePath.clear();
-            m_pendingScriptExit = false;
             m_isRunning = false;
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::SameLine();
-        if (ImGui::Button("Cancel", ImVec2(110.0F, 0.0F)))
-        {
-            m_pendingScriptExit = false;
-            ImGui::CloseCurrentPopup();
-        }
-        ImGui::EndPopup();
-    }
+        },
+        []() {});
 }
 
 void EditorApplication::CommitViewportTransformHistory()

@@ -28,6 +28,7 @@
 #include "Editor/EditorInspectorPanel.hpp"
 #include "Editor/EditorStudioBrandingPanel.hpp"
 #include "Editor/EditorUnsavedSceneDialogPanel.hpp"
+#include "Editor/EditorUnsavedScriptExitDialogPanel.hpp"
 #include "Editor/EditorViewportPanel.hpp"
 #include "Editor/EditorDialogResultQueue.hpp"
 #include "Editor/EditorEventProcessor.hpp"
@@ -242,6 +243,7 @@ private:
     EditorDockSpacePanel m_dockSpacePanel;
     EditorStudioBrandingPanel m_studioBrandingPanel;
     EditorUnsavedSceneDialogPanel m_unsavedSceneDialogPanel;
+    EditorUnsavedScriptExitDialogPanel m_unsavedScriptExitDialogPanel;
     EditorViewportPanel m_viewportPanel;
     bool m_showDocumentationCenter = false;
     KnowledgeHub m_knowledgeHub;
