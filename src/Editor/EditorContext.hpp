@@ -8,6 +8,8 @@
 #include "Editor/EntitySelection.hpp"
 #include "Editor/EditorTheme.hpp"
 
+#include <string>
+
 namespace ember
 {
 // Shared, non-owning state exposed to Editor panels. The application remains
@@ -20,7 +22,7 @@ struct EditorContext
     AssetRegistry& assetRegistry;
     ProjectConfiguration& projectConfiguration;
     Logger& logger;
-    char (&statusMessage)[256];
+    std::string& statusMessage;
     bool isPlaying;
     EditorThemePalette themePalette;
 };
