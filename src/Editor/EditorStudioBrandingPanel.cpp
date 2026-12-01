@@ -15,7 +15,7 @@ ImVec4 ToStudioBrandingColor(const EditorColor& color)
 }
 
 void EditorStudioBrandingPanel::Draw(EditorContext& context, bool& openRequested,
-    char (&brandName)[65], int& defaultTheme, float (&accent)[4],
+    char (&brandName)[65], EditorThemeKind& defaultTheme, float (&accent)[4],
     std::string& validationMessage, const std::function<void()>& saveJson)
 {
     if (openRequested)
@@ -34,14 +34,15 @@ void EditorStudioBrandingPanel::Draw(EditorContext& context, bool& openRequested
     ImGui::InputText("Studio name", brandName, sizeof(brandName));
     const char* themeNames[] = {"Dark", "Light"};
     ImGui::SetNextItemWidth(180.0F);
-    ImGui::Combo("Default theme", &defaultTheme, themeNames, 2);
+    int themeIndex = defaultTheme == EditorThemeKind::Light ? 1 : 0;
+    if (ImGui::Combo("Default theme", &themeIndex, themeNames, 2))
+        defaultTheme = themeIndex == 1 ? EditorThemeKind::Light : EditorThemeKind::Dark;
     ImGui::ColorEdit4("Accent color", accent,
         ImGuiColorEditFlags_Float | ImGuiColorEditFlags_AlphaBar);
 
     EditorStudioBranding branding;
     branding.brandName = brandName;
-    branding.defaultTheme = defaultTheme == 1
-        ? EditorThemeKind::Light : EditorThemeKind::Dark;
+    branding.defaultTheme = defaultTheme;
     branding.accentColor = {accent[0], accent[1], accent[2], accent[3]};
     std::string validationError;
     const bool valid = EditorStudioBrandingStore::Validate(branding, &validationError);

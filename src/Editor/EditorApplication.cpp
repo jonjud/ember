@@ -478,8 +478,7 @@ void EditorApplication::ProcessPendingDialogResults()
         if (path.extension() != ".json") path += ".json";
         EditorStudioBranding branding;
         branding.brandName = m_studioBrandingName;
-        branding.defaultTheme = m_studioBrandingTheme == 1
-            ? EditorThemeKind::Light : EditorThemeKind::Dark;
+        branding.defaultTheme = m_studioBrandingTheme;
         branding.accentColor = {m_studioBrandingAccent[0], m_studioBrandingAccent[1],
             m_studioBrandingAccent[2], m_studioBrandingAccent[3]};
         std::string error;
@@ -878,7 +877,8 @@ void EditorApplication::DrawMenuBar()
         {
             std::snprintf(m_studioBrandingName, sizeof(m_studioBrandingName), "%s",
                 m_studioBrandName.empty() ? "My Studio" : m_studioBrandName.c_str());
-            m_studioBrandingTheme = m_themeKind == EditorThemeKind::Light ? 1 : 0;
+            m_studioBrandingTheme = m_themeKind == EditorThemeKind::Light
+                ? EditorThemeKind::Light : EditorThemeKind::Dark;
             const EditorColor accent = m_studioAccentColor.value_or(
                 EditorColor{0.22F, 0.55F, 0.92F, 1.0F});
             m_studioBrandingAccent[0] = accent.r;
