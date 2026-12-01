@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Repository: [jonjud/ember](https://github.com/jonjud/ember)
 - Active branch: [develop](https://github.com/jonjud/ember/tree/develop)
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: Task 5 EditorApplication decomposition, PR #39 — [Refactor Editor Font Configuration](https://github.com/jonjud/ember/pull/39), squash merge `2bc84870ff9d17e510a642eb4a454011ad7cbd56`.
-- PR #39 CI passed Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Latest merged work: Task 5 EditorApplication decomposition, PR #41 — [Extract Unsaved Script Exit Dialog](https://github.com/jonjud/ember/pull/41), squash merge `9445a82ceb0a0fd3cb4ccc94ec1125f3177a6f87`.
+- PR #41 CI passed Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 
 ## Completed roadmap work
 
@@ -20,7 +20,7 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Task 10 — build and CI hardening.
 - Task 12 — documentation cleanup and catalog packaging.
 - Task 13 — Editor theme palette foundations.
-- Task 5 — EditorApplication decomposition is in progress. Shared EditorContext and focused panels have been introduced for status bar, Console, export, new project, Documentation Center, script source editor, Scene Hierarchy, Input Settings, Project Settings, Asset Browser, DockSpace, Inspector, Studio Branding, unsaved-scene dialog, Viewport, Code Relationship Graph and Menu Bar. Additional focused startup/platform services now cover dialog-result queuing and processing, SDL event processing, platform lifecycle, component registration, startup user configuration, content discovery and font configuration. See merged PRs #13–#39 for implementation history.
+- Task 5 — EditorApplication decomposition is in progress. Shared EditorContext and focused panels have been introduced for status bar, Console, export, new project, Documentation Center, script source editor, Scene Hierarchy, Input Settings, Project Settings, Asset Browser, DockSpace, Inspector, Studio Branding, unsaved-scene dialog, unsaved-script exit dialog, Viewport, Code Relationship Graph and Menu Bar. Additional focused startup/platform services now cover dialog-result queuing and processing, SDL event processing, platform lifecycle, component registration, startup user configuration, content discovery and font configuration. See merged PRs #13–#41 for implementation history.
 
 ## Now
 
