@@ -1,5 +1,6 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorScriptSourceFileService.hpp"
+#include "Editor/EditorSceneHistoryController.hpp"
 #include "Editor/EditorProjectSettingsAdapter.hpp"
 #include "Editor/EditorStartupSceneService.hpp"
 #include "Editor/EditorComponentSetup.hpp"
@@ -824,8 +825,8 @@ void EditorApplication::DrawMenuBar()
         .scriptSourceDirty = m_scriptSourceDirty,
         .canExport = !m_isPlaying && !m_projectLoadFailed &&
             !m_projectConfiguration.startupScene.empty(),
-        .canUndo = m_sceneUndoHistory.CanUndo(),
-        .canRedo = m_sceneUndoHistory.CanRedo(),
+        .canUndo = m_sceneHistoryController.CanUndo(),
+        .canRedo = m_sceneHistoryController.CanRedo(),
         .sceneEmpty = m_scene.IsEmpty(),
         .selectionEmpty = m_entitySelection.Empty(),
         .hasCustomTheme = m_customThemePalette.has_value(),
@@ -1287,14 +1288,9 @@ bool EditorApplication::SaveScene()
     std::string error;
     if (SceneSerializer::Save(m_scene, *resolvedPath, &error, &m_componentRegistry))
     {
-        std::string savedSnapshot;
         std::string snapshotError;
-        if (SceneSerializer::SerializeToString(
-                m_scene, savedSnapshot, &snapshotError, &m_componentRegistry))
-        {
-            (void)m_sceneUndoHistory.MarkClean(savedSnapshot);
-        }
-        else
+        if (!m_sceneHistoryController.MarkClean(
+                m_scene, m_componentRegistry, snapshotError) && !snapshotError.empty())
         {
             m_logger.Warning("Undo", "Could not mark saved Scene history position clean: " + snapshotError);
         }
@@ -1473,15 +1469,10 @@ void EditorApplication::MarkSceneDirty()
     m_inspectorEditPending = false;
     if (m_isPlaying) return;
     m_sceneDirty = true;
-    std::string snapshot;
     std::string error;
-    if (SceneSerializer::SerializeToString(m_scene, snapshot, &error, &m_componentRegistry))
+    if (m_sceneHistoryController.Record(m_scene, m_componentRegistry, error))
     {
-        if (m_sceneUndoHistory.GetEntryCount() == 0)
-            m_sceneUndoHistory.Reset(snapshot);
-        else
-            (void)m_sceneUndoHistory.Record(snapshot);
-        m_sceneDirty = !m_sceneUndoHistory.IsClean();
+        m_sceneDirty = !m_sceneHistoryController.IsClean();
     }
     else
     {
@@ -1493,17 +1484,10 @@ void EditorApplication::MarkSceneDirty()
 void EditorApplication::ResetSceneHistory()
 {
     m_inspectorEditPending = false;
-    std::string snapshot;
     std::string error;
-    if (SceneSerializer::SerializeToString(m_scene, snapshot, &error, &m_componentRegistry))
+    if (!m_sceneHistoryController.Reset(
+            m_scene, m_componentRegistry, !m_sceneDirty, error))
     {
-        m_sceneUndoHistory.Reset(snapshot);
-        if (!m_sceneDirty)
-            (void)m_sceneUndoHistory.MarkClean(snapshot);
-    }
-    else
-    {
-        m_sceneUndoHistory.Reset({});
         m_logger.Warning("Undo", "Could not initialize Scene history: " + error);
     }
 }
@@ -1512,22 +1496,20 @@ void EditorApplication::UndoScene()
 {
     if (m_isPlaying) return;
     CommitPendingInspectorEdit();
-    const std::string* snapshot = m_sceneUndoHistory.Undo();
-    if (snapshot == nullptr) return;
-
-    Scene restored;
     std::string error;
-    if (!SceneSerializer::LoadFromString(restored, *snapshot, &error, &m_componentRegistry))
+    std::optional<Scene> restored =
+        m_sceneHistoryController.Undo(m_componentRegistry, error);
+    if (!restored)
     {
-        (void)m_sceneUndoHistory.Redo();
-        m_logger.Error("Undo", "Could not restore previous Scene snapshot: " + error);
+        if (!error.empty())
+            m_logger.Error("Undo", "Could not restore previous Scene snapshot: " + error);
         return;
     }
 
-    restored.SetLogger(&m_logger);
-    m_scene = std::move(restored);
+    restored->SetLogger(&m_logger);
+    m_scene = std::move(*restored);
     PruneEntitySelection();
-    m_sceneDirty = !m_sceneUndoHistory.IsClean();
+    m_sceneDirty = !m_sceneHistoryController.IsClean();
     std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Undo completed");
 }
 
@@ -1535,22 +1517,20 @@ void EditorApplication::RedoScene()
 {
     if (m_isPlaying) return;
     CommitPendingInspectorEdit();
-    const std::string* snapshot = m_sceneUndoHistory.Redo();
-    if (snapshot == nullptr) return;
-
-    Scene restored;
     std::string error;
-    if (!SceneSerializer::LoadFromString(restored, *snapshot, &error, &m_componentRegistry))
+    std::optional<Scene> restored =
+        m_sceneHistoryController.Redo(m_componentRegistry, error);
+    if (!restored)
     {
-        (void)m_sceneUndoHistory.Undo();
-        m_logger.Error("Undo", "Could not restore next Scene snapshot: " + error);
+        if (!error.empty())
+            m_logger.Error("Undo", "Could not restore next Scene snapshot: " + error);
         return;
     }
 
-    restored.SetLogger(&m_logger);
-    m_scene = std::move(restored);
+    restored->SetLogger(&m_logger);
+    m_scene = std::move(*restored);
     PruneEntitySelection();
-    m_sceneDirty = !m_sceneUndoHistory.IsClean();
+    m_sceneDirty = !m_sceneHistoryController.IsClean();
     std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Redo completed");
 }
 
