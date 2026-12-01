@@ -1849,7 +1849,7 @@ void EditorApplication::LoadInputSettings()
     }
 
     m_projectConfiguration = std::move(*loaded);
-    std::snprintf(m_projectName, sizeof(m_projectName), "%s", m_projectConfiguration.name.c_str());
+    m_projectName = m_projectConfiguration.name;
     std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
     std::snprintf(m_startupScenePath, sizeof(m_startupScenePath), "%s",
         PathToUtf8(m_projectConfiguration.startupScene).c_str());
