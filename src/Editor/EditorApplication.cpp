@@ -1,6 +1,7 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorComponentSetup.hpp"
 #include "Editor/EditorStartupConfiguration.hpp"
+#include "Editor/EditorContentDiscovery.hpp"
 #include "Editor/EditorDialogResultQueue.hpp"
 #include "Editor/EditorDialogResultProcessor.hpp"
 #include "Editor/EditorMenuBarPanel.hpp"
@@ -245,56 +246,9 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
         return false;
     }
 
-    const char* executableDirectory = SDL_GetBasePath();
-    if (executableDirectory != nullptr)
-    {
-        std::vector<std::filesystem::path> documentationRoots;
-        if (const char* overridePath = std::getenv("EMBER_DOCUMENTATION_PATH");
-            overridePath != nullptr && overridePath[0] != 0)
-            documentationRoots.push_back(std::filesystem::u8path(overridePath));
-        documentationRoots.push_back(
-            std::filesystem::u8path(executableDirectory) / "documentation");
-        documentationRoots.push_back(std::filesystem::current_path() / "docs");
-
-        if (!m_knowledgeHub.LoadFromCandidates(
-            documentationRoots, EMBER_ENGINE_VERSION))
-        {
-            m_documentationError = m_knowledgeHub.GetError();
-            m_logger.Warning("Documentation", m_documentationError);
-        }
-        else
-        {
-            if (!m_knowledgeHub.GetVersionWarning().empty())
-                m_logger.Warning("Documentation", m_knowledgeHub.GetVersionWarning());
-            m_logger.Info("Documentation", "Loaded documentation from " +
-                m_knowledgeHub.GetRoot().string() + " for EMBER " +
-                m_knowledgeHub.GetEngineVersion());
-        }
-
-        const std::filesystem::path brandingPath =
-            std::filesystem::u8path(executableDirectory) / "ember-studio.json";
-        std::error_code brandingFileError;
-        if (std::filesystem::exists(brandingPath, brandingFileError))
-        {
-            std::string brandingError;
-            const auto branding = EditorStudioBrandingStore::Load(
-                brandingPath, &brandingError);
-            if (branding)
-            {
-                m_studioBrandName = branding->brandName;
-                m_studioAccentColor = branding->accentColor;
-                if (!m_hasUserThemePreference)
-                    m_themeKind = branding->defaultTheme;
-                m_logger.Info("Appearance",
-                    "Loaded studio branding: " + branding->brandName);
-            }
-            else
-            {
-                m_logger.Warning("Appearance",
-                    "Ignored invalid studio branding: " + brandingError);
-            }
-        }
-    }
+    LoadEditorContentConfiguration(
+        m_logger, m_knowledgeHub, m_documentationError, m_studioBrandName,
+        m_studioAccentColor, m_themeKind, m_hasUserThemePreference);
 
     if (!m_audio.Initialize())
     {

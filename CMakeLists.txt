@@ -226,6 +226,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorEventProcessor.cpp
     src/Editor/EditorDialogResultProcessor.cpp
     src/Editor/EditorStartupConfiguration.cpp
+    src/Editor/EditorContentDiscovery.cpp
     src/Editor/EditorStatusBar.cpp
     src/Editor/EditorConsolePanel.cpp
     src/Editor/EditorExportWindowsPanel.cpp
