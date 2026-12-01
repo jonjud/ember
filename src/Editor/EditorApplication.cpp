@@ -1,5 +1,6 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorComponentSetup.hpp"
+#include "Editor/EditorStartupConfiguration.hpp"
 #include "Editor/EditorDialogResultQueue.hpp"
 #include "Editor/EditorDialogResultProcessor.hpp"
 #include "Editor/EditorMenuBarPanel.hpp"
@@ -219,90 +220,9 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
         }
     }
 
-    char* preferencePath = SDL_GetPrefPath("EMBER", "EMBER");
-    if (preferencePath != nullptr)
-    {
-        const std::filesystem::path preferenceDirectory =
-            std::filesystem::u8path(preferencePath);
-        m_preferencesFilePath = preferenceDirectory / "editor-preferences.json";
-        SDL_free(preferencePath);
-
-        std::error_code preferenceFileError;
-        if (std::filesystem::exists(m_preferencesFilePath, preferenceFileError))
-        {
-            std::string preferenceError;
-            const auto savedTheme = EditorThemePreferencesStore::Load(
-                m_preferencesFilePath, &preferenceError);
-            if (savedTheme && *savedTheme != EditorThemeKind::Custom)
-            {
-                m_themeKind = *savedTheme;
-                m_hasUserThemePreference = true;
-            }
-            else if (savedTheme == EditorThemeKind::Custom)
-            {
-                const auto customTheme = EditorThemeFileStore::Load(
-                    preferenceDirectory / "custom-theme.embertheme",
-                    &preferenceError);
-                if (customTheme)
-                {
-                    m_themeKind = EditorThemeKind::Custom;
-                    m_hasUserThemePreference = true;
-                    m_customThemePalette = customTheme->palette;
-                    m_customThemeName = customTheme->name;
-                    m_logger.Info("Appearance",
-                        "Restored custom theme: " + customTheme->name);
-                }
-                else
-                {
-                    m_themeKind = EditorThemeKind::Dark;
-                    m_logger.Warning("Appearance",
-                        "Could not restore custom theme; using Dark theme: " +
-                        preferenceError);
-                    std::string saveError;
-                    if (!EditorThemePreferencesStore::Save(
-                            m_preferencesFilePath, m_themeKind, &saveError))
-                        m_logger.Warning("Appearance",
-                            "Could not reset missing custom theme preference: " +
-                            saveError);
-                }
-            }
-            else
-            {
-                m_themeKind = EditorThemeKind::Dark;
-                m_logger.Warning("Appearance",
-                    "Could not load Editor theme preference; using Dark theme: " +
-                    preferenceError);
-            }
-        }
-
-        const std::filesystem::path logDirectory = preferenceDirectory / "logs";
-        std::error_code logDirectoryError;
-        std::filesystem::create_directories(logDirectory, logDirectoryError);
-        if (!logDirectoryError)
-        {
-            auto editorFileSink = std::make_shared<FileLogSink>(
-                logDirectory / "ember-editor.log");
-            if (editorFileSink->IsOpen())
-                m_logger.AddSink(std::move(editorFileSink));
-            else
-                m_logger.Warning("Logging", "Could not open the Editor log file; console logging remains active");
-
-            auto runtimeFileSink = std::make_shared<FileLogSink>(
-                logDirectory / "ember-runtime.log");
-            if (runtimeFileSink->IsOpen())
-                m_runtimeLogger.AddSink(std::move(runtimeFileSink));
-            else
-                m_logger.Warning("Logging", "Could not open the game-runtime log file");
-        }
-        else
-        {
-            m_logger.Warning("Logging", "Could not create the per-user log directory; console logging remains active");
-        }
-    }
-    else
-    {
-        m_logger.Warning("Logging", "Could not resolve the per-user log directory; console logging remains active");
-    }
+    ConfigureEditorUserState(
+        m_logger, m_runtimeLogger, m_themeKind, m_customThemePalette,
+        m_customThemeName, m_preferencesFilePath, m_hasUserThemePreference);
 
     m_logger.Info("Editor", "Initializing EMBER Editor");
 
