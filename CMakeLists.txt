@@ -221,6 +221,7 @@ target_link_libraries(ember_imgui PUBLIC SDL3::SDL3)
 add_executable(ember_editor WIN32
     src/main.cpp
     src/Editor/EditorApplication.cpp
+    src/Editor/EditorScriptSourceFileService.cpp
     src/Editor/EditorComponentSetup.cpp
     src/Editor/EditorPlatformLifecycle.cpp
     src/Editor/EditorFontConfiguration.cpp
@@ -393,6 +394,14 @@ if(BUILD_TESTING)
         NAME ember_file_system_tests
         SOURCES tests/FileSystemTests.cpp
     )
+    ember_add_test(
+        NAME ember_editor_script_source_file_service_tests
+        SOURCES tests/EditorScriptSourceFileServiceTests.cpp
+        src/Editor/EditorScriptSourceFileService.cpp
+        src/Engine/Core/FileSystem.cpp
+    )
+    target_include_directories(ember_editor_script_source_file_service_tests PRIVATE src)
+
     ember_add_test(
         NAME ember_editor_theme_tests
         SOURCES tests/EditorThemeTests.cpp
