@@ -20,7 +20,7 @@ void DrawEditorStatusBar(EditorContext context)
         ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
         ImGuiWindowFlags_NoDocking;
     if (ImGui::Begin("##EMBERStatusBar", nullptr, flags))
-        ImGui::Text("%s", context.statusMessage);
+        ImGui::Text("%s", context.statusMessage.c_str());
     ImGui::End();
 }
 } // namespace ember
