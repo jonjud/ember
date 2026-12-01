@@ -94,11 +94,11 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
         }
         ImGui::TextDisabled("Middle-drag: pan | Wheel: zoom | Click: select");
         ImGui::SameLine();
-        if (ImGui::SmallButton(m_gizmoMode == 0 ? "[Move]" : "Move")) m_gizmoMode = 0;
+        if (ImGui::SmallButton(m_gizmoMode == EditorGizmoMode::Move ? "[Move]" : "Move")) m_gizmoMode = EditorGizmoMode::Move;
         ImGui::SameLine();
-        if (ImGui::SmallButton(m_gizmoMode == 1 ? "[Rotate]" : "Rotate")) m_gizmoMode = 1;
+        if (ImGui::SmallButton(m_gizmoMode == EditorGizmoMode::Rotate ? "[Rotate]" : "Rotate")) m_gizmoMode = EditorGizmoMode::Rotate;
         ImGui::SameLine();
-        if (ImGui::SmallButton(m_gizmoMode == 2 ? "[Scale]" : "Scale")) m_gizmoMode = 2;
+        if (ImGui::SmallButton(m_gizmoMode == EditorGizmoMode::Scale ? "[Scale]" : "Scale")) m_gizmoMode = EditorGizmoMode::Scale;
         ImGui::SameLine();
         ImGui::Checkbox("Local", &m_gizmoLocalSpace);
         ImGui::SameLine();
