@@ -8,6 +8,17 @@ namespace ember
 {
 namespace
 {
+int ResizeBrandNameCallback(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+    {
+        auto* value = static_cast<std::string*>(data->UserData);
+        value->resize(static_cast<std::size_t>(data->BufTextLen));
+        data->Buf = value->data();
+    }
+    return 0;
+}
+
 ImVec4 ToStudioBrandingColor(const EditorColor& color)
 {
     return ImVec4(color.r, color.g, color.b, color.a);
@@ -15,7 +26,7 @@ ImVec4 ToStudioBrandingColor(const EditorColor& color)
 }
 
 void EditorStudioBrandingPanel::Draw(EditorContext& context, bool& openRequested,
-    char (&brandName)[65], EditorThemeKind& defaultTheme, float (&accent)[4],
+    std::string& brandName, EditorThemeKind& defaultTheme, float (&accent)[4],
     std::string& validationMessage, const std::function<void()>& saveJson)
 {
     if (openRequested)
@@ -31,7 +42,8 @@ void EditorStudioBrandingPanel::Draw(EditorContext& context, bool& openRequested
     ImGui::TextDisabled("The saved file must be named ember-studio.json and placed beside the Editor executable to activate automatically.");
     ImGui::Spacing();
     ImGui::SetNextItemWidth(360.0F);
-    ImGui::InputText("Studio name", brandName, sizeof(brandName));
+    ImGui::InputText("Studio name", brandName.data(), brandName.capacity() + 1,
+        ImGuiInputTextFlags_CallbackResize, ResizeBrandNameCallback, &brandName);
     const char* themeNames[] = {"Dark", "Light"};
     ImGui::SetNextItemWidth(180.0F);
     int themeIndex = defaultTheme == EditorThemeKind::Light ? 1 : 0;
