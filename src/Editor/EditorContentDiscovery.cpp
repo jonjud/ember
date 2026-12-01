@@ -23,13 +23,12 @@ void LoadEditorContentConfiguration(
     EditorThemeKind& themeKind,
     bool hasUserThemePreference)
 {
-    char* executableDirectory = SDL_GetBasePath();
+    const char* executableDirectory = SDL_GetBasePath();
     if (executableDirectory == nullptr)
         return;
 
     const std::filesystem::path executablePath =
         std::filesystem::u8path(executableDirectory);
-    SDL_free(executableDirectory);
 
     std::vector<std::filesystem::path> documentationRoots;
     if (const char* overridePath = std::getenv("EMBER_DOCUMENTATION_PATH");
