@@ -265,7 +265,8 @@ private:
     bool m_hasScriptValidationResult = false;
     bool m_scriptValidationSucceeded = false;
     std::filesystem::path m_scriptSourcePath;
-    std::array<char, 65536> m_scriptSourceBuffer{};
+    std::unique_ptr<std::array<char, 65536>> m_scriptSourceBuffer =
+        std::make_unique<std::array<char, 65536>>();
     float m_positionSnap = 16.0F;
     float m_rotationSnapDegrees = 15.0F;
     float m_scaleSnap = 0.1F;
