@@ -11,6 +11,23 @@
 
 namespace
 {
+int ResizeStringInputCallback(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+    {
+        auto* value = static_cast<std::string*>(data->UserData);
+        value->resize(static_cast<std::size_t>(data->BufTextLen));
+        data->Buf = value->data();
+    }
+    return 0;
+}
+
+void InputText(const char* label, std::string& value)
+{
+    ImGui::InputText(label, value.data(), value.capacity() + 1,
+        ImGuiInputTextFlags_CallbackResize, ResizeStringInputCallback, &value);
+}
+
 const char* AssetTypeName(ember::AssetType type)
 {
     switch (type)
@@ -38,7 +55,7 @@ namespace ember
 void EditorAssetBrowserPanel::Draw(EditorContext& context,
     AssetImportService& assetImportService, AudioEngine& audio,
     AudioSoundHandle& audioPreviewSound, std::string& audioPreviewAssetId,
-    std::string& selectedAssetId, char (&assetSearch)[128], int& assetTypeFilter,
+    std::string& selectedAssetId, std::string& assetSearch, int& assetTypeFilter,
     int& textureFilter, bool& premultiplyAlpha, char (&scriptImportSource)[260],
     char (&scenePath)[260], char (&startupScenePath)[260],
     const std::filesystem::path& currentScenePath, bool sceneDirty,
@@ -64,7 +81,7 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
         ImGui::TextDisabled("%zu indexed assets | %zu diagnostics",
             context.assetRegistry.GetAssetCount(), context.assetRegistry.GetDiagnostics().size());
 
-        ImGui::InputText("Search", assetSearch, sizeof(assetSearch));
+        InputText("Search", assetSearch);
         ImGui::SameLine();
         ImGui::SetNextItemWidth(120.0F);
         ImGui::Combo("Type", &assetTypeFilter, "All\0Textures\0Audio\0Scenes\0Scripts\0");
@@ -76,7 +93,7 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
             (void)assetId;
             if (!MatchesAssetType(metadata.type, assetTypeFilter)) continue;
             const std::string source = metadata.source.generic_string();
-            if (assetSearch[0] != '\0' &&
+            if (!assetSearch.empty() &&
                 metadata.assetId.find(assetSearch) == std::string::npos &&
                 source.find(assetSearch) == std::string::npos) continue;
             assets.push_back(&metadata);
