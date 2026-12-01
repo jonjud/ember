@@ -200,7 +200,7 @@ private:
     bool m_graphOutgoingPending = false;
     bool m_graphRequestHadFailure = false;
     std::string m_graphSelectedNodeId;
-    char m_graphSymbolFilter[128]{};
+    std::string m_graphSymbolFilter;
     std::unordered_set<std::string> m_graphCollapsedNodes;
     float m_graphZoom = 1.0F;
     float m_graphPanX = 0.0F;
