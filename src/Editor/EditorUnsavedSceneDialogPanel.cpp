@@ -4,12 +4,12 @@
 
 namespace ember
 {
-void EditorUnsavedSceneDialogPanel::Draw(int& pendingSceneChange,
+void EditorUnsavedSceneDialogPanel::Draw(PendingSceneChange& pendingSceneChange,
     std::filesystem::path& pendingScenePath,
     const std::function<bool()>& saveScene,
     const std::function<void()>& applyPendingSceneChange)
 {
-    if (pendingSceneChange == 0) return;
+    if (pendingSceneChange == PendingSceneChange::None) return;
     ImGui::OpenPopup("Unsaved Scene Changes");
     if (ImGui::BeginPopupModal("Unsaved Scene Changes", nullptr,
         ImGuiWindowFlags_AlwaysAutoResize))
@@ -33,7 +33,7 @@ void EditorUnsavedSceneDialogPanel::Draw(int& pendingSceneChange,
         ImGui::SameLine();
         if (ImGui::Button("Cancel", ImVec2(110.0F, 0.0F)))
         {
-            pendingSceneChange = 0;
+            pendingSceneChange = PendingSceneChange::None;
             pendingScenePath.clear();
             ImGui::CloseCurrentPopup();
         }
