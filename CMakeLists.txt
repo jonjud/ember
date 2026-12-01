@@ -235,6 +235,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorStudioBrandingPanel.cpp
     src/Editor/EditorUnsavedSceneDialogPanel.cpp
     src/Editor/EditorViewportPanel.cpp
+    src/Editor/EditorMenuBarPanel.cpp
     src/Editor/EditorInspectorPanel.cpp
     src/Editor/EditorCodeRelationshipGraphPanel.cpp
     src/Editor/KnowledgeHub.cpp

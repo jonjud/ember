@@ -1,4 +1,5 @@
 #include "Editor/EditorApplication.hpp"
+#include "Editor/EditorMenuBarPanel.hpp"
 #include "Editor/EditorDockSpacePanel.hpp"
 #include "Editor/EditorInspectorPanel.hpp"
 #include "Editor/EditorStudioBrandingPanel.hpp"
@@ -1055,193 +1056,124 @@ void EditorApplication::DrawDockSpace()
 
 void EditorApplication::DrawMenuBar()
 {
-    bool openNewProjectPopup = false;
-    bool openExportPopup = false;
-    if (!ImGui::BeginMainMenuBar())
-    {
-        return;
-    }
-
-    if (ImGui::BeginMenu("File"))
-    {
-        const bool canOpenProject = !m_isPlaying && !m_sceneDirty && !m_scriptSourceDirty;
-        if (ImGui::MenuItem("Open Project...", nullptr, false, canOpenProject))
+    EditorMenuBarContext context{
+        .isPlaying = m_isPlaying,
+        .sceneDirty = m_sceneDirty,
+        .scriptSourceDirty = m_scriptSourceDirty,
+        .canExport = !m_isPlaying && !m_projectLoadFailed &&
+            !m_projectConfiguration.startupScene.empty(),
+        .canUndo = m_sceneUndoHistory.CanUndo(),
+        .canRedo = m_sceneUndoHistory.CanRedo(),
+        .sceneEmpty = m_scene.IsEmpty(),
+        .selectionEmpty = m_entitySelection.Empty(),
+        .hasCustomTheme = m_customThemePalette.has_value(),
+        .isDarkTheme = m_themeKind == EditorThemeKind::Dark,
+        .isLightTheme = m_themeKind == EditorThemeKind::Light,
+        .consoleOpen = m_consolePanel.OpenFlag(),
+        .showDocumentationCenter = m_showDocumentationCenter,
+        .showCodeRelationshipGraph = m_showCodeRelationshipGraph,
+        .showScriptSourceEditor = m_showScriptSourceEditor,
+        .resetDockLayoutRequested = m_resetDockLayoutRequested,
+        .studioBrandName = m_studioBrandName,
+        .openProject = [this]()
         {
             const SDL_DialogFileFilter filters[]{{"EMBER Project", "emberproject"}};
             const std::string directory = PathToUtf8(m_projectFilePath.parent_path());
             SDL_ShowOpenFileDialog(&EditorApplication::OpenProjectDialogCallback,
                 this, m_window, filters, 1, directory.c_str(), false);
-        }
-        ImGui::Separator();
-        const bool canCreateProject = !m_isPlaying && !m_sceneDirty && !m_scriptSourceDirty;
-        if (ImGui::MenuItem("New Project...", nullptr, false, canCreateProject))
+        },
+        .prepareNewProject = [this]()
         {
             std::snprintf(m_newProjectName, sizeof(m_newProjectName), "%s", "New Project");
-            const auto defaultDirectory = std::filesystem::current_path() / "New Project";
+            const auto directory = std::filesystem::current_path() / "New Project";
             std::snprintf(m_newProjectDirectory, sizeof(m_newProjectDirectory), "%s",
-                PathToUtf8(defaultDirectory).c_str());
+                PathToUtf8(directory).c_str());
             m_newProjectTemplate = 0;
-            openNewProjectPopup = true;
-        }
-        ImGui::Separator();
-        ImGui::BeginDisabled(m_isPlaying);
-        if (ImGui::MenuItem("Save Scene", "Ctrl+S")) (void)SaveScene();
-        if (ImGui::MenuItem("Load Scene")) LoadScene();
-        ImGui::EndDisabled();
-        ImGui::Separator();
-        const bool canExport = !m_isPlaying && !m_projectLoadFailed &&
-            !m_projectConfiguration.startupScene.empty();
-        if (ImGui::MenuItem("Export Windows Game...", nullptr, false, canExport))
+        },
+        .saveScene = [this]() { (void)SaveScene(); },
+        .loadScene = [this]() { LoadScene(); },
+        .prepareExport = [this]()
         {
             const auto projectPath = std::filesystem::absolute(m_projectFilePath).lexically_normal();
             const auto projectRoot = projectPath.parent_path();
             auto outputName = projectRoot.filename().string();
             if (outputName.empty()) outputName = "EMBER-Game";
-            const auto defaultOutput = projectRoot.parent_path() / (outputName + "-Windows");
+            const auto output = projectRoot.parent_path() / (outputName + "-Windows");
             std::snprintf(m_exportOutputDirectory, sizeof(m_exportOutputDirectory), "%s",
-                PathToUtf8(defaultOutput).c_str());
-            openExportPopup = true;
-        }
-        ImGui::Separator();
-        if (ImGui::MenuItem("Exit")) RequestExit();
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::BeginMenu("Edit"))
-    {
-        ImGui::BeginDisabled(m_isPlaying || !m_sceneUndoHistory.CanUndo());
-        if (ImGui::MenuItem("Undo", "Ctrl+Z")) UndoScene();
-        ImGui::EndDisabled();
-        ImGui::BeginDisabled(m_isPlaying || !m_sceneUndoHistory.CanRedo());
-        if (ImGui::MenuItem("Redo", "Ctrl+Y")) RedoScene();
-        ImGui::EndDisabled();
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::BeginMenu("Entity"))
-    {
-        if (ImGui::MenuItem("Create Empty Entity")) CreateEntity();
-        ImGui::Separator();
-        ImGui::BeginDisabled(m_isPlaying || m_scene.IsEmpty());
-        if (ImGui::MenuItem("Select All", "Ctrl+A")) SelectAllEntities();
-        ImGui::EndDisabled();
-        ImGui::BeginDisabled(m_isPlaying || m_entitySelection.Empty());
-        if (ImGui::MenuItem("Duplicate Selected", "Ctrl+D")) DuplicateSelectedEntity();
-        if (ImGui::MenuItem("Delete Selected", "Delete")) DeleteSelectedEntity();
-        ImGui::EndDisabled();
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::BeginMenu("Scene"))
-    {
-        if (!m_isPlaying && ImGui::MenuItem("Play", "F5")) StartPlayMode();
-        if (m_isPlaying && ImGui::MenuItem("Stop", "Shift+F5")) StopPlayMode();
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::BeginMenu("Appearance"))
-    {
-        const SDL_DialogFileFilter themeFilters[]{{"EMBER Theme", "embertheme"}};
-        const std::string themeDirectory = PathToUtf8(
-            m_projectFilePath.empty() ? std::filesystem::current_path()
-                                      : m_projectFilePath.parent_path());
-        if (!m_studioBrandName.empty())
-            ImGui::TextDisabled("Studio: %s", m_studioBrandName.c_str());
-        if (ImGui::MenuItem("Studio Branding..."))
+                PathToUtf8(output).c_str());
+        },
+        .requestExit = [this]() { RequestExit(); },
+        .undoScene = [this]() { UndoScene(); },
+        .redoScene = [this]() { RedoScene(); },
+        .createEntity = [this]() { CreateEntity(); },
+        .selectAllEntities = [this]() { SelectAllEntities(); },
+        .duplicateSelectedEntity = [this]() { DuplicateSelectedEntity(); },
+        .deleteSelectedEntity = [this]() { DeleteSelectedEntity(); },
+        .startPlayMode = [this]() { StartPlayMode(); },
+        .stopPlayMode = [this]() { StopPlayMode(); },
+        .studioBranding = [this]()
         {
             std::snprintf(m_studioBrandingName, sizeof(m_studioBrandingName), "%s",
                 m_studioBrandName.empty() ? "My Studio" : m_studioBrandName.c_str());
             m_studioBrandingTheme = m_themeKind == EditorThemeKind::Light ? 1 : 0;
-            const EditorColor accent = m_studioAccentColor.value_or(EditorColor{0.22F, 0.55F, 0.92F, 1.0F});
-            m_studioBrandingAccent[0] = accent.r; m_studioBrandingAccent[1] = accent.g;
-            m_studioBrandingAccent[2] = accent.b; m_studioBrandingAccent[3] = accent.a;
+            const EditorColor accent = m_studioAccentColor.value_or(
+                EditorColor{0.22F, 0.55F, 0.92F, 1.0F});
+            m_studioBrandingAccent[0] = accent.r;
+            m_studioBrandingAccent[1] = accent.g;
+            m_studioBrandingAccent[2] = accent.b;
+            m_studioBrandingAccent[3] = accent.a;
             m_studioBrandingValidation.clear();
             m_openStudioBrandingPopup = true;
-        }
-        if (ImGui::MenuItem("Import Theme..."))
+        },
+        .importTheme = [this]()
         {
+            const SDL_DialogFileFilter filters[]{{"EMBER Theme", "embertheme"}};
+            const auto directory = PathToUtf8(m_projectFilePath.empty()
+                ? std::filesystem::current_path() : m_projectFilePath.parent_path());
             SDL_ShowOpenFileDialog(&EditorApplication::ImportThemeDialogCallback,
-                this, m_window, themeFilters, 1, themeDirectory.c_str(), false);
-        }
-        if (ImGui::MenuItem("Export Theme..."))
+                this, m_window, filters, 1, directory.c_str(), false);
+        },
+        .exportTheme = [this]()
         {
+            const SDL_DialogFileFilter filters[]{{"EMBER Theme", "embertheme"}};
             SDL_ShowSaveFileDialog(&EditorApplication::ExportThemeDialogCallback,
-                this, m_window, themeFilters, 1, "ember-theme.embertheme");
-        }
-        ImGui::Separator();
-        if (m_customThemePalette)
-            ImGui::MenuItem("Custom", nullptr, true, false);
-        const auto saveThemePreference = [this]()
-        {
-            if (m_preferencesFilePath.empty()) return;
-            std::string error;
-            if (!EditorThemePreferencesStore::Save(
-                    m_preferencesFilePath, m_themeKind, &error))
-                m_logger.Warning("Appearance",
-                    "Could not save Editor theme preference: " + error);
-        };
-        if (ImGui::MenuItem("Dark", nullptr, m_themeKind == EditorThemeKind::Dark))
+                this, m_window, filters, 1, "ember-theme.embertheme");
+        },
+        .setDarkTheme = [this]()
         {
             m_themeKind = EditorThemeKind::Dark;
             m_customThemePalette.reset();
             m_customThemeName.clear();
-            saveThemePreference();
-        }
-        if (ImGui::MenuItem("Light", nullptr, m_themeKind == EditorThemeKind::Light))
+            if (!m_preferencesFilePath.empty())
+            {
+                std::string error;
+                if (!EditorThemePreferencesStore::Save(m_preferencesFilePath, m_themeKind, &error))
+                    m_logger.Warning("Appearance", "Could not save Editor theme preference: " + error);
+            }
+        },
+        .setLightTheme = [this]()
         {
             m_themeKind = EditorThemeKind::Light;
             m_customThemePalette.reset();
             m_customThemeName.clear();
-            saveThemePreference();
-        }
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::BeginMenu("Window"))
-    {
-        if (ImGui::MenuItem("Reset Layout"))
-            m_resetDockLayoutRequested = true;
-        ImGui::Separator();
-        ImGui::MenuItem("Console", nullptr, &m_consolePanel.OpenFlag());
-        ImGui::MenuItem("Documentation Center", "F1", &m_showDocumentationCenter);
-        ImGui::MenuItem("Code Relationship Graph", nullptr, &m_showCodeRelationshipGraph);
-        if (ImGui::MenuItem("Script Source Editor", nullptr, m_showScriptSourceEditor))
+            if (!m_preferencesFilePath.empty())
+            {
+                std::string error;
+                if (!EditorThemePreferencesStore::Save(m_preferencesFilePath, m_themeKind, &error))
+                    m_logger.Warning("Appearance", "Could not save Editor theme preference: " + error);
+            }
+        },
+        .closeScriptEditorWarning = [this]()
         {
-            if (m_showScriptSourceEditor && m_scriptSourceDirty)
-            {
-                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                    "Save or discard Script changes before closing the editor");
-            }
-            else
-            {
-                m_showScriptSourceEditor = !m_showScriptSourceEditor;
-            }
-        }
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::BeginMenu("Help"))
-    {
-        if (ImGui::MenuItem("Documentation Center", "F1"))
-            m_showDocumentationCenter = true;
-        if (ImGui::MenuItem("Editor Workspace Help")) OpenContextualHelp("editor-workspace");
-        if (ImGui::MenuItem("Component Help")) OpenContextualHelp("physics-design");
-        ImGui::EndMenu();
-    }
-
-    if (ImGui::BeginMenu("Assets"))
-    {
-        if (ImGui::MenuItem("Refresh Asset Browser")) RefreshAssets();
-        ImGui::EndMenu();
-    }
-
-    ImGui::EndMainMenuBar();
-
-    // Open modal popups at the root ID scope used by BeginPopupModal.
-    if (openNewProjectPopup) ImGui::OpenPopup("Create New Project");
-    if (openExportPopup) ImGui::OpenPopup("Export Windows Game");
+            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                "Save or discard Script changes before closing the editor");
+        },
+        .openWorkspaceHelp = [this]() { OpenContextualHelp("editor-workspace"); },
+        .openComponentHelp = [this]() { OpenContextualHelp("physics-design"); },
+        .refreshAssets = [this]() { RefreshAssets(); }
+    };
+    EditorMenuBarPanel::Draw(context);
 }
-
 
 void EditorApplication::DrawStudioBrandingModal()
 {
