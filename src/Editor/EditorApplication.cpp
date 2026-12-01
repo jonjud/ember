@@ -827,105 +827,105 @@ void EditorApplication::ProcessEvents()
 void EditorApplication::ProcessKeyDown(const SDL_KeyboardEvent& key)
 {
     if (!m_rebindAction.empty())
+    {
+        if (key.scancode == SDL_SCANCODE_ESCAPE)
+        {
+            m_rebindAction.clear();
+            std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Key binding cancelled");
+        }
+        else if (key.scancode != SDL_SCANCODE_UNKNOWN)
+        {
+            const std::string action = m_rebindAction;
+            InputMap candidate = m_inputMap;
+            if (m_replaceActionOnRebind)
+            {
+                candidate.ClearAction(action);
+            }
+            const std::string conflict =
+                FindConflictingAction(candidate, key.scancode, action);
+            const char* keyName = SDL_GetScancodeName(key.scancode);
+            bool added = false;
+            if (!conflict.empty())
+            {
+                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                    "Key already belongs to %.150s", conflict.c_str());
+            }
+            else
+            {
+                added = candidate.BindAction(action, key.scancode);
+                if (added)
                 {
-                    if (key.scancode == SDL_SCANCODE_ESCAPE)
-                    {
-                        m_rebindAction.clear();
-                        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Key binding cancelled");
-                    }
-                    else if (key.scancode != SDL_SCANCODE_UNKNOWN)
-                    {
-                        const std::string action = m_rebindAction;
-                        InputMap candidate = m_inputMap;
-                        if (m_replaceActionOnRebind)
-                        {
-                            candidate.ClearAction(action);
-                        }
-                        const std::string conflict =
-                            FindConflictingAction(candidate, key.scancode, action);
-                        const char* keyName = SDL_GetScancodeName(key.scancode);
-                        bool added = false;
-                        if (!conflict.empty())
-                        {
-                            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                                "Key already belongs to %.150s", conflict.c_str());
-                        }
-                        else
-                        {
-                            added = candidate.BindAction(action, key.scancode);
-                            if (added)
-                            {
-                                m_inputMap = std::move(candidate);
-                                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                                    "Bound %.100s to %.100s", action.c_str(),
-                                    keyName != nullptr && keyName[0] != '\0' ? keyName : "Unknown");
-                            }
-                            else
-                            {
-                                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                                    "That key is already bound to this action");
-                            }
-                        }
-                        m_rebindAction.clear();
-                        if (added && !SaveInputSettings())
-                        {
-                            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                                "Binding changed but project settings could not be saved");
-                        }
-                    }
-                    return;
+                    m_inputMap = std::move(candidate);
+                    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                        "Bound %.100s to %.100s", action.c_str(),
+                        keyName != nullptr && keyName[0] != '\0' ? keyName : "Unknown");
                 }
-    
-                const ImGuiIO& io = ImGui::GetIO();
-                if (!io.WantCaptureKeyboard && !io.WantTextInput)
+                else
                 {
-                    if (key.key == SDLK_F1)
-                    {
-                        m_showDocumentationCenter = true;
-                    }
-                    else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
-                        key.key == SDLK_A)
-                    {
-                        SelectAllEntities();
-                    }
-                    else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
-                        key.key == SDLK_Z && (key.mod & SDL_KMOD_SHIFT) != 0)
-                    {
-                        RedoScene();
-                    }
-                    else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
-                        key.key == SDLK_Z)
-                    {
-                        UndoScene();
-                    }
-                    else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
-                        key.key == SDLK_Y)
-                    {
-                        RedoScene();
-                    }
-                    else if (!m_isPlaying && key.key == SDLK_S &&
-                        (key.mod & SDL_KMOD_CTRL) != 0)
-                    {
-                        (void)SaveScene();
-                    }
-                    else if (key.key == SDLK_F5 && (key.mod & SDL_KMOD_SHIFT) != 0)
-                    {
-                        StopPlayMode();
-                    }
-                    else if (key.key == SDLK_F5)
-                    {
-                        StartPlayMode();
-                    }
-                    else if (!m_isPlaying && key.key == SDLK_D &&
-                        (key.mod & SDL_KMOD_CTRL) != 0)
-                    {
-                        DuplicateSelectedEntity();
-                    }
-                    else if (!m_isPlaying && key.key == SDLK_DELETE)
-                    {
-                        DeleteSelectedEntity();
-                    }
+                    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                        "That key is already bound to this action");
                 }
+            }
+            m_rebindAction.clear();
+            if (added && !SaveInputSettings())
+            {
+                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                    "Binding changed but project settings could not be saved");
+            }
+        }
+        return;
+    }
+
+    const ImGuiIO& io = ImGui::GetIO();
+    if (!io.WantCaptureKeyboard && !io.WantTextInput)
+    {
+        if (key.key == SDLK_F1)
+        {
+            m_showDocumentationCenter = true;
+        }
+        else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
+            key.key == SDLK_A)
+        {
+            SelectAllEntities();
+        }
+        else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
+            key.key == SDLK_Z && (key.mod & SDL_KMOD_SHIFT) != 0)
+        {
+            RedoScene();
+        }
+        else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
+            key.key == SDLK_Z)
+        {
+            UndoScene();
+        }
+        else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
+            key.key == SDLK_Y)
+        {
+            RedoScene();
+        }
+        else if (!m_isPlaying && key.key == SDLK_S &&
+            (key.mod & SDL_KMOD_CTRL) != 0)
+        {
+            (void)SaveScene();
+        }
+        else if (key.key == SDLK_F5 && (key.mod & SDL_KMOD_SHIFT) != 0)
+        {
+            StopPlayMode();
+        }
+        else if (key.key == SDLK_F5)
+        {
+            StartPlayMode();
+        }
+        else if (!m_isPlaying && key.key == SDLK_D &&
+            (key.mod & SDL_KMOD_CTRL) != 0)
+        {
+            DuplicateSelectedEntity();
+        }
+        else if (!m_isPlaying && key.key == SDLK_DELETE)
+        {
+            DeleteSelectedEntity();
+        }
+    }
 }
 
 void EditorApplication::Render()
