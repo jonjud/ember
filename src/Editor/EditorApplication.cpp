@@ -1837,7 +1837,7 @@ void EditorApplication::LoadInputSettings()
         }
 
         m_projectConfiguration = ProjectConfiguration{};
-        std::snprintf(m_projectName, sizeof(m_projectName), "%s", m_projectConfiguration.name.c_str());
+        m_projectName = m_projectConfiguration.name;
         std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
         m_startupScenePath[0] = '\\0';
         const EditorInputSettings defaults =
@@ -1849,14 +1849,12 @@ void EditorApplication::LoadInputSettings()
     }
 
     m_projectConfiguration = std::move(*loaded);
-    std::snprintf(m_projectName, sizeof(m_projectName), "%s", m_projectConfiguration.name.c_str());
+    m_projectName = m_projectConfiguration.name;
     std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
     std::snprintf(m_startupScenePath, sizeof(m_startupScenePath), "%s",
         PathToUtf8(m_projectConfiguration.startupScene).c_str());
-    std::snprintf(m_clangdPath, sizeof(m_clangdPath), "%s",
-        PathToUtf8(m_projectConfiguration.clangdExecutablePath).c_str());
-    std::snprintf(m_compilationDatabasePath, sizeof(m_compilationDatabasePath), "%s",
-        PathToUtf8(m_projectConfiguration.compilationDatabasePath).c_str());
+    m_clangdPath = PathToUtf8(m_projectConfiguration.clangdExecutablePath);
+    m_compilationDatabasePath = PathToUtf8(m_projectConfiguration.compilationDatabasePath);
 
     const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
         m_projectFilePath, m_projectConfiguration);

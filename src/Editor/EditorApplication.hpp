@@ -185,9 +185,9 @@ private:
     std::vector<std::string> m_customInputActions;
     std::string m_rebindAction;
     bool m_replaceActionOnRebind = true;
-    char m_projectName[128] = "Untitled Project";
-    char m_clangdPath[1024]{};
-    char m_compilationDatabasePath[260] = "build/compile_commands.json";
+    std::string m_projectName = "Untitled Project";
+    std::string m_clangdPath;
+    std::string m_compilationDatabasePath = "build/compile_commands.json";
     std::string m_compilationDatabaseStatus;
     std::unique_ptr<ClangdSession> m_clangdSession;
     std::string m_clangdSessionStatus;
