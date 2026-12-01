@@ -56,8 +56,8 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
     AssetImportService& assetImportService, AudioEngine& audio,
     AudioSoundHandle& audioPreviewSound, std::string& audioPreviewAssetId,
     std::string& selectedAssetId, std::string& assetSearch, int& assetTypeFilter,
-    int& textureFilter, bool& premultiplyAlpha, char (&scriptImportSource)[260],
-    char (&scenePath)[260], char (&startupScenePath)[260],
+    int& textureFilter, bool& premultiplyAlpha, std::string& scriptImportSource,
+    std::string& scenePath, std::string& startupScenePath,
     const std::filesystem::path& currentScenePath, bool sceneDirty,
     const std::function<void()>& refreshAssets,
     const std::function<void()>& stopAudioPreview,
@@ -177,8 +177,7 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
                 if (ImGui::Button("Set as Startup Scene"))
                 {
                     const std::string path = PathToUtf8(projectRelativeScene);
-                    std::snprintf(startupScenePath, sizeof(startupScenePath),
-                        "%s", path.c_str());
+                    startupScenePath = path;
                     if (saveProjectSettings())
                     {
                         std::snprintf(context.statusMessage, sizeof(context.statusMessage),
@@ -286,9 +285,9 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
 
         ImGui::SeparatorText("Import Script Source");
         ImGui::SetNextItemWidth(360.0F);
-        ImGui::InputText("Asset-relative source path", scriptImportSource, sizeof(scriptImportSource));
+        InputText("Asset-relative source path", scriptImportSource);
         ImGui::SameLine();
-        ImGui::BeginDisabled(context.isPlaying || scriptImportSource[0] == '\0');
+        ImGui::BeginDisabled(context.isPlaying || scriptImportSource.empty());
         if (ImGui::Button("Import Script"))
         {
             std::string error;
@@ -296,8 +295,8 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
             {
                 (void)context.assetRegistry.Scan();
                 std::snprintf(context.statusMessage, sizeof(context.statusMessage),
-                    "Imported Script asset: %.180s", scriptImportSource);
-                scriptImportSource[0] = '\0';
+                    "Imported Script asset: %.180s", scriptImportSource.c_str());
+                scriptImportSource.clear();
             }
             else
             {
@@ -331,7 +330,7 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
         ImGui::SeparatorText("Scene Manager");
         ImGui::BeginDisabled(context.isPlaying);
         ImGui::SetNextItemWidth(330.0F);
-        ImGui::InputText("Project-relative scene path", scenePath, sizeof(scenePath));
+        InputText("Project-relative scene path", scenePath);
         if (ImGui::Button("New Scene"))
         {
             requestNewScene(context.projectConfiguration.assetDirectory / "scenes/untitled.emberscene");
@@ -343,8 +342,7 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
         ImGui::SameLine();
         if (ImGui::Button("Set Current as Startup"))
         {
-            std::snprintf(startupScenePath, sizeof(startupScenePath),
-                "%s", PathToUtf8(currentScenePath).c_str());
+            startupScenePath = PathToUtf8(currentScenePath);
             if (saveProjectSettings())
             {
                 std::snprintf(context.statusMessage, sizeof(context.statusMessage),

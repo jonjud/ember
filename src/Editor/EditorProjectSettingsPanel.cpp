@@ -34,7 +34,7 @@ void InputTextString(const char* label, std::string& value)
 }
 void EditorProjectSettingsPanel::Draw(EditorContext& context,
     const std::filesystem::path& projectFilePath, std::string& projectName,
-    char (&assetDirectory)[260], char (&startupScenePath)[260],
+    std::string& assetDirectory, std::string& startupScenePath,
     std::string& clangdPath, std::string& compilationDatabasePath,
     std::string& compilationDatabaseStatus,
     std::unique_ptr<ClangdSession>& clangdSession,
@@ -49,9 +49,9 @@ void EditorProjectSettingsPanel::Draw(EditorContext& context,
         ImGui::SetNextItemWidth(-1.0F);
         InputTextString("Project Name", projectName);
         ImGui::SetNextItemWidth(-1.0F);
-        ImGui::InputText("Asset Directory", assetDirectory, sizeof(assetDirectory));
+        InputTextString("Asset Directory", assetDirectory);
         ImGui::SetNextItemWidth(-1.0F);
-        ImGui::InputText("Startup Scene", startupScenePath, sizeof(startupScenePath));
+        InputTextString("Startup Scene", startupScenePath);
         ImGui::TextDisabled("Scene path is relative to the .emberproject file.");
         ImGui::SeparatorText("Runtime");
         ImGui::Checkbox("Physics Interpolation",
