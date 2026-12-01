@@ -35,7 +35,7 @@ int main()
     { std::ofstream out(path, std::ios::binary | std::ios::trunc); out << "external edit"; }
     Check(loaded && !ember::EditorScriptSourceFileService::SaveIfUnchanged(
         path, *loaded, "overwrite", &error), "External edits prevent overwriting the file");
-    { std::ofstream out(path, std::ios::binary | std::ios::trunc); out.write("a\\0b", 3); }
+    { std::ofstream out(path, std::ios::binary | std::ios::trunc); const char binary[] = {'a', '\\0', 'b'}; out.write(binary, sizeof(binary)); }
     Check(!ember::EditorScriptSourceFileService::Read(path, &error),
         "Binary NUL bytes are rejected");
     { std::ofstream out(path, std::ios::binary | std::ios::trunc); out << std::string(65537, 'x'); }
