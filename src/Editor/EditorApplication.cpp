@@ -846,10 +846,9 @@ void EditorApplication::DrawMenuBar()
         },
         .prepareNewProject = [this]()
         {
-            std::snprintf(m_newProjectName, sizeof(m_newProjectName), "%s", "New Project");
+            m_newProjectName = "New Project";
             const auto directory = std::filesystem::current_path() / "New Project";
-            std::snprintf(m_newProjectDirectory, sizeof(m_newProjectDirectory), "%s",
-                PathToUtf8(directory).c_str());
+            m_newProjectDirectory = PathToUtf8(directory);
             m_newProjectTemplate = ProjectTemplateId::Blank2D;
         },
         .saveScene = [this]() { (void)SaveScene(); },
@@ -861,8 +860,7 @@ void EditorApplication::DrawMenuBar()
             auto outputName = projectRoot.filename().string();
             if (outputName.empty()) outputName = "EMBER-Game";
             const auto output = projectRoot.parent_path() / (outputName + "-Windows");
-            std::snprintf(m_exportOutputDirectory, sizeof(m_exportOutputDirectory), "%s",
-                PathToUtf8(output).c_str());
+            m_exportOutputDirectory = PathToUtf8(output);
         },
         .requestExit = [this]() { RequestExit(); },
         .undoScene = [this]() { UndoScene(); },

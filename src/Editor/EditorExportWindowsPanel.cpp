@@ -12,6 +12,23 @@ namespace ember
 {
 namespace
 {
+int ResizeStringInput(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+    {
+        auto* value = static_cast<std::string*>(data->UserData);
+        value->resize(static_cast<std::size_t>(data->BufTextLen));
+        data->Buf = value->data();
+    }
+    return 0;
+}
+
+void InputTextString(const char* label, std::string& value)
+{
+    ImGui::InputText(label, value.data(), value.capacity() + 1,
+        ImGuiInputTextFlags_CallbackResize, ResizeStringInput, &value);
+}
+
 std::string PathToUtf8(const std::filesystem::path& path)
 {
     const auto value = path.u8string();
@@ -20,7 +37,7 @@ std::string PathToUtf8(const std::filesystem::path& path)
 }
 
 void EditorExportWindowsPanel::Draw(EditorContext& context,
-    const std::filesystem::path& projectFilePath, char (&outputDirectory)[1024],
+    const std::filesystem::path& projectFilePath, std::string& outputDirectory,
     bool sceneDirty, bool projectLoadFailed)
 {
     if (!ImGui::BeginPopupModal("Export Windows Game", nullptr,
@@ -31,7 +48,7 @@ void EditorExportWindowsPanel::Draw(EditorContext& context,
     ImGui::Spacing();
     ImGui::Text("Output directory");
     ImGui::SetNextItemWidth(520.0F);
-    ImGui::InputText("##ExportOutputDirectory", outputDirectory, sizeof(outputDirectory));
+    InputTextString("##ExportOutputDirectory", outputDirectory);
     ImGui::TextDisabled("Choose a new or empty folder outside the source project.");
 
     if (sceneDirty)
@@ -49,7 +66,7 @@ void EditorExportWindowsPanel::Draw(EditorContext& context,
 
     ImGui::Separator();
     const bool canExport = !context.isPlaying && !sceneDirty &&
-        !projectLoadFailed && outputDirectory[0] != '\0';
+        !projectLoadFailed && !outputDirectory.empty();
     ImGui::BeginDisabled(!canExport);
     if (ImGui::Button("Export", ImVec2(120.0F, 0.0F)))
     {
