@@ -278,7 +278,7 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
                 ConfigureEditorFonts(dpiScale, m_logger);
                 m_dpiScale = dpiScale;
                 m_fontDpiScale = dpiScale;
-                imguiIO.FontGlobalScale = 1.0F;
+                ImGui::GetIO().FontGlobalScale = 1.0F;
                 ApplyEditorTheme(GetActiveThemePalette(), m_dpiScale);
             }, platformError))
     {
