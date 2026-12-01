@@ -11,7 +11,7 @@
 namespace ember
 {
 void EditorNewProjectPanel::Draw(EditorContext& context, char (&projectName)[128],
-    char (&projectDirectory)[1024], int& selectedTemplate,
+    char (&projectDirectory)[1024], ProjectTemplateId& selectedTemplate,
     bool sceneDirty, bool scriptDirty,
     const std::function<void(const ProjectTemplateResult&)>& onProjectCreated)
 {
@@ -30,9 +30,12 @@ void EditorNewProjectPanel::Draw(EditorContext& context, char (&projectName)[128
         sizeof(projectDirectory));
     const char* templateNames[] = {"Blank 2D", "2D Starter"};
     ImGui::SetNextItemWidth(240.0F);
-    ImGui::Combo("Template", &selectedTemplate, templateNames,
-        static_cast<int>(std::size(templateNames)));
-    if (selectedTemplate == 0)
+    int selectedTemplateIndex = selectedTemplate == ProjectTemplateId::Starter2D ? 1 : 0;
+    if (ImGui::Combo("Template", &selectedTemplateIndex, templateNames,
+            static_cast<int>(std::size(templateNames))))
+        selectedTemplate = selectedTemplateIndex == 1
+            ? ProjectTemplateId::Starter2D : ProjectTemplateId::Blank2D;
+    if (selectedTemplate == ProjectTemplateId::Blank2D)
         ImGui::TextDisabled("An empty scene and assets folder.");
     else
         ImGui::TextDisabled("A visible Player entity with WASD movement enabled.");
@@ -46,8 +49,7 @@ void EditorNewProjectPanel::Draw(EditorContext& context, char (&projectName)[128
     {
         ProjectTemplateResult result;
         std::string error;
-        const auto templateId = selectedTemplate == 1
-            ? ProjectTemplateId::Starter2D : ProjectTemplateId::Blank2D;
+        const auto templateId = selectedTemplate;
         if (!ProjectTemplateService::CreateProject(
                 std::filesystem::u8path(projectDirectory), projectName,
                 templateId, &result, &error))
