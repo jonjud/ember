@@ -166,7 +166,7 @@ private:
     EditorDialogResultQueue m_dialogResultQueue;
     EditorEventProcessor m_eventProcessor;
     EditorPlatformLifecycle m_platformLifecycle;
-    char m_studioBrandingName[65] = "My Studio";
+    std::string m_studioBrandingName = "My Studio";
     EditorThemeKind m_studioBrandingTheme = EditorThemeKind::Dark;
     float m_studioBrandingAccent[4] = {0.22F, 0.55F, 0.92F, 1.0F};
     std::string m_studioBrandingValidation;
@@ -185,9 +185,9 @@ private:
     std::vector<std::string> m_customInputActions;
     std::string m_rebindAction;
     bool m_replaceActionOnRebind = true;
-    char m_projectName[128] = "Untitled Project";
-    char m_clangdPath[1024]{};
-    char m_compilationDatabasePath[260] = "build/compile_commands.json";
+    std::string m_projectName = "Untitled Project";
+    std::string m_clangdPath;
+    std::string m_compilationDatabasePath = "build/compile_commands.json";
     std::string m_compilationDatabaseStatus;
     std::unique_ptr<ClangdSession> m_clangdSession;
     std::string m_clangdSessionStatus;
@@ -200,7 +200,7 @@ private:
     bool m_graphOutgoingPending = false;
     bool m_graphRequestHadFailure = false;
     std::string m_graphSelectedNodeId;
-    char m_graphSymbolFilter[128]{};
+    std::string m_graphSymbolFilter;
     std::unordered_set<std::string> m_graphCollapsedNodes;
     float m_graphZoom = 1.0F;
     float m_graphPanX = 0.0F;
@@ -208,14 +208,14 @@ private:
     std::string m_graphStatus;
     nlohmann::json m_graphPreparedItem;
     CodeGraphDataModel m_codeGraph;
-    char m_exportOutputDirectory[1024]{};
-    char m_newProjectName[128] = "New Project";
-    char m_newProjectDirectory[1024]{};
+    std::string m_exportOutputDirectory;
+    std::string m_newProjectName = "New Project";
+    std::string m_newProjectDirectory;
     ProjectTemplateId m_newProjectTemplate = ProjectTemplateId::Blank2D;
-    char m_assetDirectory[260] = "assets";
-    char m_startupScenePath[260]{};
-    char m_newInputActionName[64]{};
-    char m_renamedInputActionName[64]{};
+    std::string m_assetDirectory = "assets";
+    std::string m_startupScenePath;
+    std::string m_newInputActionName;
+    std::string m_renamedInputActionName;
     std::string m_selectedCustomInputAction;
     Camera2D m_viewportCamera;
     AssetRegistry m_assetRegistry{"assets"};
@@ -280,10 +280,10 @@ private:
     std::string m_importSettingsAssetId;
     int m_textureFilter = 0;
     bool m_premultiplyAlpha = false;
-    char m_scenePath[260] = "assets/scenes/untitled.emberscene";
-    char m_assetSearch[128]{};
-    char m_scriptImportSource[260]{};
+    std::string m_scenePath = "assets/scenes/untitled.emberscene";
+    std::string m_assetSearch;
+    std::string m_scriptImportSource;
     int m_assetTypeFilter = 0;
-    char m_statusMessage[256] = "Ready";
+    std::string m_statusMessage = "Ready";
 };
 } // namespace ember
