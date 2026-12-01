@@ -19,6 +19,8 @@ public:
         std::string& error);
     [[nodiscard]] bool Reset(const Scene& scene, const ComponentRegistry& registry,
         bool markClean, std::string& error);
+    [[nodiscard]] bool MarkClean(const Scene& scene, const ComponentRegistry& registry,
+        std::string& error);
 
     [[nodiscard]] std::optional<Scene> Undo(const ComponentRegistry& registry,
         std::string& error);
