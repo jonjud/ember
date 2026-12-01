@@ -846,10 +846,9 @@ void EditorApplication::DrawMenuBar()
         },
         .prepareNewProject = [this]()
         {
-            std::snprintf(m_newProjectName, sizeof(m_newProjectName), "%s", "New Project");
+            m_newProjectName = "New Project";
             const auto directory = std::filesystem::current_path() / "New Project";
-            std::snprintf(m_newProjectDirectory, sizeof(m_newProjectDirectory), "%s",
-                PathToUtf8(directory).c_str());
+            m_newProjectDirectory = PathToUtf8(directory);
             m_newProjectTemplate = ProjectTemplateId::Blank2D;
         },
         .saveScene = [this]() { (void)SaveScene(); },
