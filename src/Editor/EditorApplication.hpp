@@ -15,6 +15,7 @@
 #include "Engine/Scripting/ScriptRuntime.hpp"
 #include "Editor/EditorContext.hpp"
 #include "Editor/EditorModes.hpp"
+#include "Engine/Project/ProjectTemplateService.hpp"
 #include "Editor/EditorStatusBar.hpp"
 #include "Editor/EditorConsolePanel.hpp"
 #include "Editor/EditorExportWindowsPanel.hpp"
@@ -210,7 +211,7 @@ private:
     char m_exportOutputDirectory[1024]{};
     char m_newProjectName[128] = "New Project";
     char m_newProjectDirectory[1024]{};
-    int m_newProjectTemplate = 0;
+    ProjectTemplateId m_newProjectTemplate = ProjectTemplateId::Blank2D;
     char m_assetDirectory[260] = "assets";
     char m_startupScenePath[260]{};
     char m_newInputActionName[64]{};
