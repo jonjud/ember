@@ -222,6 +222,7 @@ add_executable(ember_editor WIN32
     src/main.cpp
     src/Editor/EditorApplication.cpp
     src/Editor/EditorScriptSourceFileService.cpp
+    src/Editor/EditorStartupSceneService.cpp
     src/Editor/EditorComponentSetup.cpp
     src/Editor/EditorPlatformLifecycle.cpp
     src/Editor/EditorFontConfiguration.cpp
@@ -401,6 +402,14 @@ if(BUILD_TESTING)
         src/Engine/Core/FileSystem.cpp
     )
     target_include_directories(ember_editor_script_source_file_service_tests PRIVATE src)
+
+    ember_add_test(
+        NAME ember_editor_startup_scene_service_tests
+        SOURCES tests/EditorStartupSceneServiceTests.cpp
+        src/Editor/EditorStartupSceneService.cpp
+    )
+    target_include_directories(ember_editor_startup_scene_service_tests PRIVATE src)
+    target_link_libraries(ember_editor_startup_scene_service_tests PRIVATE ember_engine)
 
     ember_add_test(
         NAME ember_editor_theme_tests

@@ -1,5 +1,6 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorScriptSourceFileService.hpp"
+#include "Editor/EditorStartupSceneService.hpp"
 #include "Editor/EditorComponentSetup.hpp"
 #include "Editor/EditorFontConfiguration.hpp"
 #include "Editor/EditorStartupConfiguration.hpp"
@@ -1571,24 +1572,22 @@ void EditorApplication::LoadStartupScene()
         return;
     }
 
-    std::error_code filesystemError;
-    if (!std::filesystem::exists(*startupScene, filesystemError) || filesystemError)
+    auto loadResult = EditorStartupSceneService::Load(*startupScene, m_componentRegistry);
+    if (loadResult.status == EditorStartupSceneLoadResult::Status::NotFound)
     {
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
             "Startup scene not found: %.190s", startupScene->string().c_str());
         return;
     }
-
-    Scene loadedScene;
-    std::string error;
-    if (!SceneSerializer::Load(loadedScene, *startupScene, &error, &m_componentRegistry))
+    if (loadResult.status != EditorStartupSceneLoadResult::Status::Loaded ||
+        !loadResult.scene)
     {
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Startup scene load failed: %.180s", error.c_str());
+            "Startup scene load failed: %.180s", loadResult.error.c_str());
         return;
     }
 
-    m_scene = std::move(loadedScene);
+    m_scene = std::move(*loadResult.scene);
     m_scene.SetLogger(&m_logger);
     m_selectedEntity = 0;
     m_entitySelection.Clear();
