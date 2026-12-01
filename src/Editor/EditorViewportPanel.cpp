@@ -106,14 +106,14 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
         if (m_snapTransforms)
         {
             ImGui::SameLine();
-            if (m_gizmoMode == 0)
+            if (m_gizmoMode == EditorGizmoMode::Move)
             {
                 ImGui::SetNextItemWidth(72.0F);
                 ImGui::DragFloat("##PositionSnap", &m_positionSnap, 1.0F, 0.1F, 256.0F, "%.1f");
                 ImGui::SameLine();
                 ImGui::TextDisabled("units");
             }
-            else if (m_gizmoMode == 1)
+            else if (m_gizmoMode == EditorGizmoMode::Rotate)
             {
                 ImGui::SetNextItemWidth(72.0F);
                 ImGui::DragFloat("##RotationSnap", &m_rotationSnapDegrees, 1.0F, 1.0F, 180.0F, "%.0f");
@@ -223,7 +223,7 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
                         ImVec2{canvasMin.x + yScreenWorld.x, canvasMin.y + yScreenWorld.y}
                     };
                     const ImVec2 start = ImGui::GetIO().MousePos;
-                    if (m_gizmoMode == 1)
+                    if (m_gizmoMode == EditorGizmoMode::Rotate)
                     {
                         const float dx = start.x - originScreen.x;
                         const float dy = start.y - originScreen.y;
@@ -235,7 +235,7 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
                             rotationHandle = true;
                         }
                     }
-                    else if (m_gizmoMode == 2)
+                    else if (m_gizmoMode == EditorGizmoMode::Scale)
                     {
                         for (int i = 0; i < 2; ++i)
                         {
@@ -846,7 +846,7 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
                 const auto& render = selected->GetRenderComponent();
                 const Vector2 origin = GetEditorRenderPivotWorld(transform, render);
                 const ImVec2 pivot = toCanvas(origin);
-                if (m_gizmoMode == 1)
+                if (m_gizmoMode == EditorGizmoMode::Rotate)
                 {
                     drawList->AddCircle(pivot, 58.0F, ToImU32(palette.gizmoRotate), 64, 3.0F);
                     drawList->AddCircleFilled(ImVec2(pivot.x, pivot.y - 58.0F),
@@ -863,9 +863,9 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
                     const Vector2 yAxis{-axisSine, axisCosine};
                     const ImVec2 xEnd = toCanvas(origin + xAxis * axisLength);
                     const ImVec2 yEnd = toCanvas(origin + yAxis * axisLength);
-                    const ImU32 xColor = m_gizmoMode == 2
+                    const ImU32 xColor = m_gizmoMode == EditorGizmoMode::Scale
                         ? ToImU32(palette.gizmoScaleX) : ToImU32(palette.gizmoMoveX);
-                    const ImU32 yColor = m_gizmoMode == 2
+                    const ImU32 yColor = m_gizmoMode == EditorGizmoMode::Scale
                         ? ToImU32(palette.gizmoScaleY) : ToImU32(palette.gizmoMoveY);
                     drawList->AddLine(pivot, xEnd, xColor, 3.0F);
                     drawList->AddLine(pivot, yEnd, yColor, 3.0F);
@@ -881,7 +881,7 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
         }
 
         drawList->PopClipRect();
-        const char* toolName = m_gizmoMode == 1 ? "Rotate" : (m_gizmoMode == 2 ? "Scale" : "Move");
+        const char* toolName = m_gizmoMode == EditorGizmoMode::Rotate ? "Rotate" : (m_gizmoMode == EditorGizmoMode::Scale ? "Scale" : "Move");
         ImGui::TextDisabled("%zu entities | Active tool: %s | Drag the handles to edit the selected transform.",
             activeScene.GetEntityCount(), toolName);
     }
