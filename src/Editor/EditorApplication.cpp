@@ -578,7 +578,7 @@ void EditorApplication::OpenProjectFromPath(const std::filesystem::path& path)
     m_scriptSourceAssetId.clear();
     m_scriptSourcePath.clear();
     m_scriptSourceOriginal.clear();
-    m_scriptSourceBuffer.fill('\0');
+    m_scriptSourceBuffer->fill('\0');
     m_hasScriptValidationResult = false;
     m_scriptValidationMessage.clear();
     m_scriptValidationLine = 0;
@@ -784,7 +784,7 @@ void EditorApplication::Render()
         m_scriptSourceAssetId,
         m_scriptSourceOriginal,
         m_scriptSourcePath,
-        m_scriptSourceBuffer,
+        *m_scriptSourceBuffer,
         m_hasScriptValidationResult,
         m_scriptValidationSucceeded,
         m_scriptValidationMessage,
@@ -1436,7 +1436,7 @@ void EditorApplication::DrawUnsavedScriptExitModal()
             m_scriptSourceDirty = false;
             m_hasScriptValidationResult = false;
             m_scriptValidationMessage.clear();
-            m_scriptSourceBuffer.fill('\\0');
+            m_scriptSourceBuffer->fill('\\0');
             m_scriptSourceOriginal.clear();
             m_scriptSourceAssetId.clear();
             m_scriptSourcePath.clear();
@@ -1637,8 +1637,8 @@ void EditorApplication::OpenSelectedScriptSource()
         return;
     }
 
-    m_scriptSourceBuffer.fill('\0');
-    std::copy(openedSource->begin(), openedSource->end(), m_scriptSourceBuffer.begin());
+    m_scriptSourceBuffer->fill('\0');
+    std::copy(openedSource->begin(), openedSource->end(), m_scriptSourceBuffer->begin());
     m_scriptSourceOriginal = *openedSource;
     m_scriptSourceAssetId = selected->assetId;
     m_scriptSourcePath = selected->source;
@@ -1687,8 +1687,8 @@ void EditorApplication::ReloadScriptSourceFromDisk()
             error.c_str());
         return;
     }
-    m_scriptSourceBuffer.fill('\0');
-    std::copy(reloadedSource->begin(), reloadedSource->end(), m_scriptSourceBuffer.begin());
+    m_scriptSourceBuffer->fill('\0');
+    std::copy(reloadedSource->begin(), reloadedSource->end(), m_scriptSourceBuffer->begin());
     m_scriptSourceOriginal = *reloadedSource;
     m_hasScriptValidationResult = false;
     m_scriptValidationMessage.clear();
@@ -1721,9 +1721,9 @@ void EditorApplication::ValidateScriptSource()
     }
 
     const std::size_t sourceLength =
-        std::char_traits<char>::length(m_scriptSourceBuffer.data());
+        std::char_traits<char>::length(m_scriptSourceBuffer->data());
     m_scriptValidationSucceeded = LuaScriptRuntime::ValidateSource(
-        std::string_view(m_scriptSourceBuffer.data(), sourceLength),
+        std::string_view(m_scriptSourceBuffer->data(), sourceLength),
         m_scriptSourcePath.generic_string(), &m_scriptValidationMessage,
         &m_scriptValidationLine, &m_scriptValidationColumn);
     m_hasScriptValidationResult = true;
@@ -1771,8 +1771,8 @@ void EditorApplication::SaveScriptSource()
         return;
     }
 
-    const std::size_t sourceLength = std::char_traits<char>::length(m_scriptSourceBuffer.data());
-    const std::string_view editedSource(m_scriptSourceBuffer.data(), sourceLength);
+    const std::size_t sourceLength = std::char_traits<char>::length(m_scriptSourceBuffer->data());
+    const std::string_view editedSource(m_scriptSourceBuffer->data(), sourceLength);
     std::string error;
     if (!EditorScriptSourceFileService::SaveIfUnchanged(
             *resolved, m_scriptSourceOriginal, editedSource, &error))
