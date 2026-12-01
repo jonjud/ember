@@ -10,8 +10,28 @@
 
 namespace ember
 {
-void EditorNewProjectPanel::Draw(EditorContext& context, char (&projectName)[128],
-    char (&projectDirectory)[1024], ProjectTemplateId& selectedTemplate,
+namespace
+{
+int ResizeStringInput(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+    {
+        auto* value = static_cast<std::string*>(data->UserData);
+        value->resize(static_cast<std::size_t>(data->BufTextLen));
+        data->Buf = value->data();
+    }
+    return 0;
+}
+
+void InputTextString(const char* label, std::string& value)
+{
+    ImGui::InputText(label, value.data(), value.capacity() + 1,
+        ImGuiInputTextFlags_CallbackResize, ResizeStringInput, &value);
+}
+}
+
+void EditorNewProjectPanel::Draw(EditorContext& context, std::string& projectName,
+    std::string& projectDirectory, ProjectTemplateId& selectedTemplate,
     bool sceneDirty, bool scriptDirty,
     const std::function<void(const ProjectTemplateResult&)>& onProjectCreated)
 {
@@ -23,11 +43,10 @@ void EditorNewProjectPanel::Draw(EditorContext& context, char (&projectName)[128
     ImGui::Spacing();
     ImGui::Text("Project name");
     ImGui::SetNextItemWidth(420.0F);
-    ImGui::InputText("##NewProjectName", projectName, sizeof(projectName));
+    InputTextString("##NewProjectName", projectName);
     ImGui::Text("Project directory");
     ImGui::SetNextItemWidth(520.0F);
-    ImGui::InputText("##NewProjectDirectory", projectDirectory,
-        sizeof(projectDirectory));
+    InputTextString("##NewProjectDirectory", projectDirectory);
     const char* templateNames[] = {"Blank 2D", "2D Starter"};
     ImGui::SetNextItemWidth(240.0F);
     int selectedTemplateIndex = selectedTemplate == ProjectTemplateId::Starter2D ? 1 : 0;
@@ -41,8 +60,8 @@ void EditorNewProjectPanel::Draw(EditorContext& context, char (&projectName)[128
         ImGui::TextDisabled("A visible Player entity with WASD movement enabled.");
 
     ImGui::Separator();
-    const bool canCreate = projectName[0] != '\0' &&
-        projectDirectory[0] != '\0' && !context.isPlaying &&
+    const bool canCreate = !projectName.empty() &&
+        !projectDirectory.empty() && !context.isPlaying &&
         !sceneDirty && !scriptDirty;
     ImGui::BeginDisabled(!canCreate);
     if (ImGui::Button("Create Project", ImVec2(150.0F, 0.0F)))
