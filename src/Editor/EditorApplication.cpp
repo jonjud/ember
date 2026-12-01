@@ -1,4 +1,5 @@
 #include "Editor/EditorApplication.hpp"
+#include "Editor/EditorScriptSourceFileService.hpp"
 #include "Editor/EditorComponentSetup.hpp"
 #include "Editor/EditorFontConfiguration.hpp"
 #include "Editor/EditorStartupConfiguration.hpp"
@@ -1608,7 +1609,6 @@ void EditorApplication::OpenSelectedScriptSource()
         std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Select a Script asset first");
         return;
     }
-
     if (m_scriptSourceDirty && m_scriptSourceAssetId != selected->assetId)
     {
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
@@ -1628,42 +1628,18 @@ void EditorApplication::OpenSelectedScriptSource()
             "Script source path is invalid or outside the asset directory");
         return;
     }
-
-    std::error_code filesystemError;
-    const auto sourceSize = std::filesystem::file_size(*resolved, filesystemError);
-    if (filesystemError || sourceSize > m_scriptSourceBuffer.size() - 1)
+    std::string error;
+    const auto openedSource = EditorScriptSourceFileService::Read(*resolved, &error);
+    if (!openedSource)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Script source is unavailable or exceeds the 64 KiB Editor limit");
+        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Could not open Script source: %.190s",
+            error.c_str());
         return;
     }
 
-    std::ifstream source(*resolved, std::ios::binary);
-    if (!source)
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Could not open Script source");
-        return;
-    }
-    // Read into a temporary buffer so a failed open/partial read cannot corrupt
-    // the currently displayed Script source or its dirty-state snapshot.
-    std::array<char, 65536> openedBuffer{};
-    source.read(openedBuffer.data(), static_cast<std::streamsize>(sourceSize));
-    if (source.gcount() != static_cast<std::streamsize>(sourceSize) || source.bad())
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Could not read complete Script source");
-        return;
-    }
-    const auto sourceEnd = openedBuffer.begin() +
-        static_cast<std::ptrdiff_t>(sourceSize);
-    if (std::find(openedBuffer.begin(), sourceEnd, '\0') != sourceEnd)
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Script source contains a NUL byte and cannot be opened as text");
-        return;
-    }
-    openedBuffer[static_cast<std::size_t>(sourceSize)] = '\0';
-    m_scriptSourceBuffer = openedBuffer;
-    m_scriptSourceOriginal.assign(openedBuffer.data(), static_cast<std::size_t>(sourceSize));
+    m_scriptSourceBuffer.fill('\0');
+    std::copy(openedSource->begin(), openedSource->end(), m_scriptSourceBuffer.begin());
+    m_scriptSourceOriginal = *openedSource;
     m_scriptSourceAssetId = selected->assetId;
     m_scriptSourcePath = selected->source;
     m_scriptSourceDirty = false;
@@ -1702,30 +1678,18 @@ void EditorApplication::ReloadScriptSourceFromDisk()
             "Script source path is invalid or outside the asset directory");
         return;
     }
-    std::error_code filesystemError;
-    const auto sourceSize = std::filesystem::file_size(*resolved, filesystemError);
-    if (filesystemError || sourceSize > m_scriptSourceBuffer.size() - 1)
+
+    std::string error;
+    const auto reloadedSource = EditorScriptSourceFileService::Read(*resolved, &error);
+    if (!reloadedSource)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Script source is unavailable or exceeds the 64 KiB Editor limit");
+        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Could not reload Script source: %.180s",
+            error.c_str());
         return;
     }
-    std::ifstream source(*resolved, std::ios::binary);
-    if (!source)
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Could not open Script source");
-        return;
-    }
-    std::array<char, 65536> reloadedBuffer{};
-    source.read(reloadedBuffer.data(), static_cast<std::streamsize>(sourceSize));
-    if (source.gcount() != static_cast<std::streamsize>(sourceSize) || source.bad())
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Could not read complete Script source");
-        return;
-    }
-    reloadedBuffer[static_cast<std::size_t>(sourceSize)] = '\0';
-    m_scriptSourceBuffer = reloadedBuffer;
-    m_scriptSourceOriginal.assign(reloadedBuffer.data(), static_cast<std::size_t>(sourceSize));
+    m_scriptSourceBuffer.fill('\0');
+    std::copy(reloadedSource->begin(), reloadedSource->end(), m_scriptSourceBuffer.begin());
+    m_scriptSourceOriginal = *reloadedSource;
     m_hasScriptValidationResult = false;
     m_scriptValidationMessage.clear();
     std::snprintf(m_statusMessage, sizeof(m_statusMessage),
@@ -1799,7 +1763,6 @@ void EditorApplication::SaveScriptSource()
             "Script asset changed or is no longer indexed; refresh before saving");
         return;
     }
-
     const auto resolved = m_assetRegistry.GetDirectory().Resolve(m_scriptSourcePath);
     if (!resolved)
     {
@@ -1808,43 +1771,14 @@ void EditorApplication::SaveScriptSource()
         return;
     }
 
-    // Refuse to overwrite a file that changed outside the Editor since it was opened/saved.
-    std::ifstream currentSource(*resolved, std::ios::binary);
-    if (!currentSource)
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Could not verify Script source before saving");
-        return;
-    }
-    std::error_code diskSizeError;
-    const auto diskSize = std::filesystem::file_size(*resolved, diskSizeError);
-    if (diskSizeError || diskSize > m_scriptSourceBuffer.size() - 1)
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Script source changed or exceeds the 64 KiB Editor limit; reload before saving");
-        return;
-    }
-    std::array<char, 65536> diskBuffer{};
-    currentSource.read(diskBuffer.data(), static_cast<std::streamsize>(diskSize));
-    const bool readComplete =
-        currentSource.gcount() == static_cast<std::streamsize>(diskSize) && !currentSource.bad();
-    const int trailingByte = readComplete ? currentSource.peek() : std::char_traits<char>::eof();
-    const std::string diskContents(diskBuffer.data(),
-        static_cast<std::size_t>(std::max<std::streamsize>(0, currentSource.gcount())));
-    if (!readComplete || trailingByte != std::char_traits<char>::eof() ||
-        diskContents != m_scriptSourceOriginal)
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Script source changed on disk; discard edits and reload before saving");
-        return;
-    }
-
     const std::size_t sourceLength = std::char_traits<char>::length(m_scriptSourceBuffer.data());
     const std::string_view editedSource(m_scriptSourceBuffer.data(), sourceLength);
-    if (!ember::WriteFileAtomically(*resolved, editedSource))
+    std::string error;
+    if (!EditorScriptSourceFileService::SaveIfUnchanged(
+            *resolved, m_scriptSourceOriginal, editedSource, &error))
     {
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Could not atomically replace Script source; original file was preserved");
+            "Could not safely save Script source: %.190s", error.c_str());
         return;
     }
 
