@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Repository: [jonjud/ember](https://github.com/jonjud/ember)
 - Active branch: [develop](https://github.com/jonjud/ember/tree/develop)
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: Editor panel extraction, PR #30 — [Extract Menu Bar Panel](https://github.com/jonjud/ember/pull/30), squash merge `da031d2eba0a7f5cb02771ebcdd7db45d77b6386`.
-- PR #30 CI passed Windows Debug, Windows Release and Linux Clang ASan + UBSan (run [46549861348](https://github.com/jonjud/ember/actions/runs/46549861348)).
+- Latest merged work: Task 5 EditorApplication decomposition, PR #39 — [Refactor Editor Font Configuration](https://github.com/jonjud/ember/pull/39), squash merge `2bc84870ff9d17e510a642eb4a454011ad7cbd56`.
+- PR #39 CI passed Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 
 ## Completed roadmap work
 
@@ -20,11 +20,11 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Task 10 — build and CI hardening.
 - Task 12 — documentation cleanup and catalog packaging.
 - Task 13 — Editor theme palette foundations.
-- Task 5 — EditorApplication decomposition is in progress. Shared EditorContext and focused panels have been introduced for status bar, Console, export, new project, Documentation Center, script source editor, Scene Hierarchy, Input Settings, Project Settings, Asset Browser, DockSpace, Inspector, Studio Branding, unsaved-scene dialog, Viewport, Code Relationship Graph and Menu Bar. See merged PRs #13–#30 for implementation history.
+- Task 5 — EditorApplication decomposition is in progress. Shared EditorContext and focused panels have been introduced for status bar, Console, export, new project, Documentation Center, script source editor, Scene Hierarchy, Input Settings, Project Settings, Asset Browser, DockSpace, Inspector, Studio Branding, unsaved-scene dialog, Viewport, Code Relationship Graph and Menu Bar. Additional focused startup/platform services now cover dialog-result queuing and processing, SDL event processing, platform lifecycle, component registration, startup user configuration, content discovery and font configuration. See merged PRs #13–#39 for implementation history.
 
 ## Now
 
-- Task 5 — continue the mechanical EditorApplication refactor. Remaining work includes reviewing event processing, queued SDL dialog result handling, lifecycle/initialization responsibilities, and reducing application-owned UI implementation without moving core project/scene state into panels.
+- Task 5 — continue the mechanical EditorApplication refactor. Remaining work includes reviewing project/session initialization and remaining EditorApplication-owned responsibilities. SDL event processing, thread-safe dialog-result queuing/processing, platform lifecycle, component registration, startup user preferences, content discovery and font configuration have been extracted. Keep project/scene state ownership in EditorApplication unless a clear independent owner is justified.
 - Keep each implementation slice in its own PR. Preserve behavior and keep state ownership in EditorApplication unless a clear independent owner is justified.
 - Refresh this status document whenever a roadmap milestone is merged.
 
