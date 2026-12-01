@@ -74,7 +74,7 @@ public:
 
 private:
     void ProcessEvents();
-    void EnqueueDialogResult(DialogRequestType type, const char* selectedPath);
+    void EnqueueDialogResult(EditorDialogRequestType type, const char* selectedPath);
     void ProcessPendingDialogResults();
     static void SDLCALL OpenProjectDialogCallback(void* userdata, const char* const* filelist, int filter);
     static void SDLCALL ImportThemeDialogCallback(void* userdata, const char* const* filelist, int filter);
