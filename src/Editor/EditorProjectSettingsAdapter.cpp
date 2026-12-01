@@ -22,8 +22,14 @@ EditorInputSettings EditorProjectSettingsAdapter::CreateInputSettings(
         }
         for (const std::int32_t key : keys)
         {
-            // BindAction validates SDL scancodes and preserves the existing
-            // behavior of ignoring invalid values in persisted project files.
+            // Validate persisted integers before converting them to SDL's enum.
+            // BindAction rejects UNKNOWN but intentionally accepts enum values,
+            // so the adapter must also enforce SDL's declared scancode range.
+            if (key <= static_cast<std::int32_t>(SDL_SCANCODE_UNKNOWN) ||
+                key >= static_cast<std::int32_t>(SDL_SCANCODE_COUNT))
+            {
+                continue;
+            }
             (void)result.inputMap.BindAction(action, static_cast<SDL_Scancode>(key));
         }
     }
