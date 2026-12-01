@@ -223,6 +223,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorApplication.cpp
     src/Editor/EditorScriptSourceFileService.cpp
     src/Editor/EditorStartupSceneService.cpp
+    src/Editor/EditorProjectSettingsAdapter.cpp
     src/Editor/EditorComponentSetup.cpp
     src/Editor/EditorPlatformLifecycle.cpp
     src/Editor/EditorFontConfiguration.cpp
@@ -657,6 +658,13 @@ ember_add_test(
     target_include_directories(ember_project_template_tests PRIVATE src)
     target_link_libraries(ember_project_template_tests PRIVATE ember_engine)
     
+ember_add_test(
+        NAME ember_editor_project_settings_adapter_tests
+        SOURCES tests/EditorProjectSettingsAdapterTests.cpp
+        src/Editor/EditorProjectSettingsAdapter.cpp
+    )
+    target_include_directories(ember_editor_project_settings_adapter_tests PRIVATE src)
+    target_link_libraries(ember_editor_project_settings_adapter_tests PRIVATE ember_engine)
 ember_add_test(
         NAME ember_project_configuration_tests
         SOURCES tests/ProjectConfigurationTests.cpp
