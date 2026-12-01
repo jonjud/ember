@@ -1,18 +1,17 @@
 #pragma once
 
 #include "Editor/EditorContext.hpp"
+#include "Engine/Project/ProjectTemplateService.hpp"
 
 #include <functional>
 
 namespace ember
 {
-struct ProjectTemplateResult;
-
 class EditorNewProjectPanel
 {
 public:
     void Draw(EditorContext& context, char (&projectName)[128],
-        char (&projectDirectory)[1024], int& selectedTemplate,
+        char (&projectDirectory)[1024], ProjectTemplateId& selectedTemplate,
         bool sceneDirty, bool scriptDirty,
         const std::function<void(const ProjectTemplateResult&)>& onProjectCreated);
 };
