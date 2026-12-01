@@ -16,7 +16,7 @@ public:
     void Draw(EditorContext& context,
         AssetImportService& assetImportService, AudioEngine& audio,
         AudioSoundHandle& audioPreviewSound, std::string& audioPreviewAssetId,
-        std::string& selectedAssetId, char (&assetSearch)[128], int& assetTypeFilter,
+        std::string& selectedAssetId, std::string& assetSearch, int& assetTypeFilter,
         int& textureFilter, bool& premultiplyAlpha, char (&scriptImportSource)[260],
         char (&scenePath)[260], char (&startupScenePath)[260],
         const std::filesystem::path& currentScenePath, bool sceneDirty,
