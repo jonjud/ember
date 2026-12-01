@@ -208,9 +208,9 @@ private:
     std::string m_graphStatus;
     nlohmann::json m_graphPreparedItem;
     CodeGraphDataModel m_codeGraph;
-    char m_exportOutputDirectory[1024]{};
-    char m_newProjectName[128] = "New Project";
-    char m_newProjectDirectory[1024]{};
+    std::string m_exportOutputDirectory;
+    std::string m_newProjectName = "New Project";
+    std::string m_newProjectDirectory;
     ProjectTemplateId m_newProjectTemplate = ProjectTemplateId::Blank2D;
     char m_assetDirectory[260] = "assets";
     char m_startupScenePath[260]{};
