@@ -1,5 +1,6 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorScriptSourceFileService.hpp"
+#include "Editor/EditorProjectSettingsAdapter.hpp"
 #include "Editor/EditorStartupSceneService.hpp"
 #include "Editor/EditorComponentSetup.hpp"
 #include "Editor/EditorFontConfiguration.hpp"
@@ -1825,7 +1826,9 @@ void EditorApplication::LoadInputSettings()
     {
         // A missing project file is a first-run case. Other invalid files are
         // preserved so the editor never silently overwrites user data.
-        if (std::filesystem::exists(m_projectFilePath))
+        std::error_code existsError;
+        const bool projectExists = std::filesystem::exists(m_projectFilePath, existsError);
+        if (projectExists || existsError)
         {
             m_projectLoadFailed = true;
             std::snprintf(m_statusMessage, sizeof(m_statusMessage),
@@ -1837,8 +1840,11 @@ void EditorApplication::LoadInputSettings()
         m_projectConfiguration = ProjectConfiguration{};
         std::snprintf(m_projectName, sizeof(m_projectName), "%s", m_projectConfiguration.name.c_str());
         std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
-        m_startupScenePath[0] = '\0';
-        m_inputMap = InputMap::CreateDefaultMovementMap();
+        m_startupScenePath[0] = '\\0';
+        const EditorInputSettings defaults =
+            EditorProjectSettingsAdapter::CreateInputSettings(m_projectConfiguration);
+        m_inputMap = defaults.inputMap;
+        m_customInputActions = defaults.customActions;
         (void)SaveInputSettings();
         return;
     }
@@ -1865,38 +1871,11 @@ void EditorApplication::LoadInputSettings()
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
             "Asset directory is invalid; using default asset root");
     }
-    if (!m_projectConfiguration.inputBindingsConfigured)
-    {
-        m_inputMap = InputMap::CreateDefaultMovementMap();
-    }
-    else
-    {
-        InputMap loadedMap;
-        for (const auto& [action, keys] : m_projectConfiguration.inputBindings)
-        {
-            for (const std::int32_t key : keys)
-            {
-                if (!loadedMap.BindAction(action, static_cast<SDL_Scancode>(key)))
-                {
-                    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-                        "Invalid input binding ignored: %.180s", action.c_str());
-                }
-            }
-        }
-        m_inputMap = std::move(loadedMap);
-    }
 
-    m_customInputActions.clear();
-    for (const auto& [action, keys] : m_projectConfiguration.inputBindings)
-    {
-        (void)keys;
-        if (action != "MoveLeft" && action != "MoveRight" &&
-            action != "MoveUp" && action != "MoveDown")
-        {
-            m_customInputActions.push_back(action);
-            (void)m_inputMap.CreateAction(action);
-        }
-    }
+    EditorInputSettings inputSettings =
+        EditorProjectSettingsAdapter::CreateInputSettings(m_projectConfiguration);
+    m_inputMap = std::move(inputSettings.inputMap);
+    m_customInputActions = std::move(inputSettings.customActions);
 }
 
 bool EditorApplication::SaveInputSettings()
@@ -1907,20 +1886,9 @@ bool EditorApplication::SaveInputSettings()
             "Project save blocked because the existing project file failed to load");
         return false;
     }
-    m_projectConfiguration.inputBindings.clear();
-    m_projectConfiguration.inputBindingsConfigured = true;
-    for (const auto& [action, keys] : m_inputMap.GetAllBindings())
-    {
-        auto& storedKeys = m_projectConfiguration.inputBindings[action];
-        for (const SDL_Scancode key : keys)
-        {
-            storedKeys.push_back(static_cast<std::int32_t>(key));
-        }
-    }
-    for (const std::string& action : m_customInputActions)
-    {
-        m_projectConfiguration.inputBindings.try_emplace(action);
-    }
+
+    EditorProjectSettingsAdapter::StoreInputSettings(
+        m_projectConfiguration, m_inputMap, m_customInputActions);
 
     std::string error;
     if (!ProjectConfigurationStore::Save(
@@ -1941,50 +1909,25 @@ bool EditorApplication::SaveProjectSettings()
             "Project save blocked; restore or repair the project file first");
         return false;
     }
-    const std::string name = m_projectName;
-    const std::filesystem::path assetDirectory = PathFromUtf8(m_assetDirectory);
-    const std::filesystem::path startupScene = PathFromUtf8(m_startupScenePath);
-    if (name.empty())
+
+    std::string error;
+    auto candidate = EditorProjectSettingsAdapter::BuildCandidate(
+        m_projectConfiguration, m_projectName,
+        PathFromUtf8(m_assetDirectory), PathFromUtf8(m_startupScenePath),
+        PathFromUtf8(m_clangdPath), PathFromUtf8(m_compilationDatabasePath),
+        m_projectFilePath, &error);
+    if (!candidate)
     {
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Project name must not be empty");
+            "%.255s", error.c_str());
         return false;
     }
 
-    ProjectConfiguration candidate = m_projectConfiguration;
-    candidate.name = name;
-    candidate.assetDirectory = assetDirectory;
-    candidate.startupScene = startupScene;
-    candidate.clangdExecutablePath = PathFromUtf8(m_clangdPath);
-    candidate.compilationDatabasePath = PathFromUtf8(m_compilationDatabasePath);
-
-    // Validate every project path before SaveInputSettings writes the file.
     const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
-        m_projectFilePath, candidate);
-    if (!resolvedAssetDirectory)
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Asset directory must be a safe relative path");
-        return false;
-    }
-    if (!startupScene.empty() &&
-        !ProjectConfigurationStore::ResolveStartupScene(m_projectFilePath, candidate))
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Startup scene must be a safe relative path");
-        return false;
-    }
-
-    if (!candidate.compilationDatabasePath.empty() &&
-        !ProjectConfigurationStore::ResolveCompilationDatabase(m_projectFilePath, candidate))
-    {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
-            "Compilation database must be a safe project-relative path");
-        return false;
-    }
-
+        m_projectFilePath, *candidate);
+    const std::filesystem::path startupScene = candidate->startupScene;
     const ProjectConfiguration previous = m_projectConfiguration;
-    m_projectConfiguration = std::move(candidate);
+    m_projectConfiguration = std::move(*candidate);
     if (!SaveInputSettings())
     {
         m_projectConfiguration = previous;
