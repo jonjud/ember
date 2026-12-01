@@ -1847,9 +1847,8 @@ void EditorApplication::LoadInputSettings()
 
     m_projectConfiguration = std::move(*loaded);
     m_projectName = m_projectConfiguration.name;
-        m_assetDirectory = PathToUtf8(m_projectConfiguration.assetDirectory);
+    m_assetDirectory = PathToUtf8(m_projectConfiguration.assetDirectory);
     m_startupScenePath = PathToUtf8(m_projectConfiguration.startupScene);
-        PathToUtf8(m_projectConfiguration.startupScene).c_str());
     m_clangdPath = PathToUtf8(m_projectConfiguration.clangdExecutablePath);
     m_compilationDatabasePath = PathToUtf8(m_projectConfiguration.compilationDatabasePath);
 
@@ -1936,8 +1935,7 @@ bool EditorApplication::SaveProjectSettings()
             m_projectFilePath, m_projectConfiguration);
         if (resolvedStartupScene)
         {
-    m_scenePath = PathToUtf8(path);
-                PathToUtf8(m_projectConfiguration.startupScene).c_str());
+            m_scenePath = PathToUtf8(m_projectConfiguration.startupScene);
         }
     }
     RefreshAssets();
