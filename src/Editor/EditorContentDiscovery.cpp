@@ -1,5 +1,7 @@
 #include "Editor/EditorContentDiscovery.hpp"
 
+#include "Engine/Core/Logger.hpp"
+
 #include "Editor/EditorStudioBranding.hpp"
 #include "Editor/KnowledgeHub.hpp"
 
