@@ -1341,7 +1341,7 @@ bool EditorApplication::LoadSceneFromPath(const std::filesystem::path& path)
     m_scene = std::move(loadedScene);
     m_scene.SetLogger(&m_logger);
     m_currentScenePath = path;
-    std::snprintf(m_scenePath, sizeof(m_scenePath), "%s", PathToUtf8(path).c_str());
+    m_scenePath = PathToUtf8(path);
     m_selectedEntity = 0;
     m_entitySelection.Clear();
     m_sceneDirty = false;
@@ -1382,7 +1382,7 @@ void EditorApplication::ApplyPendingSceneChange()
         m_entitySelection.Clear();
         m_sceneDirty = true;
         ResetSceneHistory();
-        std::snprintf(m_scenePath, sizeof(m_scenePath), "%s", PathToUtf8(path).c_str());
+    m_scenePath = PathToUtf8(path);
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
             "New empty scene created (not saved yet)");
     }
@@ -1592,8 +1592,7 @@ void EditorApplication::LoadStartupScene()
     m_sceneDirty = false;
     ResetSceneHistory();
     m_currentScenePath = m_projectConfiguration.startupScene;
-    std::snprintf(m_scenePath, sizeof(m_scenePath), "%s",
-        PathToUtf8(m_projectConfiguration.startupScene).c_str());
+    m_scenePath = PathToUtf8(m_projectConfiguration.startupScene);
     std::snprintf(m_statusMessage, sizeof(m_statusMessage),
         "Startup scene loaded: %.190s", startupScene->string().c_str());
 }
@@ -1836,8 +1835,8 @@ void EditorApplication::LoadInputSettings()
 
         m_projectConfiguration = ProjectConfiguration{};
         m_projectName = m_projectConfiguration.name;
-        std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
-        m_startupScenePath[0] = '\\0';
+        m_assetDirectory = PathToUtf8(m_projectConfiguration.assetDirectory);
+        m_startupScenePath.clear();
         const EditorInputSettings defaults =
             EditorProjectSettingsAdapter::CreateInputSettings(m_projectConfiguration);
         m_inputMap = defaults.inputMap;
@@ -1848,8 +1847,8 @@ void EditorApplication::LoadInputSettings()
 
     m_projectConfiguration = std::move(*loaded);
     m_projectName = m_projectConfiguration.name;
-    std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
-    std::snprintf(m_startupScenePath, sizeof(m_startupScenePath), "%s",
+        m_assetDirectory = PathToUtf8(m_projectConfiguration.assetDirectory);
+    m_startupScenePath = PathToUtf8(m_projectConfiguration.startupScene);
         PathToUtf8(m_projectConfiguration.startupScene).c_str());
     m_clangdPath = PathToUtf8(m_projectConfiguration.clangdExecutablePath);
     m_compilationDatabasePath = PathToUtf8(m_projectConfiguration.compilationDatabasePath);
@@ -1937,7 +1936,7 @@ bool EditorApplication::SaveProjectSettings()
             m_projectFilePath, m_projectConfiguration);
         if (resolvedStartupScene)
         {
-            std::snprintf(m_scenePath, sizeof(m_scenePath), "%s",
+    m_scenePath = PathToUtf8(path);
                 PathToUtf8(m_projectConfiguration.startupScene).c_str());
         }
     }
