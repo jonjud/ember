@@ -1,4 +1,5 @@
 #include "Editor/EditorApplication.hpp"
+#include "Editor/EditorDialogResultQueue.hpp"
 #include "Editor/EditorMenuBarPanel.hpp"
 #include "Editor/EditorDockSpacePanel.hpp"
 #include "Editor/EditorInspectorPanel.hpp"
@@ -600,47 +601,37 @@ void EditorApplication::Shutdown()
 }
 
 void EditorApplication::EnqueueDialogResult(
-    DialogRequestType type, const char* selectedPath)
+    EditorDialogRequestType type, const char* selectedPath)
 {
-    PendingDialogResult result;
-    result.type = type;
-    result.cancelled = selectedPath == nullptr || selectedPath[0] == '\\0';
-    if (!result.cancelled) result.pathUtf8 = selectedPath;
-
-    std::lock_guard lock(m_dialogResultMutex);
-    m_dialogResults.push_back(std::move(result));
+    m_dialogResultQueue.Enqueue(type, selectedPath);
 }
 
 void EditorApplication::ProcessPendingDialogResults()
 {
-    std::deque<PendingDialogResult> pending;
-    {
-        std::lock_guard lock(m_dialogResultMutex);
-        pending.swap(m_dialogResults);
-    }
+    const auto pending = m_dialogResultQueue.Drain();
 
-    for (const PendingDialogResult& result : pending)
+    for (const EditorPendingDialogResult& result : pending)
     {
         if (result.cancelled)
         {
             const char* message = "File dialog cancelled";
             switch (result.type)
             {
-            case DialogRequestType::OpenProject: message = "Open Project cancelled"; break;
-            case DialogRequestType::ImportTheme: message = "Import Theme cancelled"; break;
-            case DialogRequestType::ExportTheme: message = "Export Theme cancelled"; break;
-            case DialogRequestType::ExportStudioBranding: message = "Studio branding export cancelled"; break;
+            case EditorDialogRequestType::OpenProject: message = "Open Project cancelled"; break;
+            case EditorDialogRequestType::ImportTheme: message = "Import Theme cancelled"; break;
+            case EditorDialogRequestType::ExportTheme: message = "Export Theme cancelled"; break;
+            case EditorDialogRequestType::ExportStudioBranding: message = "Studio branding export cancelled"; break;
             }
             std::snprintf(m_statusMessage, sizeof(m_statusMessage), "%s", message);
             continue;
         }
 
         const std::filesystem::path selectedPath = PathFromUtf8(result.pathUtf8);
-        if (result.type == DialogRequestType::OpenProject)
+        if (result.type == EditorDialogRequestType::OpenProject)
         {
             OpenProjectFromPath(selectedPath);
         }
-        else if (result.type == DialogRequestType::ImportTheme)
+        else if (result.type == EditorDialogRequestType::ImportTheme)
         {
             std::string error;
             const auto theme = EditorThemeFileStore::Load(selectedPath, &error);
@@ -685,7 +676,7 @@ void EditorApplication::ProcessPendingDialogResults()
                 "Imported theme: %.200s", theme->name.c_str());
             m_logger.Info("Appearance", "Imported theme: " + theme->name);
         }
-        else if (result.type == DialogRequestType::ExportTheme)
+        else if (result.type == EditorDialogRequestType::ExportTheme)
         {
             std::filesystem::path path = selectedPath;
             if (path.extension() != ".embertheme") path += ".embertheme";
@@ -703,7 +694,7 @@ void EditorApplication::ProcessPendingDialogResults()
                 "Exported theme: %.200s", PathToUtf8(path).c_str());
             m_logger.Info("Appearance", "Exported theme: " + PathToUtf8(path));
         }
-        else if (result.type == DialogRequestType::ExportStudioBranding)
+        else if (result.type == EditorDialogRequestType::ExportStudioBranding)
         {
             std::filesystem::path path = selectedPath;
             if (path.extension() != ".json") path += ".json";
@@ -734,7 +725,7 @@ void SDLCALL EditorApplication::ImportThemeDialogCallback(
     (void)filter;
     auto* application = static_cast<EditorApplication*>(userdata);
     if (application == nullptr) return;
-    application->EnqueueDialogResult(DialogRequestType::ImportTheme,
+    application->EnqueueDialogResult(EditorDialogRequestType::ImportTheme,
         filelist != nullptr ? filelist[0] : nullptr);
 }
 
@@ -744,7 +735,7 @@ void SDLCALL EditorApplication::ExportThemeDialogCallback(
     (void)filter;
     auto* application = static_cast<EditorApplication*>(userdata);
     if (application == nullptr) return;
-    application->EnqueueDialogResult(DialogRequestType::ExportTheme,
+    application->EnqueueDialogResult(EditorDialogRequestType::ExportTheme,
         filelist != nullptr ? filelist[0] : nullptr);
 }
 
@@ -754,7 +745,7 @@ void SDLCALL EditorApplication::ExportStudioBrandingDialogCallback(
     (void)filter;
     auto* application = static_cast<EditorApplication*>(userdata);
     if (application == nullptr) return;
-    application->EnqueueDialogResult(DialogRequestType::ExportStudioBranding,
+    application->EnqueueDialogResult(EditorDialogRequestType::ExportStudioBranding,
         filelist != nullptr ? filelist[0] : nullptr);
 }
 
@@ -764,7 +755,7 @@ void SDLCALL EditorApplication::OpenProjectDialogCallback(
     (void)filter;
     auto* application = static_cast<EditorApplication*>(userdata);
     if (application == nullptr) return;
-    application->EnqueueDialogResult(DialogRequestType::OpenProject,
+    application->EnqueueDialogResult(EditorDialogRequestType::OpenProject,
         filelist != nullptr ? filelist[0] : nullptr);
 }
 
