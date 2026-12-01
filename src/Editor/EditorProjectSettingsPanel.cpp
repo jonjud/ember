@@ -13,10 +13,29 @@
 
 namespace ember
 {
+namespace
+{
+int ResizeStringInput(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+    {
+        auto* value = static_cast<std::string*>(data->UserData);
+        value->resize(static_cast<std::size_t>(data->BufTextLen));
+        data->Buf = value->data();
+    }
+    return 0;
+}
+
+void InputTextString(const char* label, std::string& value)
+{
+    ImGui::InputText(label, value.data(), value.capacity() + 1,
+        ImGuiInputTextFlags_CallbackResize, ResizeStringInput, &value);
+}
+}
 void EditorProjectSettingsPanel::Draw(EditorContext& context,
-    const std::filesystem::path& projectFilePath, char (&projectName)[128],
+    const std::filesystem::path& projectFilePath, std::string& projectName,
     char (&assetDirectory)[260], char (&startupScenePath)[260],
-    char (&clangdPath)[1024], char (&compilationDatabasePath)[260],
+    std::string& clangdPath, std::string& compilationDatabasePath,
     std::string& compilationDatabaseStatus,
     std::unique_ptr<ClangdSession>& clangdSession,
     std::string& clangdSessionStatus,
@@ -28,7 +47,7 @@ void EditorProjectSettingsPanel::Draw(EditorContext& context,
     {
         ImGui::BeginDisabled(context.isPlaying);
         ImGui::SetNextItemWidth(-1.0F);
-        ImGui::InputText("Project Name", projectName, sizeof(projectName));
+        InputTextString("Project Name", projectName);
         ImGui::SetNextItemWidth(-1.0F);
         ImGui::InputText("Asset Directory", assetDirectory, sizeof(assetDirectory));
         ImGui::SetNextItemWidth(-1.0F);
@@ -40,10 +59,10 @@ void EditorProjectSettingsPanel::Draw(EditorContext& context,
         ImGui::TextDisabled("Smooths dynamic body rendering between fixed physics steps; gameplay uses simulated transforms.");
         ImGui::SeparatorText("Code Intelligence");
         ImGui::SetNextItemWidth(-1.0F);
-        ImGui::InputText("clangd Path", clangdPath, sizeof(clangdPath));
+        InputTextString("clangd Path", clangdPath);
         ImGui::TextDisabled("Optional executable path or folder. Leave empty to use EMBER_CLANGD_PATH, then PATH.");
         ImGui::SetNextItemWidth(-1.0F);
-        ImGui::InputText("Compilation Database", compilationDatabasePath, sizeof(compilationDatabasePath));
+        InputTextString("Compilation Database", compilationDatabasePath);
         ImGui::TextDisabled("Path to compile_commands.json, relative to the project file. Empty disables compiler-aware indexing.");
         ProjectConfiguration candidate = context.projectConfiguration;
         candidate.compilationDatabasePath = PathFromUtf8(compilationDatabasePath);
