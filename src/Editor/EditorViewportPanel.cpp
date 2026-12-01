@@ -16,6 +16,16 @@ namespace ember
 {
 namespace
 {
+ImVec4 ToImVec4(const EditorColor& color)
+{
+    return ImVec4(color.r, color.g, color.b, color.a);
+}
+
+ImU32 ToImU32(const EditorColor& color)
+{
+    return ImGui::ColorConvertFloat4ToU32(ToImVec4(color));
+}
+
 float SnapValue(float value, float increment)
 {
     return increment > 0.0F ? std::round(value / increment) * increment : value;
