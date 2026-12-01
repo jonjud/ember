@@ -212,8 +212,8 @@ private:
     std::string m_newProjectName = "New Project";
     std::string m_newProjectDirectory;
     ProjectTemplateId m_newProjectTemplate = ProjectTemplateId::Blank2D;
-    char m_assetDirectory[260] = "assets";
-    char m_startupScenePath[260]{};
+    std::string m_assetDirectory = "assets";
+    std::string m_startupScenePath;
     std::string m_newInputActionName;
     std::string m_renamedInputActionName;
     std::string m_selectedCustomInputAction;
@@ -280,9 +280,9 @@ private:
     std::string m_importSettingsAssetId;
     int m_textureFilter = 0;
     bool m_premultiplyAlpha = false;
-    char m_scenePath[260] = "assets/scenes/untitled.emberscene";
+    std::string m_scenePath = "assets/scenes/untitled.emberscene";
     std::string m_assetSearch;
-    char m_scriptImportSource[260]{};
+    std::string m_scriptImportSource;
     int m_assetTypeFilter = 0;
     char m_statusMessage[256] = "Ready";
 };
