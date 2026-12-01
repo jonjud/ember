@@ -1,4 +1,5 @@
 #include "Editor/EditorApplication.hpp"
+#include "Editor/EditorComponentSetup.hpp"
 #include "Editor/EditorDialogResultQueue.hpp"
 #include "Editor/EditorMenuBarPanel.hpp"
 #include "Editor/EditorDockSpacePanel.hpp"
@@ -17,14 +18,7 @@
 
 #include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
-#include "Engine/Physics/PhysicsComponentRegistration.hpp"
-#include "Engine/Physics/PhysicsComponents2D.hpp"
-#include "Engine/Scene/AnimationComponents2D.hpp"
-#include "Engine/Scene/AnimationComponentRegistration.hpp"
-#include "Engine/Scene/AudioComponentRegistration.hpp"
-#include "Engine/Scripting/ScriptComponentRegistration.hpp"
 #include "Engine/Scripting/LuaScriptRuntime.hpp"
-#include "Engine/UI/UIComponentRegistration.hpp"
 #include "Engine/UI/UILayout2D.hpp"
 #include "Engine/Platform/Input.hpp"
 #include "Engine/Project/ProjectConfigurationStore.hpp"
@@ -62,15 +56,7 @@
 
 namespace
 {
-class EditorNoteComponent final : public ember::Component
-{
-public:
-    std::string text = "New note";
-    [[nodiscard]] std::unique_ptr<ember::Component> Clone() const override
-    {
-        return std::make_unique<EditorNoteComponent>(*this);
-    }
-};
+
 
 constexpr int kWindowWidth = 1440;
 constexpr int kWindowHeight = 900;
@@ -444,49 +430,11 @@ bool EditorApplication::Initialize(const std::filesystem::path& projectFile)
         return false;
     }
 
-    m_componentRegistry.Register<EditorNoteComponent>("ember.note", "Note",
-        [](const ember::Component& component) -> nlohmann::json
-        {
-            return nlohmann::json{{"text", static_cast<const EditorNoteComponent&>(component).text}};
-        },
-        [](ember::Component& component, const nlohmann::json& data)
-        {
-            if (!data.is_object() || !data.contains("text") || !data.at("text").is_string()) return false;
-            const std::string text = data.at("text").get<std::string>();
-            if (text.size() > 4096) return false;
-            static_cast<EditorNoteComponent&>(component).text = text;
-            return true;
-        });
-    (void)m_componentRegistry.RegisterProperty<EditorNoteComponent>(
-        "ember.note", "text", "Text", &EditorNoteComponent::text);
-
-    if (!RegisterPhysicsComponents(m_componentRegistry))
+    std::string componentRegistrationError;
+    if (!RegisterEditorComponents(m_componentRegistry, &componentRegistrationError))
     {
-        std::cerr << "EMBER Editor: Physics component registration failed.\n";
-        return false;
-    }
-
-    if (!RegisterAnimationComponents(m_componentRegistry))
-    {
-        std::cerr << "EMBER Editor: Animation component registration failed.\n";
-        return false;
-    }
-
-    if (!RegisterAudioComponents(m_componentRegistry))
-    {
-        std::cerr << "EMBER Editor: Audio component registration failed.\n";
-        return false;
-    }
-
-    if (!RegisterScriptComponent(m_componentRegistry))
-    {
-        std::cerr << "EMBER Editor: Script component registration failed.\n";
-        return false;
-    }
-
-    if (!RegisterUIComponents(m_componentRegistry))
-    {
-        std::cerr << "EMBER Editor: UI component registration failed.\n";
+        m_logger.Error("Editor", componentRegistrationError);
+        std::cerr << "EMBER Editor: " << componentRegistrationError << '\n';
         return false;
     }
 
