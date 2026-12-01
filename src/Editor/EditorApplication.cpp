@@ -1,6 +1,7 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorComponentSetup.hpp"
 #include "Editor/EditorDialogResultQueue.hpp"
+#include "Editor/EditorDialogResultProcessor.hpp"
 #include "Editor/EditorMenuBarPanel.hpp"
 #include "Editor/EditorDockSpacePanel.hpp"
 #include "Editor/EditorInspectorPanel.hpp"
