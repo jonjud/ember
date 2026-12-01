@@ -1288,14 +1288,9 @@ bool EditorApplication::SaveScene()
     std::string error;
     if (SceneSerializer::Save(m_scene, *resolvedPath, &error, &m_componentRegistry))
     {
-        std::string savedSnapshot;
         std::string snapshotError;
-        if (SceneSerializer::SerializeToString(
-                m_scene, savedSnapshot, &snapshotError, &m_componentRegistry))
-        {
-            (void)m_sceneHistoryController.MarkClean(m_scene, m_componentRegistry, snapshotError);
-        }
-        else
+        if (!m_sceneHistoryController.MarkClean(
+                m_scene, m_componentRegistry, snapshotError) && !snapshotError.empty())
         {
             m_logger.Warning("Undo", "Could not mark saved Scene history position clean: " + snapshotError);
         }
