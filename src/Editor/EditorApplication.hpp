@@ -166,7 +166,7 @@ private:
     EditorDialogResultQueue m_dialogResultQueue;
     EditorEventProcessor m_eventProcessor;
     EditorPlatformLifecycle m_platformLifecycle;
-    char m_studioBrandingName[65] = "My Studio";
+    std::string m_studioBrandingName = "My Studio";
     EditorThemeKind m_studioBrandingTheme = EditorThemeKind::Dark;
     float m_studioBrandingAccent[4] = {0.22F, 0.55F, 0.92F, 1.0F};
     std::string m_studioBrandingValidation;
