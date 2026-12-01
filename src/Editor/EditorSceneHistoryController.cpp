@@ -37,6 +37,15 @@ bool EditorSceneHistoryController::Reset(const Scene& scene,
     return true;
 }
 
+bool EditorSceneHistoryController::MarkClean(const Scene& scene,
+    const ComponentRegistry& registry, std::string& error)
+{
+    std::string snapshot;
+    if (!SceneSerializer::SerializeToString(scene, snapshot, &error, &registry))
+        return false;
+    return m_history.MarkClean(snapshot);
+}
+
 std::optional<Scene> EditorSceneHistoryController::Undo(
     const ComponentRegistry& registry, std::string& error)
 {
