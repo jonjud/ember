@@ -15,11 +15,31 @@
 
 namespace ember
 {
+namespace
+{
+int ResizeStringInputCallback(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackResize)
+    {
+        auto* value = static_cast<std::string*>(data->UserData);
+        value->resize(static_cast<std::size_t>(data->BufTextLen));
+        data->Buf = value->data();
+    }
+    return 0;
+}
+
+void InputTextWithHint(const char* label, const char* hint, std::string& value)
+{
+    ImGui::InputTextWithHint(label, hint, value.data(), value.capacity() + 1,
+        ImGuiInputTextFlags_CallbackResize, ResizeStringInputCallback, &value);
+}
+} // namespace
+
 void EditorCodeRelationshipGraphPanel::Draw(
     bool& showGraph, ClangdSession* clangdSession,
     int& queryLine, int& queryCharacter, int& selectedSymbol,
     bool& awaitingCalls, bool& incomingPending, bool& outgoingPending,
-    bool& requestHadFailure, std::string& selectedNodeId, char (&symbolFilter)[128],
+    bool& requestHadFailure, std::string& selectedNodeId, std::string& symbolFilter,
     std::unordered_set<std::string>& collapsedNodes, float& zoom, float& panX, float& panY,
     std::string& status, nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph)
 {
@@ -53,7 +73,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 selectedSymbol = 0;
                 selectedNodeId.clear();
                 collapsedNodes.clear();
-                symbolFilter[0] = 0;
+                symbolFilter.clear();
                 awaitingCalls = false;
                 if (clangdSession->RequestCallHierarchy(queryLine, queryCharacter))
                     status = "Preparing symbol candidates...";
@@ -142,14 +162,14 @@ void EditorCodeRelationshipGraphPanel::Draw(
             if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
             ImGui::SeparatorText("Graph Canvas");
             ImGui::SetNextItemWidth(240.0F);
-            ImGui::InputTextWithHint("##GraphSymbolFilter", "Filter symbols by name...", symbolFilter, sizeof(symbolFilter));
+            InputTextWithHint("##GraphSymbolFilter", "Filter symbols by name...", symbolFilter);
             ImGui::SameLine();
             if (ImGui::Button("Clear Filter")) symbolFilter[0] = 0;
             ImGui::SameLine();
             if (ImGui::Button("Expand All")) collapsedNodes.clear();
             const auto matchesGraphFilter = [&](const CodeGraphNode& node)
             {
-                if (symbolFilter[0] == 0) return true;
+                if (symbolFilter.empty()) return true;
                 std::string name = node.name;
                 std::string filter = symbolFilter;
                 std::transform(name.begin(), name.end(), name.begin(),
