@@ -406,6 +406,7 @@ if(BUILD_TESTING)
     ember_add_test(
         NAME ember_editor_startup_scene_service_tests
         SOURCES tests/EditorStartupSceneServiceTests.cpp
+        src/Editor/EditorStartupSceneService.cpp
     )
     target_include_directories(ember_editor_startup_scene_service_tests PRIVATE src)
     target_link_libraries(ember_editor_startup_scene_service_tests PRIVATE ember_engine)
