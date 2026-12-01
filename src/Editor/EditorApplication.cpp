@@ -846,10 +846,9 @@ void EditorApplication::DrawMenuBar()
         },
         .prepareNewProject = [this]()
         {
-            std::snprintf(m_newProjectName, sizeof(m_newProjectName), "%s", "New Project");
+            m_newProjectName = "New Project";
             const auto directory = std::filesystem::current_path() / "New Project";
-            std::snprintf(m_newProjectDirectory, sizeof(m_newProjectDirectory), "%s",
-                PathToUtf8(directory).c_str());
+            m_newProjectDirectory = PathToUtf8(directory).c_str();
             m_newProjectTemplate = ProjectTemplateId::Blank2D;
         },
         .saveScene = [this]() { (void)SaveScene(); },
@@ -861,8 +860,7 @@ void EditorApplication::DrawMenuBar()
             auto outputName = projectRoot.filename().string();
             if (outputName.empty()) outputName = "EMBER-Game";
             const auto output = projectRoot.parent_path() / (outputName + "-Windows");
-            std::snprintf(m_exportOutputDirectory, sizeof(m_exportOutputDirectory), "%s",
-                PathToUtf8(output).c_str());
+            m_exportOutputDirectory = PathToUtf8(output).c_str();
         },
         .requestExit = [this]() { RequestExit(); },
         .undoScene = [this]() { UndoScene(); },
@@ -875,8 +873,7 @@ void EditorApplication::DrawMenuBar()
         .stopPlayMode = [this]() { StopPlayMode(); },
         .studioBranding = [this]()
         {
-            std::snprintf(m_studioBrandingName, sizeof(m_studioBrandingName), "%s",
-                m_studioBrandName.empty() ? "My Studio" : m_studioBrandName.c_str());
+            m_studioBrandingName = m_studioBrandName.empty() ? "My Studio" : m_studioBrandName.c_str();
             m_studioBrandingTheme = m_themeKind == EditorThemeKind::Light
                 ? EditorThemeKind::Light : EditorThemeKind::Dark;
             const EditorColor accent = m_studioAccentColor.value_or(
@@ -1344,7 +1341,7 @@ bool EditorApplication::LoadSceneFromPath(const std::filesystem::path& path)
     m_scene = std::move(loadedScene);
     m_scene.SetLogger(&m_logger);
     m_currentScenePath = path;
-    std::snprintf(m_scenePath, sizeof(m_scenePath), "%s", PathToUtf8(path).c_str());
+    m_scenePath = PathToUtf8(path).c_str();
     m_selectedEntity = 0;
     m_entitySelection.Clear();
     m_sceneDirty = false;
@@ -1385,7 +1382,7 @@ void EditorApplication::ApplyPendingSceneChange()
         m_entitySelection.Clear();
         m_sceneDirty = true;
         ResetSceneHistory();
-        std::snprintf(m_scenePath, sizeof(m_scenePath), "%s", PathToUtf8(path).c_str());
+        m_scenePath = PathToUtf8(path).c_str();
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
             "New empty scene created (not saved yet)");
     }
@@ -1595,8 +1592,7 @@ void EditorApplication::LoadStartupScene()
     m_sceneDirty = false;
     ResetSceneHistory();
     m_currentScenePath = m_projectConfiguration.startupScene;
-    std::snprintf(m_scenePath, sizeof(m_scenePath), "%s",
-        PathToUtf8(m_projectConfiguration.startupScene).c_str());
+    m_scenePath = PathToUtf8(m_projectConfiguration.startupScene).c_str();
     std::snprintf(m_statusMessage, sizeof(m_statusMessage),
         "Startup scene loaded: %.190s", startupScene->string().c_str());
 }
@@ -1838,8 +1834,8 @@ void EditorApplication::LoadInputSettings()
         }
 
         m_projectConfiguration = ProjectConfiguration{};
-        std::snprintf(m_projectName, sizeof(m_projectName), "%s", m_projectConfiguration.name.c_str());
-        std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
+        m_projectName = m_projectConfiguration.name.c_str();
+        m_assetDirectory = PathToUtf8(m_projectConfiguration.assetDirectory).c_str();
         m_startupScenePath[0] = '\\0';
         const EditorInputSettings defaults =
             EditorProjectSettingsAdapter::CreateInputSettings(m_projectConfiguration);
@@ -1850,14 +1846,11 @@ void EditorApplication::LoadInputSettings()
     }
 
     m_projectConfiguration = std::move(*loaded);
-    std::snprintf(m_projectName, sizeof(m_projectName), "%s", m_projectConfiguration.name.c_str());
-    std::snprintf(m_assetDirectory, sizeof(m_assetDirectory), "%s", PathToUtf8(m_projectConfiguration.assetDirectory).c_str());
-    std::snprintf(m_startupScenePath, sizeof(m_startupScenePath), "%s",
-        PathToUtf8(m_projectConfiguration.startupScene).c_str());
-    std::snprintf(m_clangdPath, sizeof(m_clangdPath), "%s",
-        PathToUtf8(m_projectConfiguration.clangdExecutablePath).c_str());
-    std::snprintf(m_compilationDatabasePath, sizeof(m_compilationDatabasePath), "%s",
-        PathToUtf8(m_projectConfiguration.compilationDatabasePath).c_str());
+    m_projectName = m_projectConfiguration.name.c_str();
+    m_assetDirectory = PathToUtf8(m_projectConfiguration.assetDirectory).c_str();
+    m_startupScenePath = PathToUtf8(m_projectConfiguration.startupScene).c_str();
+    m_clangdPath = PathToUtf8(m_projectConfiguration.clangdExecutablePath).c_str();
+    m_compilationDatabasePath = PathToUtf8(m_projectConfiguration.compilationDatabasePath).c_str();
 
     const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
         m_projectFilePath, m_projectConfiguration);
@@ -1942,8 +1935,7 @@ bool EditorApplication::SaveProjectSettings()
             m_projectFilePath, m_projectConfiguration);
         if (resolvedStartupScene)
         {
-            std::snprintf(m_scenePath, sizeof(m_scenePath), "%s",
-                PathToUtf8(m_projectConfiguration.startupScene).c_str());
+            m_scenePath = PathToUtf8(m_projectConfiguration.startupScene).c_str();
         }
     }
     RefreshAssets();
