@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <filesystem>
 #include <optional>
 #include <string>
@@ -10,7 +11,7 @@ namespace ember
 class EditorScriptSourceFileService
 {
 public:
-    static constexpr std::size_t MaxSourceBytes = 64U * 1024U;
+    static constexpr std::size_t MaxSourceBytes = 64U * 1024U - 1U;
 
     [[nodiscard]] static std::optional<std::string> Read(
         const std::filesystem::path& path, std::string* error = nullptr);
