@@ -284,6 +284,6 @@ private:
     std::string m_assetSearch;
     std::string m_scriptImportSource;
     int m_assetTypeFilter = 0;
-    char m_statusMessage[256] = "Ready";
+    std::string m_statusMessage = "Ready";
 };
 } // namespace ember
