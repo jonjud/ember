@@ -850,7 +850,7 @@ void EditorApplication::DrawMenuBar()
             const auto directory = std::filesystem::current_path() / "New Project";
             std::snprintf(m_newProjectDirectory, sizeof(m_newProjectDirectory), "%s",
                 PathToUtf8(directory).c_str());
-            m_newProjectTemplate = 0;
+            m_newProjectTemplate = ProjectTemplateId::Blank2D;
         },
         .saveScene = [this]() { (void)SaveScene(); },
         .loadScene = [this]() { LoadScene(); },
