@@ -1358,7 +1358,7 @@ void EditorApplication::RequestNewScene(const std::filesystem::path& path)
 {
     CommitPendingInspectorEdit();
     if (m_isPlaying) return;
-    m_pendingSceneChange = 1;
+    m_pendingSceneChange = PendingSceneChange::NewScene;
     m_pendingScenePath = path;
     if (!m_sceneDirty) ApplyPendingSceneChange();
 }
@@ -1367,16 +1367,16 @@ void EditorApplication::RequestLoadScene(const std::filesystem::path& path)
 {
     CommitPendingInspectorEdit();
     if (m_isPlaying) return;
-    m_pendingSceneChange = 2;
+    m_pendingSceneChange = PendingSceneChange::LoadScene;
     m_pendingScenePath = path;
     if (!m_sceneDirty) ApplyPendingSceneChange();
 }
 
 void EditorApplication::ApplyPendingSceneChange()
 {
-    const int change = m_pendingSceneChange;
+    const PendingSceneChange change = m_pendingSceneChange;
     const std::filesystem::path path = m_pendingScenePath;
-    if (change == 1)
+    if (change == PendingSceneChange::NewScene)
     {
         m_scene = Scene("Untitled Scene");
         m_scene.SetLogger(&m_logger);
@@ -1389,11 +1389,11 @@ void EditorApplication::ApplyPendingSceneChange()
         std::snprintf(m_statusMessage, sizeof(m_statusMessage),
             "New empty scene created (not saved yet)");
     }
-    else if (change == 2)
+    else if (change == PendingSceneChange::LoadScene)
     {
         (void)LoadSceneFromPath(path);
     }
-    m_pendingSceneChange = 0;
+    m_pendingSceneChange = PendingSceneChange::None;
     m_pendingScenePath.clear();
 }
 
