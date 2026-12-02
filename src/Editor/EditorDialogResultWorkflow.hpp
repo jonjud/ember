@@ -4,7 +4,6 @@
 #include "Editor/EditorTheme.hpp"
 #include "Engine/Core/Logger.hpp"
 
-#include <array>
 #include <cstddef>
 #include <filesystem>
 #include <functional>
@@ -25,7 +24,7 @@ struct EditorDialogResultWorkflowContext
     std::function<EditorThemePalette()> getActiveThemePalette;
     std::string& studioBrandingName;
     EditorThemeKind& studioBrandingTheme;
-    std::array<float, 4>& studioBrandingAccent;
+    float (&studioBrandingAccent)[4];
 };
 
 // Applies queued file-dialog results on the Editor main thread.

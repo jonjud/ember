@@ -3,6 +3,7 @@
 #include "Editor/EditorDialogFileActions.hpp"
 #include "Editor/EditorDialogResultProcessor.hpp"
 #include "Editor/EditorStudioBranding.hpp"
+#include "Engine/Core/FileSystem.hpp"
 
 namespace ember
 {
