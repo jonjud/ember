@@ -234,6 +234,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorAssetPreviewController.cpp
     src/Editor/EditorScriptValidationService.cpp
     src/Editor/EditorStartupSceneService.cpp
+    src/Editor/EditorStartupSceneWorkflow.cpp
     src/Editor/EditorProjectSettingsAdapter.cpp
     src/Editor/EditorProjectSettingsWorkflow.cpp
     src/Editor/EditorComponentSetup.cpp
@@ -455,6 +456,16 @@ if(BUILD_TESTING)
     )
     target_include_directories(ember_editor_startup_scene_service_tests PRIVATE src)
     target_link_libraries(ember_editor_startup_scene_service_tests PRIVATE ember_engine)
+
+    ember_add_test(
+        NAME ember_editor_startup_scene_workflow_tests
+        SOURCES
+            tests/EditorStartupSceneWorkflowTests.cpp
+            src/Editor/EditorStartupSceneWorkflow.cpp
+            src/Editor/EditorStartupSceneService.cpp
+    )
+    target_include_directories(ember_editor_startup_scene_workflow_tests PRIVATE src)
+    target_link_libraries(ember_editor_startup_scene_workflow_tests PRIVATE ember_engine)
 
     ember_add_test(
         NAME ember_editor_theme_tests
