@@ -1,7 +1,7 @@
 #include "Editor/EditorAssetPreviewService.hpp"
 
 #include "Engine/Resources/AssetRegistry.hpp"
-#include "Engine/Core/PathUtils.hpp"
+#include "Engine/Core/FileSystem.hpp"
 
 #include <SDL3/SDL.h>
 #include <SDL3_image/SDL_image.h>
