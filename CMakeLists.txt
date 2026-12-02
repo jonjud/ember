@@ -222,6 +222,7 @@ add_executable(ember_editor WIN32
     src/main.cpp
     src/Editor/EditorApplication.cpp
     src/Editor/EditorSceneHistoryController.cpp
+    src/Editor/EditorSceneFileService.cpp
     src/Editor/EditorEntityOperationsController.cpp
     src/Editor/EditorInputBindingController.cpp
     src/Editor/EditorPlayModeMovementController.cpp
@@ -638,6 +639,19 @@ ember_add_test(
     )
     target_include_directories(ember_scene_serializer_tests PRIVATE src)
     target_link_libraries(ember_scene_serializer_tests PRIVATE nlohmann_json::nlohmann_json box2d::box2d)
+ember_add_test(
+        NAME ember_editor_scene_file_service_tests
+        SOURCES
+            tests/EditorSceneFileServiceTests.cpp
+            src/Editor/EditorSceneFileService.cpp
+        src/Engine/Scene/Scene.cpp
+        src/Engine/Physics/PhysicsWorld.cpp
+        src/Engine/Scene/SceneSerializer.cpp
+        src/Engine/Project/ProjectConfigurationStore.cpp
+        src/Engine/Core/FileSystem.cpp
+    )
+    target_include_directories(ember_editor_scene_file_service_tests PRIVATE src)
+    target_link_libraries(ember_editor_scene_file_service_tests PRIVATE nlohmann_json::nlohmann_json box2d::box2d)
 ember_add_test(
         NAME ember_editor_scene_history_controller_tests
         SOURCES tests/EditorSceneHistoryControllerTests.cpp
