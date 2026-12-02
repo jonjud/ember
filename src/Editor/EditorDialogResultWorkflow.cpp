@@ -33,7 +33,7 @@ std::size_t EditorDialogResultWorkflow::Process(
         const auto result = EditorDialogFileActions::ImportTheme(selectedPath);
         if (!result.succeeded || !result.theme)
         {
-            context.setStatusMessage("Import Theme failed: " + result.error);
+            context.setStatusMessage("Import Theme failed: " + result.error.substr(0, 180));
             context.logger.Warning("Appearance", "Could not import theme: " + result.error);
             return;
         }
@@ -59,7 +59,7 @@ std::size_t EditorDialogResultWorkflow::Process(
             context.logger.Warning("Appearance",
                 "Custom theme is active for this session only because the preferences directory is unavailable");
         }
-        context.setStatusMessage("Imported theme: " + theme.name);
+        context.setStatusMessage("Imported theme: " + theme.name.substr(0, 200));
         context.logger.Info("Appearance", "Imported theme: " + theme.name);
     };
     handlers.onExportTheme = [&context](const std::filesystem::path& selectedPath)
@@ -70,11 +70,11 @@ std::size_t EditorDialogResultWorkflow::Process(
             selectedPath, name, context.getActiveThemePalette());
         if (!result.succeeded)
         {
-            context.setStatusMessage("Export Theme failed: " + result.error);
+            context.setStatusMessage("Export Theme failed: " + result.error.substr(0, 180));
             context.logger.Warning("Appearance", "Could not export theme: " + result.error);
             return;
         }
-        context.setStatusMessage("Exported theme: " + PathToUtf8(result.path));
+        context.setStatusMessage("Exported theme: " + PathToUtf8(result.path).substr(0, 200));
         context.logger.Info("Appearance", "Exported theme: " + PathToUtf8(result.path));
     };
     handlers.onExportStudioBranding = [&context](const std::filesystem::path& selectedPath)
@@ -88,11 +88,11 @@ std::size_t EditorDialogResultWorkflow::Process(
             selectedPath, branding);
         if (!result.succeeded)
         {
-            context.setStatusMessage("Studio branding save failed: " + result.error);
+            context.setStatusMessage("Studio branding save failed: " + result.error.substr(0, 180));
             context.logger.Warning("Appearance", "Could not save studio branding: " + result.error);
             return;
         }
-        context.setStatusMessage("Saved studio branding: " + PathToUtf8(result.path));
+        context.setStatusMessage("Saved studio branding: " + PathToUtf8(result.path).substr(0, 190));
         context.logger.Info("Appearance", "Saved studio branding: " + PathToUtf8(result.path));
     };
 
