@@ -4,6 +4,7 @@
 #include "Editor/EditorAssetPreviewService.hpp"
 #include "Editor/EditorScriptValidationService.hpp"
 #include "Editor/EditorSceneHistoryController.hpp"
+#include "Editor/EditorSceneFileService.hpp"
 #include "Editor/EditorInputBindingController.hpp"
 #include "Editor/EditorPlayModeMovementController.hpp"
 #include "Editor/EditorProjectSettingsWorkflow.hpp"
@@ -30,7 +31,6 @@
 #include "Editor/CodeGraphDataModel.hpp"
 #include "Editor/EditorCodeRelationshipGraphPanel.hpp"
 
-#include "Engine/Scene/SceneSerializer.hpp"
 #include "Engine/Core/FileSystem.hpp"
 #include "Engine/Scripting/LuaScriptRuntime.hpp"
 #include "Engine/UI/UILayout2D.hpp"
@@ -96,17 +96,6 @@ const char* AssetTypeName(ember::AssetType type)
     case ember::AssetType::Script: return "Script";
     }
     return "Unknown";
-}
-
-std::optional<std::filesystem::path> ResolveProjectScenePath(
-    const std::filesystem::path& projectFilePath,
-    const ember::ProjectConfiguration& projectConfiguration,
-    const std::filesystem::path& scenePath)
-{
-    ember::ProjectConfiguration candidate = projectConfiguration;
-    candidate.startupScene = scenePath;
-    return ember::ProjectConfigurationStore::ResolveStartupScene(
-        projectFilePath, candidate);
 }
 
 ImVec4 ToImVec4(const ember::EditorColor& color)
@@ -1109,7 +1098,7 @@ bool EditorApplication::SaveScene()
 {
     if (m_isPlaying) return false;
     CommitPendingInspectorEdit();
-    const auto resolvedPath = ResolveProjectScenePath(
+    const auto resolvedPath = EditorSceneFileService::ResolvePath(
         m_projectFilePath, m_projectConfiguration, m_currentScenePath);
     if (!resolvedPath)
     {
@@ -1119,7 +1108,7 @@ bool EditorApplication::SaveScene()
     }
 
     std::string error;
-    if (SceneSerializer::Save(m_scene, *resolvedPath, &error, &m_componentRegistry))
+    if (EditorSceneFileService::Save(m_scene, *resolvedPath, m_componentRegistry, error))
     {
         std::string snapshotError;
         if (!m_sceneHistoryController.MarkClean(
@@ -1158,16 +1147,17 @@ bool EditorApplication::LoadSceneFromPath(const std::filesystem::path& path)
         return false;
     }
 
-    Scene loadedScene;
     std::string error;
-    if (!SceneSerializer::Load(loadedScene, *resolvedPath, &error, &m_componentRegistry))
+    auto loadedScene = EditorSceneFileService::Load(
+        *resolvedPath, m_componentRegistry, error);
+    if (!loadedScene)
     {
         SetStatusMessage(m_statusMessage,
             "Load failed: %.220s", error.c_str());
         return false;
     }
 
-    m_scene = std::move(loadedScene);
+    m_scene = std::move(*loadedScene);
     m_scene.SetLogger(&m_logger);
     m_currentScenePath = path;
     m_scenePath = PathToUtf8(path);
