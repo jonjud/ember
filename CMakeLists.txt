@@ -221,6 +221,7 @@ target_link_libraries(ember_imgui PUBLIC SDL3::SDL3)
 add_executable(ember_editor WIN32
     src/main.cpp
     src/Editor/EditorApplication.cpp
+    src/Editor/EditorApplicationPanels.cpp
     src/Editor/EditorSceneHistoryController.cpp
     src/Editor/EditorSceneFileService.cpp
     src/Editor/EditorEntityOperationsController.cpp
