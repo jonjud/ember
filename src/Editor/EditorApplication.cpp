@@ -404,23 +404,14 @@ void EditorApplication::ProcessPendingDialogResults()
         m_customThemeName = theme.name;
         if (!m_preferencesFilePath.empty())
         {
-            const auto storedThemePath =
-                m_preferencesFilePath.parent_path() / "custom-theme.embertheme";
-            std::string saveError;
-            if (EditorThemeFileStore::Save(storedThemePath, theme.name,
-                    theme.palette, &saveError))
+            const auto persistence = EditorDialogFileActions::PersistImportedTheme(
+                m_preferencesFilePath, theme);
+            if (!persistence.succeeded)
             {
-                if (!EditorThemePreferencesStore::Save(
-                        m_preferencesFilePath, EditorThemeKind::Custom, &saveError))
-                    m_logger.Warning("Appearance",
-                        "Custom theme is active for this session but its preference could not be saved: " +
-                        saveError);
-            }
-            else
-            {
-                m_logger.Warning("Appearance",
-                    "Custom theme is active for this session but could not be stored: " +
-                    saveError);
+                const std::string warning = persistence.themeFileSaved
+                    ? "Custom theme is active for this session but its preference could not be saved: "
+                    : "Custom theme is active for this session but could not be stored: ";
+                m_logger.Warning("Appearance", warning + persistence.error);
             }
         }
         else
