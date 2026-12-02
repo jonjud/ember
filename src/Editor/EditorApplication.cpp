@@ -6,6 +6,7 @@
 #include "Editor/EditorSceneHistoryController.hpp"
 #include "Editor/EditorSceneFileService.hpp"
 #include "Editor/EditorInputBindingController.hpp"
+#include "Editor/EditorKeyboardShortcutProcessor.hpp"
 #include "Editor/EditorPlayModeMovementController.hpp"
 #include "Editor/EditorProjectSettingsWorkflow.hpp"
 #include "Editor/EditorStartupSceneService.hpp"
@@ -495,55 +496,19 @@ void EditorApplication::ProcessKeyDown(const SDL_KeyboardEvent& key)
     }
 
     const ImGuiIO& io = ImGui::GetIO();
-    if (!io.WantCaptureKeyboard && !io.WantTextInput)
-    {
-        if (key.key == SDLK_F1)
-        {
-            m_showDocumentationCenter = true;
-        }
-        else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
-            key.key == SDLK_A)
-        {
-            SelectAllEntities();
-        }
-        else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
-            key.key == SDLK_Z && (key.mod & SDL_KMOD_SHIFT) != 0)
-        {
-            RedoScene();
-        }
-        else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
-            key.key == SDLK_Z)
-        {
-            UndoScene();
-        }
-        else if (!m_isPlaying && (key.mod & SDL_KMOD_CTRL) != 0 &&
-            key.key == SDLK_Y)
-        {
-            RedoScene();
-        }
-        else if (!m_isPlaying && key.key == SDLK_S &&
-            (key.mod & SDL_KMOD_CTRL) != 0)
-        {
-            (void)SaveScene();
-        }
-        else if (key.key == SDLK_F5 && (key.mod & SDL_KMOD_SHIFT) != 0)
-        {
-            StopPlayMode();
-        }
-        else if (key.key == SDLK_F5)
-        {
-            StartPlayMode();
-        }
-        else if (!m_isPlaying && key.key == SDLK_D &&
-            (key.mod & SDL_KMOD_CTRL) != 0)
-        {
-            DuplicateSelectedEntity();
-        }
-        else if (!m_isPlaying && key.key == SDLK_DELETE)
-        {
-            DeleteSelectedEntity();
-        }
-    }
+    EditorKeyboardShortcutActions actions{
+        .showDocumentation = [this]() { m_showDocumentationCenter = true; },
+        .selectAll = [this]() { SelectAllEntities(); },
+        .undo = [this]() { UndoScene(); },
+        .redo = [this]() { RedoScene(); },
+        .saveScene = [this]() { (void)SaveScene(); },
+        .startPlayMode = [this]() { StartPlayMode(); },
+        .stopPlayMode = [this]() { StopPlayMode(); },
+        .duplicateSelection = [this]() { DuplicateSelectedEntity(); },
+        .deleteSelection = [this]() { DeleteSelectedEntity(); }
+    };
+    (void)EditorKeyboardShortcutProcessor::Process(
+        key, io.WantCaptureKeyboard || io.WantTextInput, m_isPlaying, actions);
 }
 
 void EditorApplication::Render()
