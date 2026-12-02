@@ -1062,9 +1062,7 @@ void EditorApplication::StopPlayMode()
 void EditorApplication::CreateEntity()
 {
     if (m_isPlaying) return;
-    Entity& entity = m_scene.CreateEntity("Entity");
-    m_entitySelection.SelectOnly(entity.GetId());
-    m_selectedEntity = entity.GetId();
+    m_selectedEntity = m_entityOperationsController.Create(m_scene, m_entitySelection);
     MarkSceneDirty();
     SetStatusMessage(m_statusMessage,
         "Created entity %llu", static_cast<unsigned long long>(m_selectedEntity));
@@ -1073,16 +1071,9 @@ void EditorApplication::CreateEntity()
 void EditorApplication::DuplicateSelectedEntity()
 {
     if (m_isPlaying || m_entitySelection.Empty()) return;
-    const std::vector<EntityId> sourceIds = m_entitySelection.GetIds();
-    std::vector<EntityId> duplicateIds;
-    duplicateIds.reserve(sourceIds.size());
-    for (EntityId id : sourceIds)
-    {
-        if (Entity* duplicate = m_scene.DuplicateEntity(id))
-            duplicateIds.push_back(duplicate->GetId());
-    }
+    const auto duplicateIds =
+        m_entityOperationsController.Duplicate(m_scene, m_entitySelection);
     if (duplicateIds.empty()) return;
-    m_entitySelection.SelectAll(duplicateIds);
     m_selectedEntity = m_entitySelection.Primary();
     MarkSceneDirty();
     SetStatusMessage(m_statusMessage,
@@ -1092,12 +1083,9 @@ void EditorApplication::DuplicateSelectedEntity()
 void EditorApplication::DeleteSelectedEntity()
 {
     if (m_isPlaying || m_entitySelection.Empty()) return;
-    const std::vector<EntityId> selectedIds = m_entitySelection.GetIds();
-    std::size_t deletedCount = 0;
-    for (EntityId id : selectedIds)
-        if (m_scene.DestroyEntity(id)) ++deletedCount;
+    const std::size_t deletedCount =
+        m_entityOperationsController.Delete(m_scene, m_entitySelection);
     if (deletedCount == 0) return;
-    m_entitySelection.Clear();
     m_selectedEntity = 0;
     MarkSceneDirty();
     SetStatusMessage(m_statusMessage,
@@ -1107,13 +1095,13 @@ void EditorApplication::DeleteSelectedEntity()
 void EditorApplication::SelectAllEntities()
 {
     if (m_isPlaying) return;
-    m_entitySelection.SelectAll(m_scene.GetEntityIds());
+    m_entityOperationsController.SelectAll(m_scene, m_entitySelection);
     m_selectedEntity = m_entitySelection.Primary();
 }
 
 void EditorApplication::PruneEntitySelection()
 {
-    m_entitySelection.Prune([this](EntityId id) { return m_scene.FindEntity(id) != nullptr; });
+    m_entityOperationsController.Prune(m_scene, m_entitySelection);
     m_selectedEntity = m_entitySelection.Primary();
 }
 

@@ -37,6 +37,7 @@
 #include "Editor/EditorEventProcessor.hpp"
 #include "Editor/EditorPlatformLifecycle.hpp"
 #include "Editor/EditorSceneHistoryController.hpp"
+#include "Editor/EditorEntityOperationsController.hpp"
 #include "Editor/EntitySelection.hpp"
 #include "Editor/MultiEdit.hpp"
 #include "Editor/EditorTheme.hpp"
@@ -175,6 +176,7 @@ private:
     bool m_sceneDirty = false;
     bool m_inspectorEditPending = false;
     EditorSceneHistoryController m_sceneHistoryController;
+    EditorEntityOperationsController m_entityOperationsController;
     PendingSceneChange m_pendingSceneChange = PendingSceneChange::None;
     std::filesystem::path m_pendingScenePath;
     std::filesystem::path m_currentScenePath{"assets/scenes/untitled.emberscene"};
