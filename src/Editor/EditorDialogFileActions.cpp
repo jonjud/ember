@@ -1,5 +1,7 @@
 #include "Editor/EditorDialogFileActions.hpp"
 
+#include "Editor/EditorThemePreferences.hpp"
+
 namespace ember
 {
 namespace
@@ -20,6 +22,26 @@ EditorDialogFileActionResult EditorDialogFileActions::ImportTheme(
     result.path = path;
     result.theme = EditorThemeFileStore::Load(path, &result.error);
     result.succeeded = result.theme.has_value();
+    return result;
+}
+
+EditorDialogFileActionResult EditorDialogFileActions::PersistImportedTheme(
+    const std::filesystem::path& preferencesPath, const EditorThemeFile& theme)
+{
+    EditorDialogFileActionResult result;
+    if (preferencesPath.empty())
+    {
+        result.error = "Theme preferences path is empty.";
+        return result;
+    }
+
+    result.path = preferencesPath.parent_path() / "custom-theme.embertheme";
+    if (!EditorThemeFileStore::Save(result.path, theme.name, theme.palette, &result.error))
+        return result;
+
+    result.themeFileSaved = true;
+    result.succeeded = EditorThemePreferencesStore::Save(
+        preferencesPath, EditorThemeKind::Custom, &result.error);
     return result;
 }
 
