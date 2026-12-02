@@ -2,6 +2,7 @@
 #include "Editor/EditorScriptSourceFileService.hpp"
 #include "Editor/EditorSceneHistoryController.hpp"
 #include "Editor/EditorInputBindingController.hpp"
+#include "Editor/EditorPlayModeMovementController.hpp"
 #include "Editor/EditorProjectSettingsAdapter.hpp"
 #include "Editor/EditorStartupSceneService.hpp"
 #include "Editor/EditorComponentSetup.hpp"
@@ -335,35 +336,8 @@ void EditorApplication::UpdatePlayMode()
     m_playScene.Update(std::clamp(m_time.DeltaSeconds(), 0.0F, 0.05F),
         m_inputMap.GetActionState());
 
-    Entity* entity = m_playScene.FindEntity(m_selectedEntity);
-    if (entity == nullptr || !entity->IsActive())
-    {
-        return;
-    }
-
-    const MovementComponent2D& movement = entity->GetMovementComponent();
-    if (!movement.enabled || movement.speed <= 0.0F)
-    {
-        return;
-    }
-
-    Vector2 direction{};
-    if (m_inputMap.IsActionDown("MoveLeft")) direction.x -= 1.0F;
-    if (m_inputMap.IsActionDown("MoveRight")) direction.x += 1.0F;
-    if (m_inputMap.IsActionDown("MoveUp")) direction.y -= 1.0F;
-    if (m_inputMap.IsActionDown("MoveDown")) direction.y += 1.0F;
-
-    const float lengthSquared = direction.x * direction.x + direction.y * direction.y;
-    if (lengthSquared <= 0.0F)
-    {
-        return;
-    }
-
-    const float inverseLength = 1.0F / std::sqrt(lengthSquared);
-    const float deltaSeconds = std::clamp(m_time.DeltaSeconds(), 0.0F, 0.05F);
-    auto& position = entity->GetTransform().position;
-    position.x += direction.x * inverseLength * movement.speed * deltaSeconds;
-    position.y += direction.y * inverseLength * movement.speed * deltaSeconds;
+    EditorPlayModeMovementController::ApplySelectedEntityMovement(
+        m_playScene, m_selectedEntity, m_inputMap, m_time.DeltaSeconds());
 }
 
 void EditorApplication::Shutdown()
