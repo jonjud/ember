@@ -343,10 +343,10 @@ void EditorApplication::Shutdown()
         m_playScene.Clear();
         m_isPlaying = false;
     }
-    StopAudioPreview();
+    m_assetPreviewController.StopAudioPreview(m_audio);
     m_audio.Shutdown();
     m_markdownRenderer.ClearTextures();
-    ClearPreviewTextures();
+    m_assetPreviewController.ClearTextures();
     m_platformLifecycle.Shutdown();
     m_renderer = nullptr;
     m_window = nullptr;
@@ -518,8 +518,8 @@ void EditorApplication::OpenProjectFromPath(const std::filesystem::path& path)
     if (m_clangdSession) m_clangdSession->Stop();
     m_clangdSession.reset();
     m_clangdSessionStatus.clear();
-    StopAudioPreview();
-    ClearPreviewTextures();
+    m_assetPreviewController.StopAudioPreview(m_audio);
+    m_assetPreviewController.ClearTextures();
     m_projectFilePath = absolutePath;
     m_projectConfiguration = *configuration;
     m_projectLoadFailed = false;
@@ -895,13 +895,13 @@ void EditorApplication::DrawAssetBrowser()
 {
     EditorContext context = CreateEditorContext();
     m_assetBrowserPanel.Draw(context, m_assetImportService, m_audio,
-        m_audioPreviewSound, m_audioPreviewAssetId, m_selectedAssetId,
+        m_assetPreviewController.AudioPreviewSound(), m_assetPreviewController.AudioPreviewAssetId(), m_selectedAssetId,
         m_assetSearch, m_assetTypeFilter, m_textureFilter, m_premultiplyAlpha,
         m_scriptImportSource, m_scenePath, m_startupScenePath, m_currentScenePath,
         m_sceneDirty,
         [this]() { RefreshAssets(); },
-        [this]() { StopAudioPreview(); },
-        [this]() { ClearPreviewTextures(); },
+        [this]() { m_assetPreviewController.StopAudioPreview(m_audio); },
+        [this]() { m_assetPreviewController.ClearTextures(); },
         [this]() { LoadSelectedTextureSettings(); },
         [this]() { OpenSelectedScriptSource(); },
         [this](const std::filesystem::path& path) { RequestLoadScene(path); },
@@ -972,7 +972,7 @@ void EditorApplication::StartPlayMode()
 {
     if (m_isPlaying) return;
     CommitPendingInspectorEdit();
-    StopAudioPreview();
+    m_assetPreviewController.StopAudioPreview(m_audio);
     m_uiInputRouter.Reset();
     m_playScene = m_scene.Clone();
     m_scriptRuntime = std::make_unique<LuaScriptRuntime>(m_assetRegistry);
@@ -1430,8 +1430,8 @@ void EditorApplication::SaveScriptSource()
 
 void EditorApplication::RefreshAssets()
 {
-    StopAudioPreview();
-    ClearPreviewTextures();
+    m_assetPreviewController.StopAudioPreview(m_audio);
+    m_assetPreviewController.ClearTextures();
     const bool scanSucceeded = m_assetRegistry.Scan();
     const bool importScanSucceeded = m_assetImportService.Scan();
     if (!m_selectedAssetId.empty() && m_assetRegistry.Find(m_selectedAssetId) == nullptr)
