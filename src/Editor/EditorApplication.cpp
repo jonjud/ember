@@ -11,6 +11,7 @@
 #include "Editor/EditorContentDiscovery.hpp"
 #include "Editor/EditorDialogResultQueue.hpp"
 #include "Editor/EditorDialogResultProcessor.hpp"
+#include "Editor/EditorDialogFileActions.hpp"
 #include "Editor/EditorMenuBarPanel.hpp"
 #include "Editor/EditorDockSpacePanel.hpp"
 #include "Editor/EditorInspectorPanel.hpp"
@@ -388,38 +389,29 @@ void EditorApplication::ProcessPendingDialogResults()
     };
     handlers.onImportTheme = [this](const std::filesystem::path& selectedPath)
     {
-        std::string error;
-        const auto theme = EditorThemeFileStore::Load(selectedPath, &error);
-        if (!theme)
+        const auto result = EditorDialogFileActions::ImportTheme(selectedPath);
+        if (!result.succeeded || !result.theme)
         {
             SetStatusMessage(m_statusMessage,
-                "Import Theme failed: %.180s", error.c_str());
-            m_logger.Warning("Appearance", "Could not import theme: " + error);
+                "Import Theme failed: %.180s", result.error.c_str());
+            m_logger.Warning("Appearance", "Could not import theme: " + result.error);
             return;
         }
 
+        const EditorThemeFile& theme = *result.theme;
         m_themeKind = EditorThemeKind::Custom;
-        m_customThemePalette = theme->palette;
-        m_customThemeName = theme->name;
+        m_customThemePalette = theme.palette;
+        m_customThemeName = theme.name;
         if (!m_preferencesFilePath.empty())
         {
-            const auto storedThemePath =
-                m_preferencesFilePath.parent_path() / "custom-theme.embertheme";
-            std::string saveError;
-            if (EditorThemeFileStore::Save(storedThemePath, theme->name,
-                    theme->palette, &saveError))
+            const auto persistence = EditorDialogFileActions::PersistImportedTheme(
+                m_preferencesFilePath, theme);
+            if (!persistence.succeeded)
             {
-                if (!EditorThemePreferencesStore::Save(
-                        m_preferencesFilePath, EditorThemeKind::Custom, &saveError))
-                    m_logger.Warning("Appearance",
-                        "Custom theme is active for this session but its preference could not be saved: " +
-                        saveError);
-            }
-            else
-            {
-                m_logger.Warning("Appearance",
-                    "Custom theme is active for this session but could not be stored: " +
-                    saveError);
+                const std::string warning = persistence.themeFileSaved
+                    ? "Custom theme is active for this session but its preference could not be saved: "
+                    : "Custom theme is active for this session but could not be stored: ";
+                m_logger.Warning("Appearance", warning + persistence.error);
             }
         }
         else
@@ -428,47 +420,45 @@ void EditorApplication::ProcessPendingDialogResults()
                 "Custom theme is active for this session only because the preferences directory is unavailable");
         }
         SetStatusMessage(m_statusMessage,
-            "Imported theme: %.200s", theme->name.c_str());
-        m_logger.Info("Appearance", "Imported theme: " + theme->name);
+            "Imported theme: %.200s", theme.name.c_str());
+        m_logger.Info("Appearance", "Imported theme: " + theme.name);
     };
     handlers.onExportTheme = [this](const std::filesystem::path& selectedPath)
     {
-        std::filesystem::path path = selectedPath;
-        if (path.extension() != ".embertheme") path += ".embertheme";
         const std::string name = m_customThemeName.empty()
             ? "EMBER Theme" : m_customThemeName;
-        std::string error;
-        if (!EditorThemeFileStore::Save(path, name, GetActiveThemePalette(), &error))
+        const auto result = EditorDialogFileActions::ExportTheme(
+            selectedPath, name, GetActiveThemePalette());
+        if (!result.succeeded)
         {
             SetStatusMessage(m_statusMessage,
-                "Export Theme failed: %.180s", error.c_str());
-            m_logger.Warning("Appearance", "Could not export theme: " + error);
+                "Export Theme failed: %.180s", result.error.c_str());
+            m_logger.Warning("Appearance", "Could not export theme: " + result.error);
             return;
         }
         SetStatusMessage(m_statusMessage,
-            "Exported theme: %.200s", PathToUtf8(path).c_str());
-        m_logger.Info("Appearance", "Exported theme: " + PathToUtf8(path));
+            "Exported theme: %.200s", PathToUtf8(result.path).c_str());
+        m_logger.Info("Appearance", "Exported theme: " + PathToUtf8(result.path));
     };
     handlers.onExportStudioBranding = [this](const std::filesystem::path& selectedPath)
     {
-        std::filesystem::path path = selectedPath;
-        if (path.extension() != ".json") path += ".json";
         EditorStudioBranding branding;
         branding.brandName = m_studioBrandingName;
         branding.defaultTheme = m_studioBrandingTheme;
         branding.accentColor = {m_studioBrandingAccent[0], m_studioBrandingAccent[1],
             m_studioBrandingAccent[2], m_studioBrandingAccent[3]};
-        std::string error;
-        if (!EditorStudioBrandingStore::Save(path, branding, &error))
+        const auto result = EditorDialogFileActions::ExportStudioBranding(
+            selectedPath, branding);
+        if (!result.succeeded)
         {
             SetStatusMessage(m_statusMessage,
-                "Studio branding save failed: %.180s", error.c_str());
-            m_logger.Warning("Appearance", "Could not save studio branding: " + error);
+                "Studio branding save failed: %.180s", result.error.c_str());
+            m_logger.Warning("Appearance", "Could not save studio branding: " + result.error);
             return;
         }
         SetStatusMessage(m_statusMessage,
-            "Saved studio branding: %.190s", PathToUtf8(path).c_str());
-        m_logger.Info("Appearance", "Saved studio branding: " + PathToUtf8(path));
+            "Saved studio branding: %.190s", PathToUtf8(result.path).c_str());
+        m_logger.Info("Appearance", "Saved studio branding: " + PathToUtf8(result.path));
     };
 
     (void)EditorDialogResultProcessor::Process(m_dialogResultQueue, handlers);
