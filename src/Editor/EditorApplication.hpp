@@ -260,11 +260,7 @@ private:
     bool m_allowScriptSourceClose = false;
     std::string m_scriptSourceAssetId;
     std::string m_scriptSourceOriginal;
-    std::string m_scriptValidationMessage;
-    std::size_t m_scriptValidationLine = 0;
-    std::size_t m_scriptValidationColumn = 0;
-    bool m_hasScriptValidationResult = false;
-    bool m_scriptValidationSucceeded = false;
+    EditorScriptValidationState m_scriptValidation;
     std::filesystem::path m_scriptSourcePath;
     std::unique_ptr<std::array<char, 65536>> m_scriptSourceBuffer =
         std::make_unique<std::array<char, 65536>>();
