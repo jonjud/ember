@@ -225,6 +225,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorInputBindingController.cpp
     src/Editor/EditorPlayModeMovementController.cpp
     src/Editor/EditorScriptSourceFileService.cpp
+    src/Editor/EditorScriptSourceWorkflow.cpp
     src/Editor/EditorAssetPreviewService.cpp
     src/Editor/EditorScriptValidationService.cpp
     src/Editor/EditorStartupSceneService.cpp
@@ -410,6 +411,20 @@ if(BUILD_TESTING)
     )
     target_include_directories(ember_editor_script_validation_service_tests PRIVATE src)
     target_link_libraries(ember_editor_script_validation_service_tests PRIVATE ember_engine)
+
+    ember_add_test(
+        NAME ember_editor_script_source_workflow_tests
+        SOURCES tests/EditorScriptSourceWorkflowTests.cpp
+        src/Editor/EditorScriptSourceWorkflow.cpp
+        src/Editor/EditorScriptSourceFileService.cpp
+        src/Editor/EditorScriptValidationService.cpp
+        src/Engine/Resources/AssetRegistry.cpp
+        src/Engine/Resources/AssetMetadataStore.cpp
+        src/Engine/Resources/AssetDirectory.cpp
+        src/Engine/Core/FileSystem.cpp
+    )
+    target_include_directories(ember_editor_script_source_workflow_tests PRIVATE src)
+    target_link_libraries(ember_editor_script_source_workflow_tests PRIVATE ember_engine)
 
     ember_add_test(
         NAME ember_editor_script_source_file_service_tests

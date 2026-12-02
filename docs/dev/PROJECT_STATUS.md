@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Repository: [jonjud/ember](https://github.com/jonjud/ember)
 - Active branch: [develop](https://github.com/jonjud/ember/tree/develop)
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: Task 5 EditorApplication decomposition, PR #69 — [Extract Editor project settings workflows](https://github.com/jonjud/ember/pull/69), squash merge `a89ba88a453ef47a26ff8c1a711bcb6282de046a`.
-- PR #69 CI passed Windows Debug, Windows Release and Linux Clang ASan + UBSan. PR #68 also extracted Script Validation Workflow and passed all required CI checks.
+- Latest merged work: Task 5 EditorApplication decomposition, PR #70 — [Extract Editor asset preview service](https://github.com/jonjud/ember/pull/70), squash merge `3a4e37a1c958d1da59bf2ed7d5b8cc5ede0c8ff6`.
+- PR #70 CI passed Windows Debug, Windows Release and Linux Clang ASan + UBSan. PR #69 extracted project settings workflows; PR #68 extracted Script Validation Workflow. Both also passed all required CI checks.
 
 ## Completed roadmap work
 
@@ -20,11 +20,11 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Task 10 — build and CI hardening.
 - Task 12 — documentation cleanup and catalog packaging.
 - Task 13 — Editor theme palette foundations.
-- Task 5 — EditorApplication decomposition remains in progress. Shared EditorContext and focused panels cover status bar, Console, export, new project, Documentation Center, script source editor, Scene Hierarchy, Input Settings, Project Settings, Asset Browser, DockSpace, Inspector, Studio Branding, unsaved-scene dialog, unsaved-script exit dialog, Viewport, Code Relationship Graph and Menu Bar. Focused services/controllers also cover script source file operations, startup scene loading, dialog-result queuing/processing, SDL event processing, platform lifecycle, component registration, startup user configuration, content discovery, font configuration, project settings adaptation, scene history, input bindings and Play Mode movement. The decomposition has additionally replaced several fixed-size Editor text/path buffers with `std::string` and moved large EditorApplication/script-buffer ownership off the stack. See merged PRs #13–#65 for implementation history.
+- Task 5 — EditorApplication decomposition remains in progress. Shared EditorContext and focused panels cover status bar, Console, export, new project, Documentation Center, script source editor, Scene Hierarchy, Input Settings, Project Settings, Asset Browser, DockSpace, Inspector, Studio Branding, unsaved-scene dialog, unsaved-script exit dialog, Viewport, Code Relationship Graph and Menu Bar. Focused services/controllers also cover script source file operations and validation, asset preview texture creation, startup scene loading, dialog-result queuing/processing, SDL event processing, platform lifecycle, component registration, startup user configuration, content discovery, font configuration, project settings adaptation and workflows, scene history, input bindings and Play Mode movement. The decomposition has additionally replaced several fixed-size Editor text/path buffers with `std::string` and moved large EditorApplication/script-buffer ownership off the stack. See merged PRs #13–#65 for implementation history.
 
 ## Now
 
-- Task 5 — continue the measured EditorApplication decomposition. Project/session initialization and remaining EditorApplication-owned responsibilities still need review. PR #48 replaced Gizmo Mode and Pending Scene Change integer state with typed `enum class` values. PRs #50–#65 continued with typed UI state, heap-owned buffers, scene history, input bindings and Play Mode movement extraction.
+- Task 5 — continue the measured EditorApplication decomposition. Project/session initialization and remaining EditorApplication-owned responsibilities still need review. PR #71 is extracting Script document open/reload/validate/save orchestration into `EditorScriptSourceWorkflow`; CI and merge are pending. PR #48 replaced Gizmo Mode and Pending Scene Change integer state with typed `enum class` values. PRs #50–#65 continued with typed UI state, heap-owned buffers, scene history, input bindings and Play Mode movement extraction.
 - Keep project/scene state ownership in EditorApplication unless a cohesive independent owner is justified. Avoid wrappers that only forward one-line calls.
 - Group two or three tightly related responsibilities per PR when that keeps the change cohesive; preserve behavior and add focused tests for extracted services.
 - Refresh this status document whenever a roadmap milestone is merged.

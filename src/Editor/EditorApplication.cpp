@@ -1,5 +1,6 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorScriptSourceFileService.hpp"
+#include "Editor/EditorScriptSourceWorkflow.hpp"
 #include "Editor/EditorAssetPreviewService.hpp"
 #include "Editor/EditorScriptValidationService.hpp"
 #include "Editor/EditorSceneHistoryController.hpp"
@@ -1422,183 +1423,72 @@ void EditorApplication::LoadStartupScene()
 
 void EditorApplication::OpenSelectedScriptSource()
 {
-    const AssetMetadata* selected = m_assetRegistry.Find(m_selectedAssetId);
-    if (selected == nullptr || selected->type != AssetType::Script)
-    {
-        SetStatusMessage(m_statusMessage, "Select a Script asset first");
-        return;
-    }
-    if (m_scriptSourceDirty && m_scriptSourceAssetId != selected->assetId)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Save the current Script before opening another asset");
-        return;
-    }
-    if (m_scriptSourceAssetId == selected->assetId && !m_scriptSourcePath.empty())
+    const auto result = EditorScriptSourceWorkflow::Open(
+        m_assetRegistry, m_selectedAssetId, m_scriptSourceAssetId,
+        m_scriptSourcePath, m_scriptSourceDirty);
+    if (!result.statusMessage.empty())
+        SetStatusMessage(m_statusMessage, "%s", result.statusMessage.c_str());
+    if (!result.succeeded) return;
+    if (result.alreadyOpen)
     {
         m_showScriptSourceEditor = true;
         return;
     }
 
-    const auto resolved = m_assetRegistry.GetDirectory().Resolve(selected->source);
-    if (!resolved)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Script source path is invalid or outside the asset directory");
-        return;
-    }
-    std::string error;
-    const auto openedSource = EditorScriptSourceFileService::Read(*resolved, &error);
-    if (!openedSource)
-    {
-        SetStatusMessage(m_statusMessage, "Could not open Script source: %.190s",
-            error.c_str());
-        return;
-    }
-
     m_scriptSourceBuffer->fill('\0');
-    std::copy(openedSource->begin(), openedSource->end(), m_scriptSourceBuffer->begin());
-    m_scriptSourceOriginal = *openedSource;
+    std::copy(result.source.begin(), result.source.end(), m_scriptSourceBuffer->begin());
+    m_scriptSourceOriginal = result.source;
+    const AssetMetadata* selected = m_assetRegistry.Find(m_selectedAssetId);
+    if (selected == nullptr) return;
     m_scriptSourceAssetId = selected->assetId;
     m_scriptSourcePath = selected->source;
     m_scriptSourceDirty = false;
     m_scriptValidation.Clear();
     m_showScriptSourceEditor = true;
-    SetStatusMessage(m_statusMessage,
-        "Opened Script source: %.180s", selected->assetId.c_str());
 }
 
 void EditorApplication::ReloadScriptSourceFromDisk()
 {
-    if (m_scriptSourceAssetId.empty() || m_scriptSourcePath.empty())
-    {
-        SetStatusMessage(m_statusMessage, "No Script source is open");
-        return;
-    }
-    if (m_scriptSourceDirty)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Discard unsaved edits before reloading from disk");
-        return;
-    }
-    const AssetMetadata* metadata = m_assetRegistry.Find(m_scriptSourceAssetId);
-    if (metadata == nullptr || metadata->type != AssetType::Script ||
-        metadata->source != m_scriptSourcePath)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Script asset changed or is no longer indexed; refresh before reloading");
-        return;
-    }
-    const auto resolved = m_assetRegistry.GetDirectory().Resolve(m_scriptSourcePath);
-    if (!resolved)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Script source path is invalid or outside the asset directory");
-        return;
-    }
+    const auto result = EditorScriptSourceWorkflow::Reload(
+        m_assetRegistry, m_scriptSourceAssetId, m_scriptSourcePath,
+        m_scriptSourceDirty);
+    if (!result.statusMessage.empty())
+        SetStatusMessage(m_statusMessage, "%s", result.statusMessage.c_str());
+    if (!result.succeeded) return;
 
-    std::string error;
-    const auto reloadedSource = EditorScriptSourceFileService::Read(*resolved, &error);
-    if (!reloadedSource)
-    {
-        SetStatusMessage(m_statusMessage, "Could not reload Script source: %.180s",
-            error.c_str());
-        return;
-    }
     m_scriptSourceBuffer->fill('\0');
-    std::copy(reloadedSource->begin(), reloadedSource->end(), m_scriptSourceBuffer->begin());
-    m_scriptSourceOriginal = *reloadedSource;
+    std::copy(result.source.begin(), result.source.end(), m_scriptSourceBuffer->begin());
+    m_scriptSourceOriginal = result.source;
     m_scriptValidation.Clear();
-    SetStatusMessage(m_statusMessage,
-        "Reloaded Script source from disk: %.160s", m_scriptSourceAssetId.c_str());
 }
 
 void EditorApplication::ValidateScriptSource()
 {
-    if (m_scriptSourceAssetId.empty() || m_scriptSourcePath.empty())
-    {
-        SetStatusMessage(m_statusMessage, "No Script source is open");
-        return;
-    }
-    const AssetMetadata* metadata = m_assetRegistry.Find(m_scriptSourceAssetId);
-    if (metadata == nullptr || metadata->type != AssetType::Script ||
-        metadata->source != m_scriptSourcePath)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Script asset changed or is no longer indexed; refresh before validating");
-        return;
-    }
-    if (metadata->scriptLanguage != "lua")
-    {
-        m_scriptValidation.Clear();
-        SetStatusMessage(m_statusMessage,
-            "No validator is available for Script language: %.150s",
-            metadata->scriptLanguage.c_str());
-        return;
-    }
-
     const std::size_t sourceLength =
         std::char_traits<char>::length(m_scriptSourceBuffer->data());
-    m_scriptValidation = EditorScriptValidationService::Validate(
-        std::string_view(m_scriptSourceBuffer->data(), sourceLength),
-        m_scriptSourcePath.generic_string());
-    if (m_scriptValidation.succeeded)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Script syntax is valid: %.170s", m_scriptSourceAssetId.c_str());
-    }
-    else
-    {
-        SetStatusMessage(m_statusMessage,
-            "Script syntax error at line %zu, column %zu",
-            m_scriptValidation.line, m_scriptValidation.column);
-    }
+    const auto result = EditorScriptSourceWorkflow::Validate(
+        m_assetRegistry, m_scriptSourceAssetId, m_scriptSourcePath,
+        std::string_view(m_scriptSourceBuffer->data(), sourceLength));
+    if (!result.statusMessage.empty())
+        SetStatusMessage(m_statusMessage, "%s", result.statusMessage.c_str());
+    if (result.succeeded)
+        m_scriptValidation = result.validation;
 }
 
 void EditorApplication::SaveScriptSource()
 {
-    if (m_scriptSourceAssetId.empty() || m_scriptSourcePath.empty())
-    {
-        SetStatusMessage(m_statusMessage, "No Script source is open");
-        return;
-    }
-    if (m_isPlaying)
-    {
-        SetStatusMessage(m_statusMessage, "Stop Play Mode before saving Script source");
-        return;
-    }
-
-    const AssetMetadata* metadata = m_assetRegistry.Find(m_scriptSourceAssetId);
-    if (metadata == nullptr || metadata->type != AssetType::Script ||
-        metadata->source != m_scriptSourcePath)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Script asset changed or is no longer indexed; refresh before saving");
-        return;
-    }
-    const auto resolved = m_assetRegistry.GetDirectory().Resolve(m_scriptSourcePath);
-    if (!resolved)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Script source path is invalid or outside the asset directory");
-        return;
-    }
-
-    const std::size_t sourceLength = std::char_traits<char>::length(m_scriptSourceBuffer->data());
+    const std::size_t sourceLength =
+        std::char_traits<char>::length(m_scriptSourceBuffer->data());
     const std::string_view editedSource(m_scriptSourceBuffer->data(), sourceLength);
-    std::string error;
-    if (!EditorScriptSourceFileService::SaveIfUnchanged(
-            *resolved, m_scriptSourceOriginal, editedSource, &error))
-    {
-        SetStatusMessage(m_statusMessage,
-            "Could not safely save Script source: %.190s", error.c_str());
-        return;
-    }
+    const auto result = EditorScriptSourceWorkflow::Save(
+        m_assetRegistry, m_scriptSourceAssetId, m_scriptSourcePath,
+        m_scriptSourceOriginal, editedSource, m_isPlaying);
+    if (!result.statusMessage.empty())
+        SetStatusMessage(m_statusMessage, "%s", result.statusMessage.c_str());
+    if (!result.succeeded) return;
 
     m_scriptSourceOriginal.assign(editedSource);
     m_scriptSourceDirty = false;
-    SetStatusMessage(m_statusMessage,
-        "Saved Script source: %.180s", m_scriptSourceAssetId.c_str());
 }
 
 void EditorApplication::RefreshAssets()
