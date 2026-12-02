@@ -1061,7 +1061,7 @@ void EditorApplication::RedoScene()
 
 void EditorApplication::LoadStartupScene()
 {
-    const auto result = EditorStartupSceneWorkflow::Load(
+    auto result = EditorStartupSceneWorkflow::Load(
         m_projectFilePath, m_projectConfiguration, m_componentRegistry);
     using Status = EditorStartupSceneWorkflowResult::Status;
     if (result.status == Status::NoStartupScene) return;
