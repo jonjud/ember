@@ -229,6 +229,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorScriptSourceFileService.cpp
     src/Editor/EditorScriptSourceWorkflow.cpp
     src/Editor/EditorAssetPreviewService.cpp
+    src/Editor/EditorAssetPreviewController.cpp
     src/Editor/EditorScriptValidationService.cpp
     src/Editor/EditorStartupSceneService.cpp
     src/Editor/EditorProjectSettingsAdapter.cpp

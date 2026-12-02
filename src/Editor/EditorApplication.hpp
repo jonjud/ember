@@ -14,6 +14,7 @@
 #include "Engine/Project/ProjectExporter.hpp"
 #include "Engine/Scripting/ScriptRuntime.hpp"
 #include "Editor/EditorContext.hpp"
+#include "Editor/EditorAssetPreviewController.hpp"
 #include "Editor/EditorModes.hpp"
 #include "Editor/EditorScriptValidationService.hpp"
 #include "Engine/Project/ProjectTemplateService.hpp"
@@ -136,18 +137,13 @@ private:
     void LoadStartupScene();
     [[nodiscard]] bool SaveInputSettings();
     [[nodiscard]] bool SaveProjectSettings();
-    [[nodiscard]] SDL_Texture* GetPreviewTexture(const AssetMetadata& metadata);
-    void ClearPreviewTextures();
-    void StopAudioPreview();
 
     SDL_Window* m_window = nullptr;
     AudioEngine m_audio;
     Logger m_logger{2048};
     Logger m_runtimeLogger{2048};
-    AudioSoundHandle m_audioPreviewSound{};
-    std::string m_audioPreviewAssetId;
+    EditorAssetPreviewController m_assetPreviewController;
     SDL_Renderer* m_renderer = nullptr;
-    std::unordered_map<std::string, SDL_Texture*> m_previewTextures;
     bool m_isRunning = false;
     float m_dpiScale = 1.0F;
     float m_fontDpiScale = 1.0F;
