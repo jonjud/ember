@@ -1,6 +1,7 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorScriptSourceFileService.hpp"
 #include "Editor/EditorSceneHistoryController.hpp"
+#include "Editor/EditorInputBindingController.hpp"
 #include "Editor/EditorProjectSettingsAdapter.hpp"
 #include "Editor/EditorStartupSceneService.hpp"
 #include "Editor/EditorComponentSetup.hpp"
@@ -185,17 +186,6 @@ std::string DocumentationTopicForComponent(std::string_view componentId)
     return "architecture";
 }
 
-
-std::string FindConflictingAction(
-    const ember::InputMap& inputMap, SDL_Scancode key, std::string_view ignoredAction)
-{
-    for (const auto& [action, keys] : inputMap.GetAllBindings())
-    {
-        if (action == ignoredAction) continue;
-        if (std::find(keys.begin(), keys.end(), key) != keys.end()) return action;
-    }
-    return {};
-}
 
 }
 
@@ -616,53 +606,10 @@ void EditorApplication::ProcessEvents()
 
 void EditorApplication::ProcessKeyDown(const SDL_KeyboardEvent& key)
 {
-    if (!m_rebindAction.empty())
+    if (EditorInputBindingController::ProcessRebindKey(
+            key, m_rebindAction, m_inputMap, m_replaceActionOnRebind,
+            [this]() { return SaveInputSettings(); }, m_statusMessage))
     {
-        if (key.scancode == SDL_SCANCODE_ESCAPE)
-        {
-            m_rebindAction.clear();
-            SetStatusMessage(m_statusMessage, "Key binding cancelled");
-        }
-        else if (key.scancode != SDL_SCANCODE_UNKNOWN)
-        {
-            const std::string action = m_rebindAction;
-            InputMap candidate = m_inputMap;
-            if (m_replaceActionOnRebind)
-            {
-                candidate.ClearAction(action);
-            }
-            const std::string conflict =
-                FindConflictingAction(candidate, key.scancode, action);
-            const char* keyName = SDL_GetScancodeName(key.scancode);
-            bool added = false;
-            if (!conflict.empty())
-            {
-                SetStatusMessage(m_statusMessage,
-                    "Key already belongs to %.150s", conflict.c_str());
-            }
-            else
-            {
-                added = candidate.BindAction(action, key.scancode);
-                if (added)
-                {
-                    m_inputMap = std::move(candidate);
-                    SetStatusMessage(m_statusMessage,
-                        "Bound %.100s to %.100s", action.c_str(),
-                        keyName != nullptr && keyName[0] != '\0' ? keyName : "Unknown");
-                }
-                else
-                {
-                    SetStatusMessage(m_statusMessage,
-                        "That key is already bound to this action");
-                }
-            }
-            m_rebindAction.clear();
-            if (added && !SaveInputSettings())
-            {
-                SetStatusMessage(m_statusMessage,
-                    "Binding changed but project settings could not be saved");
-            }
-        }
         return;
     }
 

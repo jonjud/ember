@@ -222,6 +222,7 @@ add_executable(ember_editor WIN32
     src/main.cpp
     src/Editor/EditorApplication.cpp
     src/Editor/EditorSceneHistoryController.cpp
+    src/Editor/EditorInputBindingController.cpp
     src/Editor/EditorScriptSourceFileService.cpp
     src/Editor/EditorStartupSceneService.cpp
     src/Editor/EditorProjectSettingsAdapter.cpp
@@ -676,6 +677,14 @@ ember_add_test(
     )
     target_include_directories(ember_editor_project_settings_adapter_tests PRIVATE src)
     target_link_libraries(ember_editor_project_settings_adapter_tests PRIVATE ember_engine)
+ember_add_test(
+        NAME ember_editor_input_binding_controller_tests
+        SOURCES tests/EditorInputBindingControllerTests.cpp
+        src/Editor/EditorInputBindingController.cpp
+    )
+    target_include_directories(ember_editor_input_binding_controller_tests PRIVATE src)
+    target_link_libraries(ember_editor_input_binding_controller_tests PRIVATE ember_engine)
+
 ember_add_test(
         NAME ember_project_configuration_tests
         SOURCES tests/ProjectConfigurationTests.cpp
