@@ -13,12 +13,12 @@ void Check(bool condition, const char* message)
 {
     if (!condition)
     {
-        std::cerr << "[FAIL] " << message << '\\n';
+        std::cerr << "[FAIL] " << message << '\n';
         ++failures;
     }
     else
     {
-        std::cout << "[PASS] " << message << '\\n';
+        std::cout << "[PASS] " << message << '\n';
     }
 }
 }
@@ -32,7 +32,7 @@ int main()
     std::filesystem::create_directories(root, filesystemError);
     if (filesystemError)
     {
-        std::cerr << "Could not create test directory: " << filesystemError.message() << '\\n';
+        std::cerr << "Could not create test directory: " << filesystemError.message() << '\n';
         return 1;
     }
 
@@ -77,6 +77,6 @@ int main()
 
     std::filesystem::remove_all(root, filesystemError);
     if (failures != 0) return 1;
-    std::cout << "All dialog file action tests passed.\\n";
+    std::cout << "All dialog file action tests passed.\n";
     return 0;
 }
