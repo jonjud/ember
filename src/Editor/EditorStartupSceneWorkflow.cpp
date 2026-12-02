@@ -27,6 +27,7 @@ EditorStartupSceneWorkflowResult EditorStartupSceneWorkflow::Load(
     {
         result.status = EditorStartupSceneWorkflowResult::Status::InvalidPath;
         result.error = "Startup scene path is not a safe project-relative path";
+        result.statusMessage = result.error;
         return result;
     }
 
@@ -37,12 +38,15 @@ EditorStartupSceneWorkflowResult EditorStartupSceneWorkflow::Load(
     case EditorStartupSceneLoadResult::Status::Loaded:
         result.status = EditorStartupSceneWorkflowResult::Status::Loaded;
         result.scene = std::move(loaded.scene);
+        result.statusMessage = "Startup scene loaded: " + result.resolvedPath->string();
         break;
     case EditorStartupSceneLoadResult::Status::NotFound:
         result.status = EditorStartupSceneWorkflowResult::Status::NotFound;
+        result.statusMessage = "Startup scene not found: " + result.resolvedPath->string();
         break;
     case EditorStartupSceneLoadResult::Status::Failed:
         result.status = EditorStartupSceneWorkflowResult::Status::Failed;
+        result.statusMessage = "Startup scene load failed: " + result.error;
         break;
     }
     return result;
