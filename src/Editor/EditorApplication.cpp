@@ -1581,7 +1581,6 @@ void EditorApplication::ReloadScriptSourceFromDisk()
     m_scriptSourceBuffer->fill('\0');
     std::copy(reloadedSource->begin(), reloadedSource->end(), m_scriptSourceBuffer->begin());
     m_scriptSourceOriginal = *reloadedSource;
-    m_scriptValidation.hasResult = false;
     m_scriptValidation.Clear();
     SetStatusMessage(m_statusMessage,
         "Reloaded Script source from disk: %.160s", m_scriptSourceAssetId.c_str());
