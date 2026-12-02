@@ -1065,22 +1065,10 @@ void EditorApplication::LoadStartupScene()
         m_projectFilePath, m_projectConfiguration, m_componentRegistry);
     using Status = EditorStartupSceneWorkflowResult::Status;
     if (result.status == Status::NoStartupScene) return;
-    if (result.status == Status::InvalidPath)
+    if (result.status != Status::Loaded || !result.scene)
     {
-        SetStatusMessage(m_statusMessage,
-            "Startup scene path is not a safe project-relative path");
-        return;
-    }
-    if (result.status == Status::NotFound)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Startup scene not found: %.190s", result.resolvedPath->string().c_str());
-        return;
-    }
-    if (result.status != Status::Loaded || !result.scene || !result.resolvedPath)
-    {
-        SetStatusMessage(m_statusMessage,
-            "Startup scene load failed: %.180s", result.error.c_str());
+        if (!result.statusMessage.empty())
+            SetStatusMessage(m_statusMessage, "%s", result.statusMessage.c_str());
         return;
     }
 
@@ -1092,8 +1080,7 @@ void EditorApplication::LoadStartupScene()
     ResetSceneHistory();
     m_currentScenePath = m_projectConfiguration.startupScene;
     m_scenePath = PathToUtf8(m_projectConfiguration.startupScene);
-    SetStatusMessage(m_statusMessage,
-        "Startup scene loaded: %.190s", result.resolvedPath->string().c_str());
+    SetStatusMessage(m_statusMessage, "%s", result.statusMessage.c_str());
 }
 
 void EditorApplication::OpenSelectedScriptSource()
