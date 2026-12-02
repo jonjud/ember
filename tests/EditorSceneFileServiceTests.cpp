@@ -12,12 +12,12 @@ void Check(bool condition, const char* description)
 {
     if (!condition)
     {
-        std::cerr << "[FAIL] " << description << '\\n';
+        std::cerr << "[FAIL] " << description << '\n';
         ++failures;
     }
     else
     {
-        std::cout << "[PASS] " << description << '\\n';
+        std::cout << "[PASS] " << description << '\n';
     }
 }
 }
@@ -62,9 +62,9 @@ int main()
     std::filesystem::remove_all(root, filesystemError);
     if (failures != 0)
     {
-        std::cerr << failures << " Editor scene file service test(s) failed.\\n";
+        std::cerr << failures << " Editor scene file service test(s) failed.\n";
         return 1;
     }
-    std::cout << "All Editor scene file service tests passed.\\n";
+    std::cout << "All Editor scene file service tests passed.\n";
     return 0;
 }
