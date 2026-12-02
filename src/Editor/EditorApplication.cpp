@@ -9,7 +9,7 @@
 #include "Editor/EditorKeyboardShortcutProcessor.hpp"
 #include "Editor/EditorPlayModeMovementController.hpp"
 #include "Editor/EditorProjectSettingsWorkflow.hpp"
-#include "Editor/EditorStartupSceneService.hpp"
+#include "Editor/EditorStartupSceneWorkflow.hpp"
 #include "Editor/EditorComponentSetup.hpp"
 #include "Editor/EditorFontConfiguration.hpp"
 #include "Editor/EditorStartupConfiguration.hpp"
@@ -1061,36 +1061,30 @@ void EditorApplication::RedoScene()
 
 void EditorApplication::LoadStartupScene()
 {
-    if (m_projectConfiguration.startupScene.empty())
-    {
-        return;
-    }
-
-    const auto startupScene = ProjectConfigurationStore::ResolveStartupScene(
-        m_projectFilePath, m_projectConfiguration);
-    if (!startupScene)
+    const auto result = EditorStartupSceneWorkflow::Load(
+        m_projectFilePath, m_projectConfiguration, m_componentRegistry);
+    using Status = EditorStartupSceneWorkflowResult::Status;
+    if (result.status == Status::NoStartupScene) return;
+    if (result.status == Status::InvalidPath)
     {
         SetStatusMessage(m_statusMessage,
             "Startup scene path is not a safe project-relative path");
         return;
     }
-
-    auto loadResult = EditorStartupSceneService::Load(*startupScene, m_componentRegistry);
-    if (loadResult.status == EditorStartupSceneLoadResult::Status::NotFound)
+    if (result.status == Status::NotFound)
     {
         SetStatusMessage(m_statusMessage,
-            "Startup scene not found: %.190s", startupScene->string().c_str());
+            "Startup scene not found: %.190s", result.resolvedPath->string().c_str());
         return;
     }
-    if (loadResult.status != EditorStartupSceneLoadResult::Status::Loaded ||
-        !loadResult.scene)
+    if (result.status != Status::Loaded || !result.scene || !result.resolvedPath)
     {
         SetStatusMessage(m_statusMessage,
-            "Startup scene load failed: %.180s", loadResult.error.c_str());
+            "Startup scene load failed: %.180s", result.error.c_str());
         return;
     }
 
-    m_scene = std::move(*loadResult.scene);
+    m_scene = std::move(*result.scene);
     m_scene.SetLogger(&m_logger);
     m_selectedEntity = 0;
     m_entitySelection.Clear();
@@ -1099,7 +1093,7 @@ void EditorApplication::LoadStartupScene()
     m_currentScenePath = m_projectConfiguration.startupScene;
     m_scenePath = PathToUtf8(m_projectConfiguration.startupScene);
     SetStatusMessage(m_statusMessage,
-        "Startup scene loaded: %.190s", startupScene->string().c_str());
+        "Startup scene loaded: %.190s", result.resolvedPath->string().c_str());
 }
 
 void EditorApplication::OpenSelectedScriptSource()
