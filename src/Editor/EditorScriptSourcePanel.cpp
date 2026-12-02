@@ -22,11 +22,7 @@ void EditorScriptSourcePanel::Draw(EditorContext& context,
     std::string& originalSource,
     std::filesystem::path& sourcePath,
     std::array<char, 65536>& sourceBuffer,
-    bool& hasValidationResult,
-    bool& validationSucceeded,
-    std::string& validationMessage,
-    std::size_t& validationLine,
-    std::size_t& validationColumn,
+    EditorScriptValidationState& validation,
     const std::function<void()>& saveSource,
     const std::function<void()>& validateSource,
     const std::function<void()>& reloadSource)
@@ -65,12 +61,11 @@ void EditorScriptSourcePanel::Draw(EditorContext& context,
                 ImVec2(-1.0F, 420.0F), ImGuiInputTextFlags_AllowTabInput))
             {
                 isDirty = true;
-                hasValidationResult = false;
-                validationMessage.clear();
+                validation.Clear();
             }
-            if (hasValidationResult)
+            if (validation.hasResult)
             {
-                if (validationSucceeded)
+                if (validation.succeeded)
                 {
                     ImGui::TextColored(ToScriptSourceColor(context.themePalette.success),
                         "Syntax valid — Lua source parsed successfully.");
@@ -79,8 +74,8 @@ void EditorScriptSourcePanel::Draw(EditorContext& context,
                 {
                     ImGui::TextColored(ToScriptSourceColor(context.themePalette.error),
                         "Syntax error at line %zu, column %zu",
-                        validationLine, validationColumn);
-                    ImGui::TextWrapped("%s", validationMessage.c_str());
+                        validation.line, validation.column);
+                    ImGui::TextWrapped("%s", validation.message.c_str());
                 }
             }
             if (isDirty)
@@ -90,8 +85,7 @@ void EditorScriptSourcePanel::Draw(EditorContext& context,
                 if (ImGui::Button("Discard Changes"))
                 {
                     isDirty = false;
-                    hasValidationResult = false;
-                    validationMessage.clear();
+                    validation.Clear();
                     sourceBuffer.fill('\0');
                     originalSource.clear();
                     assetId.clear();
