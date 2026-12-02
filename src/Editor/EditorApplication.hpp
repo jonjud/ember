@@ -15,6 +15,7 @@
 #include "Engine/Scripting/ScriptRuntime.hpp"
 #include "Editor/EditorContext.hpp"
 #include "Editor/EditorModes.hpp"
+#include "Editor/EditorScriptValidationService.hpp"
 #include "Engine/Project/ProjectTemplateService.hpp"
 #include "Editor/EditorStatusBar.hpp"
 #include "Editor/EditorConsolePanel.hpp"
