@@ -4,7 +4,7 @@
 #include "Editor/EditorSceneHistoryController.hpp"
 #include "Editor/EditorInputBindingController.hpp"
 #include "Editor/EditorPlayModeMovementController.hpp"
-#include "Editor/EditorProjectSettingsAdapter.hpp"
+#include "Editor/EditorProjectSettingsWorkflow.hpp"
 #include "Editor/EditorStartupSceneService.hpp"
 #include "Editor/EditorComponentSetup.hpp"
 #include "Editor/EditorFontConfiguration.hpp"
@@ -1705,49 +1705,30 @@ void EditorApplication::RefreshAssets()
 
 void EditorApplication::LoadInputSettings()
 {
-    m_projectLoadFailed = false;
-    std::string error;
-    auto loaded = ProjectConfigurationStore::Load(m_projectFilePath, &error);
-    if (!loaded)
+    const EditorProjectSettingsLoadResult loaded =
+        EditorProjectSettingsWorkflow::Load(m_projectFilePath);
+    m_projectLoadFailed = !loaded.succeeded;
+    if (!loaded.succeeded)
     {
-        // A missing project file is a first-run case. Other invalid files are
-        // preserved so the editor never silently overwrites user data.
-        std::error_code existsError;
-        const bool projectExists = std::filesystem::exists(m_projectFilePath, existsError);
-        if (projectExists || existsError)
-        {
-            m_projectLoadFailed = true;
-            SetStatusMessage(m_statusMessage,
-                "Project settings could not be loaded; saving is disabled: %.160s",
-                error.c_str());
-            return;
-        }
-
-        m_projectConfiguration = ProjectConfiguration{};
-        m_projectName = m_projectConfiguration.name;
-        m_assetDirectory = PathToUtf8(m_projectConfiguration.assetDirectory);
-        m_startupScenePath.clear();
-        const EditorInputSettings defaults =
-            EditorProjectSettingsAdapter::CreateInputSettings(m_projectConfiguration);
-        m_inputMap = defaults.inputMap;
-        m_customInputActions = defaults.customActions;
-        (void)SaveInputSettings();
+        SetStatusMessage(m_statusMessage,
+            "Project settings could not be loaded; saving is disabled: %.160s",
+            loaded.error.c_str());
         return;
     }
 
-    m_projectConfiguration = std::move(*loaded);
+    m_projectConfiguration = loaded.configuration;
     m_projectName = m_projectConfiguration.name;
     m_assetDirectory = PathToUtf8(m_projectConfiguration.assetDirectory);
     m_startupScenePath = PathToUtf8(m_projectConfiguration.startupScene);
     m_clangdPath = PathToUtf8(m_projectConfiguration.clangdExecutablePath);
     m_compilationDatabasePath = PathToUtf8(m_projectConfiguration.compilationDatabasePath);
+    m_inputMap = loaded.inputSettings.inputMap;
+    m_customInputActions = loaded.inputSettings.customActions;
 
-    const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
-        m_projectFilePath, m_projectConfiguration);
-    if (resolvedAssetDirectory)
+    if (loaded.resolvedAssetDirectory)
     {
-        m_assetRegistry = AssetRegistry(*resolvedAssetDirectory);
-        m_assetImportService = AssetImportService(*resolvedAssetDirectory);
+        m_assetRegistry = AssetRegistry(*loaded.resolvedAssetDirectory);
+        m_assetImportService = AssetImportService(*loaded.resolvedAssetDirectory);
     }
     else
     {
@@ -1755,10 +1736,8 @@ void EditorApplication::LoadInputSettings()
             "Asset directory is invalid; using default asset root");
     }
 
-    EditorInputSettings inputSettings =
-        EditorProjectSettingsAdapter::CreateInputSettings(m_projectConfiguration);
-    m_inputMap = std::move(inputSettings.inputMap);
-    m_customInputActions = std::move(inputSettings.customActions);
+    if (loaded.projectFileMissing)
+        (void)SaveInputSettings();
 }
 
 bool EditorApplication::SaveInputSettings()
@@ -1770,12 +1749,10 @@ bool EditorApplication::SaveInputSettings()
         return false;
     }
 
-    EditorProjectSettingsAdapter::StoreInputSettings(
-        m_projectConfiguration, m_inputMap, m_customInputActions);
-
     std::string error;
-    if (!ProjectConfigurationStore::Save(
-            m_projectFilePath, m_projectConfiguration, &error))
+    if (!EditorProjectSettingsWorkflow::SaveInputSettings(
+            m_projectFilePath, m_projectConfiguration, m_inputMap,
+            m_customInputActions, &error))
     {
         SetStatusMessage(m_statusMessage,
             "Input settings save failed: %.190s", error.c_str());
@@ -1793,40 +1770,27 @@ bool EditorApplication::SaveProjectSettings()
         return false;
     }
 
-    std::string error;
-    auto candidate = EditorProjectSettingsAdapter::BuildCandidate(
-        m_projectConfiguration, m_projectName,
-        PathFromUtf8(m_assetDirectory), PathFromUtf8(m_startupScenePath),
-        PathFromUtf8(m_clangdPath), PathFromUtf8(m_compilationDatabasePath),
-        m_projectFilePath, &error);
-    if (!candidate)
+    const EditorProjectSettingsSaveResult saved =
+        EditorProjectSettingsWorkflow::SaveProjectSettings(
+            m_projectFilePath, m_projectConfiguration, m_projectName,
+            PathFromUtf8(m_assetDirectory), PathFromUtf8(m_startupScenePath),
+            PathFromUtf8(m_clangdPath), PathFromUtf8(m_compilationDatabasePath),
+            m_inputMap, m_customInputActions);
+    if (!saved.succeeded)
     {
-        SetStatusMessage(m_statusMessage,
-            "%.255s", error.c_str());
+        SetStatusMessage(m_statusMessage, "%.255s", saved.error.c_str());
         return false;
     }
 
-    const auto resolvedAssetDirectory = ProjectConfigurationStore::ResolveAssetDirectory(
-        m_projectFilePath, *candidate);
-    const std::filesystem::path startupScene = candidate->startupScene;
-    const ProjectConfiguration previous = m_projectConfiguration;
-    m_projectConfiguration = std::move(*candidate);
-    if (!SaveInputSettings())
-    {
-        m_projectConfiguration = previous;
-        return false;
-    }
-
-    m_assetRegistry = AssetRegistry(*resolvedAssetDirectory);
-    m_assetImportService = AssetImportService(*resolvedAssetDirectory);
-    if (!startupScene.empty())
+    m_projectConfiguration = saved.configuration;
+    m_assetRegistry = AssetRegistry(saved.resolvedAssetDirectory);
+    m_assetImportService = AssetImportService(saved.resolvedAssetDirectory);
+    if (!m_projectConfiguration.startupScene.empty())
     {
         const auto resolvedStartupScene = ProjectConfigurationStore::ResolveStartupScene(
             m_projectFilePath, m_projectConfiguration);
         if (resolvedStartupScene)
-        {
             m_scenePath = PathToUtf8(m_projectConfiguration.startupScene);
-        }
     }
     RefreshAssets();
     return true;
