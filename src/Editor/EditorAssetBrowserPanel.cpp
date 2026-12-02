@@ -180,7 +180,7 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
                     startupScenePath = path;
                     if (saveProjectSettings())
                     {
-                        std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                        SetEditorStatusMessage(context.statusMessage,
                             "Startup scene set: %.190s", path.c_str());
                     }
                 }
@@ -202,12 +202,12 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
                     {
                         clearPreviewTextures();
                         (void)context.assetRegistry.Scan();
-                        std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                        SetEditorStatusMessage(context.statusMessage,
                             "Saved import settings for %.180s", selectedAssetId.c_str());
                     }
                     else
                     {
-                        std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                        SetEditorStatusMessage(context.statusMessage,
                             "Import settings failed: %.200s", error.c_str());
                     }
                 }
@@ -226,10 +226,10 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
                     if (previewPlaying)
                     {
                         if (audio.Stop(audioPreviewSound))
-                            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                            SetEditorStatusMessage(context.statusMessage,
                                 "Audio preview stopped");
                         else
-                            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                            SetEditorStatusMessage(context.statusMessage,
                                 "Could not stop audio preview");
                     }
                     else
@@ -240,7 +240,7 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
                             const auto path = context.assetRegistry.GetDirectory().Resolve(selected->source);
                             if (!path)
                             {
-                                std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                                SetEditorStatusMessage(context.statusMessage,
                                     "Audio preview path is invalid or outside the asset directory");
                             }
                             else
@@ -249,19 +249,19 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
                                 if (audioPreviewSound)
                                     audioPreviewAssetId = selected->assetId;
                                 else
-                                    std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                                    SetEditorStatusMessage(context.statusMessage,
                                         "Could not load audio preview: %.170s", selected->source.string().c_str());
                             }
                         }
 
                         if (audioPreviewSound && audio.Play(audioPreviewSound))
                         {
-                            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                            SetEditorStatusMessage(context.statusMessage,
                                 "Playing audio preview: %.180s", selected->assetId.c_str());
                         }
                         else if (audioPreviewSound)
                         {
-                            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                            SetEditorStatusMessage(context.statusMessage,
                                 "Could not start audio preview");
                         }
                     }
@@ -294,13 +294,13 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
             if (assetImportService.ImportScript(scriptImportSource, &error))
             {
                 (void)context.assetRegistry.Scan();
-                std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                SetEditorStatusMessage(context.statusMessage,
                     "Imported Script asset: %.180s", scriptImportSource.c_str());
                 scriptImportSource.clear();
             }
             else
             {
-                std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                SetEditorStatusMessage(context.statusMessage,
                     "Script import failed: %.190s", error.c_str());
             }
         }
@@ -345,7 +345,7 @@ void EditorAssetBrowserPanel::Draw(EditorContext& context,
             startupScenePath = PathToUtf8(currentScenePath);
             if (saveProjectSettings())
             {
-                std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                SetEditorStatusMessage(context.statusMessage,
                     "Current scene saved as project startup scene");
             }
         }
