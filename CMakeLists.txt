@@ -225,6 +225,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorInputBindingController.cpp
     src/Editor/EditorPlayModeMovementController.cpp
     src/Editor/EditorScriptSourceFileService.cpp
+    src/Editor/EditorAssetPreviewService.cpp
     src/Editor/EditorScriptValidationService.cpp
     src/Editor/EditorStartupSceneService.cpp
     src/Editor/EditorProjectSettingsAdapter.cpp
@@ -417,6 +418,14 @@ if(BUILD_TESTING)
         src/Engine/Core/FileSystem.cpp
     )
     target_include_directories(ember_editor_script_source_file_service_tests PRIVATE src)
+
+    ember_add_test(
+        NAME ember_editor_asset_preview_service_tests
+        SOURCES tests/EditorAssetPreviewServiceTests.cpp
+        src/Editor/EditorAssetPreviewService.cpp
+    )
+    target_include_directories(ember_editor_asset_preview_service_tests PRIVATE src)
+    target_link_libraries(ember_editor_asset_preview_service_tests PRIVATE ember_engine)
 
     ember_add_test(
         NAME ember_editor_startup_scene_service_tests
