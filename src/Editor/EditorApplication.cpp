@@ -39,7 +39,6 @@
 #include "Engine/Project/ProjectTemplateService.hpp"
 
 #include <SDL3/SDL.h>
-#include <SDL3_image/SDL_image.h>
 #include <imgui.h>
 #include <imgui_internal.h>
 #include <imgui_impl_sdl3.h>
