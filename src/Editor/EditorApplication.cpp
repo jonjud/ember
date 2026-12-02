@@ -1,5 +1,6 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorScriptSourceFileService.hpp"
+#include "Editor/EditorScriptValidationService.hpp"
 #include "Editor/EditorSceneHistoryController.hpp"
 #include "Editor/EditorInputBindingController.hpp"
 #include "Editor/EditorPlayModeMovementController.hpp"
@@ -546,10 +547,7 @@ void EditorApplication::OpenProjectFromPath(const std::filesystem::path& path)
     m_scriptSourcePath.clear();
     m_scriptSourceOriginal.clear();
     m_scriptSourceBuffer->fill('\0');
-    m_hasScriptValidationResult = false;
-    m_scriptValidationMessage.clear();
-    m_scriptValidationLine = 0;
-    m_scriptValidationColumn = 0;
+    m_scriptValidation.Clear();
     LoadInputSettings();
     if (m_projectLoadFailed) return;
     RefreshAssets();
@@ -675,7 +673,7 @@ void EditorApplication::Render()
             m_scriptSourceAssetId.clear();
             m_scriptSourcePath.clear();
             m_scriptSourceOriginal.clear();
-            m_scriptValidationMessage.clear();
+            m_scriptValidation.message.clear();
             LoadInputSettings();
             LoadStartupScene();
             RefreshAssets();
@@ -709,11 +707,11 @@ void EditorApplication::Render()
         m_scriptSourceOriginal,
         m_scriptSourcePath,
         *m_scriptSourceBuffer,
-        m_hasScriptValidationResult,
-        m_scriptValidationSucceeded,
-        m_scriptValidationMessage,
-        m_scriptValidationLine,
-        m_scriptValidationColumn,
+        m_scriptValidation.hasResult,
+        m_scriptValidation.succeeded,
+        m_scriptValidation.message,
+        m_scriptValidation.line,
+        m_scriptValidation.column,
         [this]() { SaveScriptSource(); },
         [this]() { ValidateScriptSource(); },
         [this]() { ReloadScriptSourceFromDisk(); });
@@ -1350,8 +1348,7 @@ void EditorApplication::DrawUnsavedScriptExitModal()
         {
             m_sceneDirty = false;
             m_scriptSourceDirty = false;
-            m_hasScriptValidationResult = false;
-            m_scriptValidationMessage.clear();
+            m_scriptValidation.Clear();
             m_scriptSourceBuffer->fill('\\0');
             m_scriptSourceOriginal.clear();
             m_scriptSourceAssetId.clear();
@@ -1542,8 +1539,8 @@ void EditorApplication::OpenSelectedScriptSource()
     m_scriptSourceAssetId = selected->assetId;
     m_scriptSourcePath = selected->source;
     m_scriptSourceDirty = false;
-    m_hasScriptValidationResult = false;
-    m_scriptValidationMessage.clear();
+    m_scriptValidation.hasResult = false;
+    m_scriptValidation.message.clear();
     m_showScriptSourceEditor = true;
     SetStatusMessage(m_statusMessage,
         "Opened Script source: %.180s", selected->assetId.c_str());
@@ -1589,8 +1586,8 @@ void EditorApplication::ReloadScriptSourceFromDisk()
     m_scriptSourceBuffer->fill('\0');
     std::copy(reloadedSource->begin(), reloadedSource->end(), m_scriptSourceBuffer->begin());
     m_scriptSourceOriginal = *reloadedSource;
-    m_hasScriptValidationResult = false;
-    m_scriptValidationMessage.clear();
+    m_scriptValidation.hasResult = false;
+    m_scriptValidation.message.clear();
     SetStatusMessage(m_statusMessage,
         "Reloaded Script source from disk: %.160s", m_scriptSourceAssetId.c_str());
 }
@@ -1612,7 +1609,7 @@ void EditorApplication::ValidateScriptSource()
     }
     if (metadata->scriptLanguage != "lua")
     {
-        m_hasScriptValidationResult = false;
+        m_scriptValidation.Clear();
         SetStatusMessage(m_statusMessage,
             "No validator is available for Script language: %.150s",
             metadata->scriptLanguage.c_str());
@@ -1621,15 +1618,11 @@ void EditorApplication::ValidateScriptSource()
 
     const std::size_t sourceLength =
         std::char_traits<char>::length(m_scriptSourceBuffer->data());
-    m_scriptValidationSucceeded = LuaScriptRuntime::ValidateSource(
+    m_scriptValidation = EditorScriptValidationService::Validate(
         std::string_view(m_scriptSourceBuffer->data(), sourceLength),
-        m_scriptSourcePath.generic_string(), &m_scriptValidationMessage,
-        &m_scriptValidationLine, &m_scriptValidationColumn);
-    m_hasScriptValidationResult = true;
-    if (m_scriptValidationSucceeded)
+        m_scriptSourcePath.generic_string());
+    if (m_scriptValidation.succeeded)
     {
-        m_scriptValidationLine = 0;
-        m_scriptValidationColumn = 0;
         SetStatusMessage(m_statusMessage,
             "Script syntax is valid: %.170s", m_scriptSourceAssetId.c_str());
     }
@@ -1637,7 +1630,7 @@ void EditorApplication::ValidateScriptSource()
     {
         SetStatusMessage(m_statusMessage,
             "Script syntax error at line %zu, column %zu",
-            m_scriptValidationLine, m_scriptValidationColumn);
+            m_scriptValidation.line, m_scriptValidation.column);
     }
 }
 
