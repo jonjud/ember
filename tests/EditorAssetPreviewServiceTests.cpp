@@ -24,12 +24,12 @@ void Check(bool condition, const char* description)
 
 int main()
 {
-    std::array<std::uint8_t, 16> pixels{
-        200, 100, 50, 128, 10, 20, 30, 255,
-        80, 40, 20, 0, 99, 88, 77, 66
+    std::array<std::uint8_t, 24> pixels{
+        200, 100, 50, 128, 10, 20, 30, 255, 99, 88, 77, 66,
+        80, 40, 20, 0, 30, 60, 90, 255, 11, 22, 33, 44
     };
     Check(ember::EditorAssetPreviewService::PremultiplyRgbaPixels(
-        pixels.data(), 2, 2, 8),
+        pixels.data(), 2, 2, 12),
         "Valid RGBA8 image rows are premultiplied");
     Check(pixels[0] == 100 && pixels[1] == 50 &&
         pixels[2] == 25 && pixels[3] == 128,
@@ -37,17 +37,22 @@ int main()
     Check(pixels[4] == 10 && pixels[5] == 20 &&
         pixels[6] == 30 && pixels[7] == 255,
         "Fully opaque pixels remain unchanged");
-    Check(pixels[8] == 0 && pixels[9] == 0 &&
-        pixels[10] == 0 && pixels[11] == 0,
+    Check(pixels[12] == 0 && pixels[13] == 0 &&
+        pixels[14] == 0 && pixels[15] == 0,
         "Fully transparent pixels have zero premultiplied color");
-    Check(pixels[12] == 99 && pixels[13] == 88 &&
-        pixels[14] == 77 && pixels[15] == 66,
-        "A fully transparent row's alpha is preserved and row padding is untouched");
+    Check(pixels[16] == 30 && pixels[17] == 60 &&
+        pixels[18] == 90 && pixels[19] == 255,
+        "Opaque pixels on later rows remain unchanged");
+    Check(pixels[8] == 99 && pixels[9] == 88 &&
+        pixels[10] == 77 && pixels[11] == 66 &&
+        pixels[20] == 11 && pixels[21] == 22 &&
+        pixels[22] == 33 && pixels[23] == 44,
+        "Row padding is left untouched");
 
     std::array<std::uint8_t, 4> onePixel{255, 127, 1, 1};
     Check(ember::EditorAssetPreviewService::PremultiplyRgbaPixels(
         onePixel.data(), 1, 1, 4) &&
-        onePixel[0] == 1 && onePixel[1] == 1 && onePixel[2] == 0,
+        onePixel[0] == 1 && onePixel[1] == 0 && onePixel[2] == 0,
         "Low alpha values use deterministic integer rounding");
 
     Check(!ember::EditorAssetPreviewService::PremultiplyRgbaPixels(
