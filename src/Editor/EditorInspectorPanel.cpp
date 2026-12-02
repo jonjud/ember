@@ -890,7 +890,7 @@ void EditorInspectorPanel::Draw(
                             copy.id = GenerateColliderId();
                             if (copy.id != 0) pendingDuplicate = std::move(copy);
                             else
-                                std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                                SetEditorStatusMessage(context.statusMessage,
                                     "Collider ID space exhausted");
                         }
                         ImGui::SameLine();
