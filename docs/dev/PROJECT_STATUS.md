@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Repository: [jonjud/ember](https://github.com/jonjud/ember)
 - Active branch: [develop](https://github.com/jonjud/ember/tree/develop)
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: Task 5 EditorApplication decomposition, PR #48 — [Replace Editor mode and scene state integers with enums](https://github.com/jonjud/ember/pull/48), squash merge `71d5027f0b960daca7332928e6bbc5a5c82cf182`.
-- PR #48 CI passed Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Latest merged work: Task 5 EditorApplication decomposition, PR #65 — [Extract Editor Play Mode movement controller](https://github.com/jonjud/ember/pull/65), squash merge `2e134dd7958755fe0047bcdf1ea0db493d42edd4`.
+- PR #65 CI passed Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 
 ## Completed roadmap work
 
@@ -20,11 +20,11 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Task 10 — build and CI hardening.
 - Task 12 — documentation cleanup and catalog packaging.
 - Task 13 — Editor theme palette foundations.
-- Task 5 — EditorApplication decomposition remains in progress. Shared EditorContext and focused panels cover status bar, Console, export, new project, Documentation Center, script source editor, Scene Hierarchy, Input Settings, Project Settings, Asset Browser, DockSpace, Inspector, Studio Branding, unsaved-scene dialog, unsaved-script exit dialog, Viewport, Code Relationship Graph and Menu Bar. Focused services cover script source file operations, startup scene loading, dialog-result queuing/processing, SDL event processing, platform lifecycle, component registration, startup user configuration, content discovery and font configuration. See merged PRs #13–#48 for implementation history.
+- Task 5 — EditorApplication decomposition remains in progress. Shared EditorContext and focused panels cover status bar, Console, export, new project, Documentation Center, script source editor, Scene Hierarchy, Input Settings, Project Settings, Asset Browser, DockSpace, Inspector, Studio Branding, unsaved-scene dialog, unsaved-script exit dialog, Viewport, Code Relationship Graph and Menu Bar. Focused services/controllers also cover script source file operations, startup scene loading, dialog-result queuing/processing, SDL event processing, platform lifecycle, component registration, startup user configuration, content discovery, font configuration, project settings adaptation, scene history, input bindings and Play Mode movement. The decomposition has additionally replaced several fixed-size Editor text/path buffers with `std::string` and moved large EditorApplication/script-buffer ownership off the stack. See merged PRs #13–#65 for implementation history.
 
 ## Now
 
-- Task 5 — continue the measured EditorApplication decomposition. Project/session initialization and remaining EditorApplication-owned responsibilities still need review. PR #48 replaced Gizmo Mode and Pending Scene Change integer state with typed `enum class` values.
+- Task 5 — continue the measured EditorApplication decomposition. Project/session initialization and remaining EditorApplication-owned responsibilities still need review. PR #48 replaced Gizmo Mode and Pending Scene Change integer state with typed `enum class` values. PRs #50–#65 continued with typed UI state, heap-owned buffers, scene history, input bindings and Play Mode movement extraction.
 - Keep project/scene state ownership in EditorApplication unless a cohesive independent owner is justified. Avoid wrappers that only forward one-line calls.
 - Keep each implementation slice in its own PR, preserve behavior, and add focused tests for extracted services.
 - Refresh this status document whenever a roadmap milestone is merged.
