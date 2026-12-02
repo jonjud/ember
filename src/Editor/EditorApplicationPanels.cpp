@@ -1,5 +1,8 @@
 #include "Editor/EditorApplication.hpp"
 #include "Editor/EditorMenuBarPanel.hpp"
+#include "Editor/EditorThemePreferences.hpp"
+
+#include "Engine/Core/FileSystem.hpp"
 
 #include <SDL3/SDL.h>
 #include <imgui.h>
@@ -56,7 +59,7 @@ void EditorApplication::DrawMenuBar()
             const SDL_DialogFileFilter filters[]{{"EMBER Project", "emberproject"}};
             const std::string directory = PathToUtf8(m_projectFilePath.parent_path());
             SDL_ShowOpenFileDialog(&EditorApplication::OpenProjectDialogCallback,
-                this, m_window, filters, 1, directory.c_str(), false);
+                this, m_window, filters, 1, directory.c_str());
         },
         .prepareNewProject = [this]()
         {
