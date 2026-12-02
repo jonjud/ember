@@ -26,6 +26,7 @@ struct EditorStartupSceneWorkflowResult
     std::optional<std::filesystem::path> resolvedPath;
     std::optional<Scene> scene;
     std::string error;
+    std::string statusMessage;
 };
 
 // Resolves the configured project-relative startup scene and loads it without
