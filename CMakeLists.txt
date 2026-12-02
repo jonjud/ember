@@ -699,6 +699,7 @@ ember_add_test(
         SOURCES tests/EditorDialogFileActionsTests.cpp
         src/Editor/EditorDialogFileActions.cpp
         src/Editor/EditorThemeFile.cpp
+        src/Editor/EditorThemePreferences.cpp
         src/Editor/EditorStudioBranding.cpp
     )
     target_include_directories(ember_editor_dialog_file_actions_tests PRIVATE src)
