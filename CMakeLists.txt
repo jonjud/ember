@@ -226,6 +226,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorSceneFileService.cpp
     src/Editor/EditorEntityOperationsController.cpp
     src/Editor/EditorInputBindingController.cpp
+    src/Editor/EditorKeyboardShortcutProcessor.cpp
     src/Editor/EditorPlayModeMovementController.cpp
     src/Editor/EditorScriptSourceFileService.cpp
     src/Editor/EditorScriptSourceWorkflow.cpp
@@ -754,6 +755,14 @@ ember_add_test(
     )
     target_include_directories(ember_editor_input_binding_controller_tests PRIVATE src)
     target_link_libraries(ember_editor_input_binding_controller_tests PRIVATE ember_engine)
+
+    ember_add_test(
+        NAME ember_editor_keyboard_shortcut_processor_tests
+        SOURCES tests/EditorKeyboardShortcutProcessorTests.cpp
+        src/Editor/EditorKeyboardShortcutProcessor.cpp
+    )
+    target_include_directories(ember_editor_keyboard_shortcut_processor_tests PRIVATE src)
+    target_link_libraries(ember_editor_keyboard_shortcut_processor_tests PRIVATE ember_engine SDL3::SDL3)
 
 ember_add_test(
         NAME ember_editor_play_mode_movement_controller_tests
