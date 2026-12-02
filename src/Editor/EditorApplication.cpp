@@ -1,4 +1,5 @@
 #include "Editor/EditorApplication.hpp"
+#include "Editor/EditorAssetPreviewService.hpp"
 #include "Editor/EditorScriptSourceFileService.hpp"
 #include "Editor/EditorScriptSourceWorkflow.hpp"
 #include "Editor/EditorScriptValidationService.hpp"
