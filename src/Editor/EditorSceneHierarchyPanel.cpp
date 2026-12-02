@@ -119,7 +119,7 @@ void EditorSceneHierarchyPanel::Draw(EditorContext& context, EntityId& selectedE
                     if (ImGui::Button("Stop Audio"))
                     {
                         if (activeScene.StopAudioSource(selectedEntity))
-                            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                            SetEditorStatusMessage(context.statusMessage,
                                 "Stopped AudioSource2D on Entity %llu",
                                 static_cast<unsigned long long>(selectedEntity));
                     }
@@ -127,11 +127,11 @@ void EditorSceneHierarchyPanel::Draw(EditorContext& context, EntityId& selectedE
                 else if (ImGui::Button("Play Audio"))
                 {
                     if (activeScene.PlayAudioSource(selectedEntity))
-                        std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                        SetEditorStatusMessage(context.statusMessage,
                             "Played AudioSource2D on Entity %llu",
                             static_cast<unsigned long long>(selectedEntity));
                     else
-                        std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                        SetEditorStatusMessage(context.statusMessage,
                             "Could not play AudioSource2D on Entity %llu",
                             static_cast<unsigned long long>(selectedEntity));
                 }

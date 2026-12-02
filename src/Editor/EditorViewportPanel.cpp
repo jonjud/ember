@@ -642,7 +642,7 @@ void EditorViewportPanel::Draw(EditorContext& context, EditorViewportState& stat
             for (const UIButtonClickedEvent2D& event : m_uiInputRouter.GetEvents())
             {
                 (void)activeScene.DispatchUIButtonClicked(event.entity);
-                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                SetEditorStatusMessage(m_statusMessage,
                     "UI Button clicked: Entity %llu",
                     static_cast<unsigned long long>(event.entity));
             }

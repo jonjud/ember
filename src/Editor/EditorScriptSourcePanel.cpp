@@ -110,7 +110,7 @@ void EditorScriptSourcePanel::Draw(EditorContext& context,
         if (isDirty && !allowClose)
         {
             isOpen = true;
-            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+            SetEditorStatusMessage(context.statusMessage,
                 "Unsaved Script changes kept open; save or discard them explicitly");
         }
         else

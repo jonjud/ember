@@ -43,6 +43,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
+#include <cstdarg>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -65,6 +66,17 @@
 namespace
 {
 
+void SetStatusMessage(std::string& statusMessage, const char* format, ...)
+{
+    // Preserve the previous 255-character display limit while allowing the
+    // owning Editor state to use std::string instead of a fixed member buffer.
+    char buffer[256]{};
+    va_list arguments;
+    va_start(arguments, format);
+    (void)std::vsnprintf(buffer, sizeof(buffer), format, arguments);
+    va_end(arguments);
+    statusMessage.assign(buffer);
+}
 
 constexpr int kWindowWidth = 1440;
 constexpr int kWindowHeight = 900;
@@ -404,7 +416,7 @@ void EditorApplication::ProcessPendingDialogResults()
         case EditorDialogRequestType::ExportTheme: message = "Export Theme cancelled"; break;
         case EditorDialogRequestType::ExportStudioBranding: message = "Studio branding export cancelled"; break;
         }
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "%s", message);
+        SetStatusMessage(m_statusMessage, "%s", message);
     };
     handlers.onOpenProject = [this](const std::filesystem::path& path)
     {
@@ -416,7 +428,7 @@ void EditorApplication::ProcessPendingDialogResults()
         const auto theme = EditorThemeFileStore::Load(selectedPath, &error);
         if (!theme)
         {
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+            SetStatusMessage(m_statusMessage,
                 "Import Theme failed: %.180s", error.c_str());
             m_logger.Warning("Appearance", "Could not import theme: " + error);
             return;
@@ -451,7 +463,7 @@ void EditorApplication::ProcessPendingDialogResults()
             m_logger.Warning("Appearance",
                 "Custom theme is active for this session only because the preferences directory is unavailable");
         }
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Imported theme: %.200s", theme->name.c_str());
         m_logger.Info("Appearance", "Imported theme: " + theme->name);
     };
@@ -464,12 +476,12 @@ void EditorApplication::ProcessPendingDialogResults()
         std::string error;
         if (!EditorThemeFileStore::Save(path, name, GetActiveThemePalette(), &error))
         {
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+            SetStatusMessage(m_statusMessage,
                 "Export Theme failed: %.180s", error.c_str());
             m_logger.Warning("Appearance", "Could not export theme: " + error);
             return;
         }
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Exported theme: %.200s", PathToUtf8(path).c_str());
         m_logger.Info("Appearance", "Exported theme: " + PathToUtf8(path));
     };
@@ -485,12 +497,12 @@ void EditorApplication::ProcessPendingDialogResults()
         std::string error;
         if (!EditorStudioBrandingStore::Save(path, branding, &error))
         {
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+            SetStatusMessage(m_statusMessage,
                 "Studio branding save failed: %.180s", error.c_str());
             m_logger.Warning("Appearance", "Could not save studio branding: " + error);
             return;
         }
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Saved studio branding: %.190s", PathToUtf8(path).c_str());
         m_logger.Info("Appearance", "Saved studio branding: " + PathToUtf8(path));
     };
@@ -542,7 +554,7 @@ void EditorApplication::OpenProjectFromPath(const std::filesystem::path& path)
     CommitPendingInspectorEdit();
     if (m_isPlaying || m_sceneDirty || m_scriptSourceDirty)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Save or discard current changes before opening another project");
         return;
     }
@@ -552,7 +564,7 @@ void EditorApplication::OpenProjectFromPath(const std::filesystem::path& path)
     const auto configuration = ProjectConfigurationStore::Load(absolutePath, &error);
     if (!configuration)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Open Project failed: %.190s", error.c_str());
         m_logger.Error("Project", error);
         return;
@@ -589,7 +601,7 @@ void EditorApplication::OpenProjectFromPath(const std::filesystem::path& path)
     RefreshAssets();
     LoadStartupScene();
     ResetSceneHistory();
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Opened project: %.190s", PathToUtf8(absolutePath).c_str());
     m_logger.Info("Project", "Opened project: " + PathToUtf8(absolutePath));
 }
@@ -609,7 +621,7 @@ void EditorApplication::ProcessKeyDown(const SDL_KeyboardEvent& key)
         if (key.scancode == SDL_SCANCODE_ESCAPE)
         {
             m_rebindAction.clear();
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Key binding cancelled");
+            SetStatusMessage(m_statusMessage, "Key binding cancelled");
         }
         else if (key.scancode != SDL_SCANCODE_UNKNOWN)
         {
@@ -625,7 +637,7 @@ void EditorApplication::ProcessKeyDown(const SDL_KeyboardEvent& key)
             bool added = false;
             if (!conflict.empty())
             {
-                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                SetStatusMessage(m_statusMessage,
                     "Key already belongs to %.150s", conflict.c_str());
             }
             else
@@ -634,20 +646,20 @@ void EditorApplication::ProcessKeyDown(const SDL_KeyboardEvent& key)
                 if (added)
                 {
                     m_inputMap = std::move(candidate);
-                    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                    SetStatusMessage(m_statusMessage,
                         "Bound %.100s to %.100s", action.c_str(),
                         keyName != nullptr && keyName[0] != '\0' ? keyName : "Unknown");
                 }
                 else
                 {
-                    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                    SetStatusMessage(m_statusMessage,
                         "That key is already bound to this action");
                 }
             }
             m_rebindAction.clear();
             if (added && !SaveInputSettings())
             {
-                std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+                SetStatusMessage(m_statusMessage,
                     "Binding changed but project settings could not be saved");
             }
         }
@@ -926,7 +938,7 @@ void EditorApplication::DrawMenuBar()
         },
         .closeScriptEditorWarning = [this]()
         {
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+            SetStatusMessage(m_statusMessage,
                 "Save or discard Script changes before closing the editor");
         },
         .openWorkspaceHelp = [this]() { OpenContextualHelp("editor-workspace"); },
@@ -1189,12 +1201,12 @@ void EditorApplication::StartPlayMode()
     m_logger.Info("Scene", "Play Mode started");
     if (m_playScene.GetScriptDiagnostics().empty())
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Play mode started: C++ components and Lua scripts are running");
     }
     else
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Play mode started with script diagnostic: %.190s",
             m_playScene.GetScriptDiagnostics().front().c_str());
     }
@@ -1210,7 +1222,7 @@ void EditorApplication::StopPlayMode()
     m_playScene.Clear();
     m_logger.Info("Scene", "Play Mode stopped");
     if (m_scene.FindEntity(m_selectedEntity) == nullptr) m_selectedEntity = 0;
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Play mode stopped: authoring scene restored unchanged");
 }
 
@@ -1221,7 +1233,7 @@ void EditorApplication::CreateEntity()
     m_entitySelection.SelectOnly(entity.GetId());
     m_selectedEntity = entity.GetId();
     MarkSceneDirty();
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Created entity %llu", static_cast<unsigned long long>(m_selectedEntity));
 }
 
@@ -1240,7 +1252,7 @@ void EditorApplication::DuplicateSelectedEntity()
     m_entitySelection.SelectAll(duplicateIds);
     m_selectedEntity = m_entitySelection.Primary();
     MarkSceneDirty();
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Duplicated %zu Entity/Entities", duplicateIds.size());
 }
 
@@ -1255,7 +1267,7 @@ void EditorApplication::DeleteSelectedEntity()
     m_entitySelection.Clear();
     m_selectedEntity = 0;
     MarkSceneDirty();
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Deleted %zu Entity/Entities", deletedCount);
 }
 
@@ -1280,7 +1292,7 @@ bool EditorApplication::SaveScene()
         m_projectFilePath, m_projectConfiguration, m_currentScenePath);
     if (!resolvedPath)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Current scene path must be a safe project-relative path");
         return false;
     }
@@ -1296,14 +1308,14 @@ bool EditorApplication::SaveScene()
         }
         m_sceneDirty = false;
         m_logger.Info("Scene", std::string("Saved scene: ") + PathToUtf8(m_currentScenePath));
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Saved scene: %.200s", PathToUtf8(m_currentScenePath).c_str());
         (void)m_assetRegistry.Scan();
         return true;
     }
 
     m_logger.Error("Scene", std::string("Scene save failed: ") + error);
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Save failed: %.220s", error.c_str());
     return false;
 }
@@ -1320,7 +1332,7 @@ bool EditorApplication::LoadSceneFromPath(const std::filesystem::path& path)
         m_projectFilePath, m_projectConfiguration, path);
     if (!resolvedPath)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Scene path must be a safe project-relative path");
         return false;
     }
@@ -1329,7 +1341,7 @@ bool EditorApplication::LoadSceneFromPath(const std::filesystem::path& path)
     std::string error;
     if (!SceneSerializer::Load(loadedScene, *resolvedPath, &error, &m_componentRegistry))
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Load failed: %.220s", error.c_str());
         return false;
     }
@@ -1342,7 +1354,7 @@ bool EditorApplication::LoadSceneFromPath(const std::filesystem::path& path)
     m_entitySelection.Clear();
     m_sceneDirty = false;
     ResetSceneHistory();
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Loaded scene: %.200s", PathToUtf8(path).c_str());
     return true;
 }
@@ -1379,7 +1391,7 @@ void EditorApplication::ApplyPendingSceneChange()
         m_sceneDirty = true;
         ResetSceneHistory();
     m_scenePath = PathToUtf8(path);
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "New empty scene created (not saved yet)");
     }
     else if (change == PendingSceneChange::LoadScene)
@@ -1403,7 +1415,7 @@ void EditorApplication::RequestExit()
     if (m_scriptSourceDirty || m_sceneDirty)
     {
         m_pendingScriptExit = true;
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Unsaved changes — save or discard before exiting");
         return;
     }
@@ -1510,7 +1522,7 @@ void EditorApplication::UndoScene()
     m_scene = std::move(*restored);
     PruneEntitySelection();
     m_sceneDirty = !m_sceneHistoryController.IsClean();
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Undo completed");
+    SetStatusMessage(m_statusMessage, "Undo completed");
 }
 
 void EditorApplication::RedoScene()
@@ -1531,7 +1543,7 @@ void EditorApplication::RedoScene()
     m_scene = std::move(*restored);
     PruneEntitySelection();
     m_sceneDirty = !m_sceneHistoryController.IsClean();
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Redo completed");
+    SetStatusMessage(m_statusMessage, "Redo completed");
 }
 
 void EditorApplication::LoadStartupScene()
@@ -1545,7 +1557,7 @@ void EditorApplication::LoadStartupScene()
         m_projectFilePath, m_projectConfiguration);
     if (!startupScene)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Startup scene path is not a safe project-relative path");
         return;
     }
@@ -1553,14 +1565,14 @@ void EditorApplication::LoadStartupScene()
     auto loadResult = EditorStartupSceneService::Load(*startupScene, m_componentRegistry);
     if (loadResult.status == EditorStartupSceneLoadResult::Status::NotFound)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Startup scene not found: %.190s", startupScene->string().c_str());
         return;
     }
     if (loadResult.status != EditorStartupSceneLoadResult::Status::Loaded ||
         !loadResult.scene)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Startup scene load failed: %.180s", loadResult.error.c_str());
         return;
     }
@@ -1573,7 +1585,7 @@ void EditorApplication::LoadStartupScene()
     ResetSceneHistory();
     m_currentScenePath = m_projectConfiguration.startupScene;
     m_scenePath = PathToUtf8(m_projectConfiguration.startupScene);
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Startup scene loaded: %.190s", startupScene->string().c_str());
 }
 
@@ -1582,12 +1594,12 @@ void EditorApplication::OpenSelectedScriptSource()
     const AssetMetadata* selected = m_assetRegistry.Find(m_selectedAssetId);
     if (selected == nullptr || selected->type != AssetType::Script)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Select a Script asset first");
+        SetStatusMessage(m_statusMessage, "Select a Script asset first");
         return;
     }
     if (m_scriptSourceDirty && m_scriptSourceAssetId != selected->assetId)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Save the current Script before opening another asset");
         return;
     }
@@ -1600,7 +1612,7 @@ void EditorApplication::OpenSelectedScriptSource()
     const auto resolved = m_assetRegistry.GetDirectory().Resolve(selected->source);
     if (!resolved)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Script source path is invalid or outside the asset directory");
         return;
     }
@@ -1608,7 +1620,7 @@ void EditorApplication::OpenSelectedScriptSource()
     const auto openedSource = EditorScriptSourceFileService::Read(*resolved, &error);
     if (!openedSource)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Could not open Script source: %.190s",
+        SetStatusMessage(m_statusMessage, "Could not open Script source: %.190s",
             error.c_str());
         return;
     }
@@ -1622,7 +1634,7 @@ void EditorApplication::OpenSelectedScriptSource()
     m_hasScriptValidationResult = false;
     m_scriptValidationMessage.clear();
     m_showScriptSourceEditor = true;
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Opened Script source: %.180s", selected->assetId.c_str());
 }
 
@@ -1630,12 +1642,12 @@ void EditorApplication::ReloadScriptSourceFromDisk()
 {
     if (m_scriptSourceAssetId.empty() || m_scriptSourcePath.empty())
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "No Script source is open");
+        SetStatusMessage(m_statusMessage, "No Script source is open");
         return;
     }
     if (m_scriptSourceDirty)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Discard unsaved edits before reloading from disk");
         return;
     }
@@ -1643,14 +1655,14 @@ void EditorApplication::ReloadScriptSourceFromDisk()
     if (metadata == nullptr || metadata->type != AssetType::Script ||
         metadata->source != m_scriptSourcePath)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Script asset changed or is no longer indexed; refresh before reloading");
         return;
     }
     const auto resolved = m_assetRegistry.GetDirectory().Resolve(m_scriptSourcePath);
     if (!resolved)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Script source path is invalid or outside the asset directory");
         return;
     }
@@ -1659,7 +1671,7 @@ void EditorApplication::ReloadScriptSourceFromDisk()
     const auto reloadedSource = EditorScriptSourceFileService::Read(*resolved, &error);
     if (!reloadedSource)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Could not reload Script source: %.180s",
+        SetStatusMessage(m_statusMessage, "Could not reload Script source: %.180s",
             error.c_str());
         return;
     }
@@ -1668,7 +1680,7 @@ void EditorApplication::ReloadScriptSourceFromDisk()
     m_scriptSourceOriginal = *reloadedSource;
     m_hasScriptValidationResult = false;
     m_scriptValidationMessage.clear();
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Reloaded Script source from disk: %.160s", m_scriptSourceAssetId.c_str());
 }
 
@@ -1676,21 +1688,21 @@ void EditorApplication::ValidateScriptSource()
 {
     if (m_scriptSourceAssetId.empty() || m_scriptSourcePath.empty())
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "No Script source is open");
+        SetStatusMessage(m_statusMessage, "No Script source is open");
         return;
     }
     const AssetMetadata* metadata = m_assetRegistry.Find(m_scriptSourceAssetId);
     if (metadata == nullptr || metadata->type != AssetType::Script ||
         metadata->source != m_scriptSourcePath)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Script asset changed or is no longer indexed; refresh before validating");
         return;
     }
     if (metadata->scriptLanguage != "lua")
     {
         m_hasScriptValidationResult = false;
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "No validator is available for Script language: %.150s",
             metadata->scriptLanguage.c_str());
         return;
@@ -1707,12 +1719,12 @@ void EditorApplication::ValidateScriptSource()
     {
         m_scriptValidationLine = 0;
         m_scriptValidationColumn = 0;
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Script syntax is valid: %.170s", m_scriptSourceAssetId.c_str());
     }
     else
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Script syntax error at line %zu, column %zu",
             m_scriptValidationLine, m_scriptValidationColumn);
     }
@@ -1722,12 +1734,12 @@ void EditorApplication::SaveScriptSource()
 {
     if (m_scriptSourceAssetId.empty() || m_scriptSourcePath.empty())
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "No Script source is open");
+        SetStatusMessage(m_statusMessage, "No Script source is open");
         return;
     }
     if (m_isPlaying)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Stop Play Mode before saving Script source");
+        SetStatusMessage(m_statusMessage, "Stop Play Mode before saving Script source");
         return;
     }
 
@@ -1735,14 +1747,14 @@ void EditorApplication::SaveScriptSource()
     if (metadata == nullptr || metadata->type != AssetType::Script ||
         metadata->source != m_scriptSourcePath)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Script asset changed or is no longer indexed; refresh before saving");
         return;
     }
     const auto resolved = m_assetRegistry.GetDirectory().Resolve(m_scriptSourcePath);
     if (!resolved)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Script source path is invalid or outside the asset directory");
         return;
     }
@@ -1753,14 +1765,14 @@ void EditorApplication::SaveScriptSource()
     if (!EditorScriptSourceFileService::SaveIfUnchanged(
             *resolved, m_scriptSourceOriginal, editedSource, &error))
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Could not safely save Script source: %.190s", error.c_str());
         return;
     }
 
     m_scriptSourceOriginal.assign(editedSource);
     m_scriptSourceDirty = false;
-    std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+    SetStatusMessage(m_statusMessage,
         "Saved Script source: %.180s", m_scriptSourceAssetId.c_str());
 }
 
@@ -1779,7 +1791,7 @@ void EditorApplication::RefreshAssets()
     if (scanSucceeded && importScanSucceeded)
     {
         m_logger.Info("Assets", "Asset scan completed");
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Asset scan complete: %zu assets, %zu diagnostics",
             m_assetRegistry.GetAssetCount(), m_assetRegistry.GetDiagnostics().size());
     }
@@ -1788,7 +1800,7 @@ void EditorApplication::RefreshAssets()
         const auto& diagnostics = m_assetRegistry.GetDiagnostics();
         const char* reason = diagnostics.empty() ? "Asset scan failed." : diagnostics.front().message.c_str();
         m_logger.Error("Assets", reason);
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage), "Asset scan failed: %.210s", reason);
+        SetStatusMessage(m_statusMessage, "Asset scan failed: %.210s", reason);
     }
 }
 
@@ -1807,7 +1819,7 @@ void EditorApplication::LoadInputSettings()
         if (projectExists || existsError)
         {
             m_projectLoadFailed = true;
-            std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+            SetStatusMessage(m_statusMessage,
                 "Project settings could not be loaded; saving is disabled: %.160s",
                 error.c_str());
             return;
@@ -1841,7 +1853,7 @@ void EditorApplication::LoadInputSettings()
     }
     else
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Asset directory is invalid; using default asset root");
     }
 
@@ -1855,7 +1867,7 @@ bool EditorApplication::SaveInputSettings()
 {
     if (m_projectLoadFailed)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Project save blocked because the existing project file failed to load");
         return false;
     }
@@ -1867,7 +1879,7 @@ bool EditorApplication::SaveInputSettings()
     if (!ProjectConfigurationStore::Save(
             m_projectFilePath, m_projectConfiguration, &error))
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Input settings save failed: %.190s", error.c_str());
         return false;
     }
@@ -1878,7 +1890,7 @@ bool EditorApplication::SaveProjectSettings()
 {
     if (m_projectLoadFailed)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "Project save blocked; restore or repair the project file first");
         return false;
     }
@@ -1891,7 +1903,7 @@ bool EditorApplication::SaveProjectSettings()
         m_projectFilePath, &error);
     if (!candidate)
     {
-        std::snprintf(m_statusMessage, sizeof(m_statusMessage),
+        SetStatusMessage(m_statusMessage,
             "%.255s", error.c_str());
         return false;
     }

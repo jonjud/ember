@@ -98,7 +98,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                 inputMap.ClearAction(action);
                 if (!saveInputSettings())
                 {
-                    std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                    SetEditorStatusMessage(context.statusMessage,
                         "Could not save input settings");
                 }
             }
@@ -136,7 +136,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                 std::find(customInputActions.begin(), customInputActions.end(), action)
                     != customInputActions.end())
             {
-                std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                SetEditorStatusMessage(context.statusMessage,
                     "Action name is empty or already exists");
             }
             else
@@ -148,7 +148,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                 {
                     rebindAction = action;
                     replaceActionOnRebind = false;
-                    std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                    SetEditorStatusMessage(context.statusMessage,
                         "Press a key to bind action: %.170s", action.c_str());
                     newInputActionName.clear();
                 }
@@ -191,7 +191,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
                     std::find(customInputActions.begin(), customInputActions.end(), newName)
                         != customInputActions.end())
                 {
-                    std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                    SetEditorStatusMessage(context.statusMessage,
                         "New action name is empty or already exists");
                 }
                 else if (inputMap.RenameAction(selectedCustomInputAction, newName))
@@ -233,7 +233,7 @@ void EditorInputSettingsPanel::Draw(EditorContext& context, InputMap& inputMap,
             selectedCustomInputAction.clear();
             rebindAction.clear();
             (void)saveInputSettings();
-            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+            SetEditorStatusMessage(context.statusMessage,
                 "Input actions restored to default bindings");
         }
         ImGui::TextDisabled("Keys cannot be shared by different actions. Settings save to the project.");

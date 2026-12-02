@@ -152,7 +152,7 @@ void EditorProjectSettingsPanel::Draw(EditorContext& context,
         {
             if (saveProjectSettings())
             {
-                std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+                SetEditorStatusMessage(context.statusMessage,
                     "Project settings saved");
             }
         }
