@@ -48,6 +48,21 @@ int main()
         themeImport.theme->palette.accent.r == palette.accent.r,
         "Imported theme preserves its name and palette");
 
+    const auto preferencesPath = root / "preferences" / "editor-theme.json";
+    const auto persistedTheme = ember::EditorDialogFileActions::PersistImportedTheme(
+        preferencesPath, *themeImport.theme);
+    Check(persistedTheme.succeeded && persistedTheme.themeFileSaved,
+        "Imported theme and custom theme preference are persisted");
+    const auto savedPreference = ember::EditorThemePreferencesStore::Load(preferencesPath);
+    Check(savedPreference && *savedPreference == ember::EditorThemeKind::Custom &&
+        std::filesystem::exists(persistedTheme.path),
+        "Persisted theme preference points to the saved custom theme file");
+
+    const auto emptyPersistence = ember::EditorDialogFileActions::PersistImportedTheme(
+        {}, *themeImport.theme);
+    Check(!emptyPersistence.succeeded && !emptyPersistence.themeFileSaved,
+        "Theme preference persistence rejects an empty preferences path");
+
     const auto invalidThemePath = root / "invalid.embertheme";
     { std::ofstream out(invalidThemePath, std::ios::binary); out << "invalid theme"; }
     const auto invalidTheme = ember::EditorDialogFileActions::ImportTheme(invalidThemePath);
