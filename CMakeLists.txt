@@ -222,6 +222,7 @@ add_executable(ember_editor WIN32
     src/main.cpp
     src/Editor/EditorApplication.cpp
     src/Editor/EditorSceneHistoryController.cpp
+    src/Editor/EditorEntityOperationsController.cpp
     src/Editor/EditorInputBindingController.cpp
     src/Editor/EditorPlayModeMovementController.cpp
     src/Editor/EditorScriptSourceFileService.cpp
@@ -652,6 +653,14 @@ ember_add_test(
         SOURCES tests/SceneUndoHistoryTests.cpp
     )
     target_include_directories(ember_scene_undo_history_tests PRIVATE src)
+ember_add_test(
+        NAME ember_editor_entity_operations_controller_tests
+        SOURCES
+            tests/EditorEntityOperationsControllerTests.cpp
+            src/Editor/EditorEntityOperationsController.cpp
+    )
+    target_include_directories(ember_editor_entity_operations_controller_tests PRIVATE src)
+    target_link_libraries(ember_editor_entity_operations_controller_tests PRIVATE ember_engine_core)
 ember_add_test(
         NAME ember_entity_selection_tests
         SOURCES tests/EntitySelectionTests.cpp
