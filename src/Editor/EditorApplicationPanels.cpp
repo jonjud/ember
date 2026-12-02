@@ -59,7 +59,7 @@ void EditorApplication::DrawMenuBar()
             const SDL_DialogFileFilter filters[]{{"EMBER Project", "emberproject"}};
             const std::string directory = PathToUtf8(m_projectFilePath.parent_path());
             SDL_ShowOpenFileDialog(&EditorApplication::OpenProjectDialogCallback,
-                this, m_window, filters, 1, directory.c_str());
+                this, m_window, filters, 1, directory.c_str(), false);
         },
         .prepareNewProject = [this]()
         {
