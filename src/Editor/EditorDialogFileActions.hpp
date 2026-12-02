@@ -12,6 +12,7 @@ namespace ember
 struct EditorDialogFileActionResult
 {
     bool succeeded = false;
+    bool themeFileSaved = false;
     std::filesystem::path path;
     std::optional<EditorThemeFile> theme;
     std::string error;
@@ -23,6 +24,8 @@ class EditorDialogFileActions
 public:
     [[nodiscard]] static EditorDialogFileActionResult ImportTheme(
         const std::filesystem::path& path);
+    [[nodiscard]] static EditorDialogFileActionResult PersistImportedTheme(
+        const std::filesystem::path& preferencesPath, const EditorThemeFile& theme);
     [[nodiscard]] static EditorDialogFileActionResult ExportTheme(
         const std::filesystem::path& path, const std::string& name,
         const EditorThemePalette& palette);
