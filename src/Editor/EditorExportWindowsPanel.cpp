@@ -85,14 +85,14 @@ void EditorExportWindowsPanel::Draw(EditorContext& context,
                 std::filesystem::u8path(outputDirectory), &result, &error))
         {
             if (error.empty()) error = "Could not locate ember_runtime.exe beside the Editor.";
-            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+            SetEditorStatusMessage(context.statusMessage,
                 "Windows export failed: %.190s", error.c_str());
             context.logger.Error("Export", error);
         }
         else
         {
             const std::string exportedPath = PathToUtf8(result.outputDirectory);
-            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+            SetEditorStatusMessage(context.statusMessage,
                 "Windows game exported: %.190s", exportedPath.c_str());
             context.logger.Info("Export", "Windows game export completed: " + exportedPath);
             ImGui::CloseCurrentPopup();
