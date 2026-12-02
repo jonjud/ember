@@ -1,4 +1,5 @@
 #include "Editor/EditorDialogFileActions.hpp"
+#include "Editor/EditorThemePreferences.hpp"
 
 #include <filesystem>
 #include <fstream>
@@ -47,6 +48,12 @@ int main()
     Check(themeImport.theme && themeImport.theme->name == "Test Theme" &&
         themeImport.theme->palette.accent.r == palette.accent.r,
         "Imported theme preserves its name and palette");
+
+    if (!themeImport.theme)
+    {
+        std::filesystem::remove_all(root, filesystemError);
+        return 1;
+    }
 
     const auto preferencesPath = root / "preferences" / "editor-theme.json";
     const auto persistedTheme = ember::EditorDialogFileActions::PersistImportedTheme(
