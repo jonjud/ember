@@ -239,6 +239,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorFontConfiguration.cpp
     src/Editor/EditorEventProcessor.cpp
     src/Editor/EditorDialogResultProcessor.cpp
+    src/Editor/EditorDialogResultWorkflow.cpp
     src/Editor/EditorDialogFileActions.cpp
     src/Editor/EditorStartupConfiguration.cpp
     src/Editor/EditorContentDiscovery.cpp
