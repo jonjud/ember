@@ -911,47 +911,6 @@ void EditorApplication::DrawAssetBrowser()
         [this]() { return SaveScene(); });
 }
 
-SDL_Texture* EditorApplication::GetPreviewTexture(const AssetMetadata& metadata)
-{
-    const auto cached = m_previewTextures.find(metadata.assetId);
-    if (cached != m_previewTextures.end())
-    {
-        return cached->second;
-    }
-
-    SDL_Texture* texture = EditorAssetPreviewService::CreateTexture(
-        m_renderer, m_assetRegistry, metadata);
-    if (texture == nullptr)
-        return nullptr;
-
-    m_previewTextures.emplace(metadata.assetId, texture);
-    return texture;
-}
-
-void EditorApplication::StopAudioPreview()
-{
-    if (m_audioPreviewSound && m_audio.IsInitialized())
-    {
-        (void)m_audio.Stop(m_audioPreviewSound);
-        (void)m_audio.UnloadSound(m_audioPreviewSound);
-    }
-    m_audioPreviewSound = {};
-    m_audioPreviewAssetId.clear();
-}
-
-void EditorApplication::ClearPreviewTextures()
-{
-    for (const auto& [assetId, texture] : m_previewTextures)
-    {
-        (void)assetId;
-        if (texture != nullptr)
-        {
-            SDL_DestroyTexture(texture);
-        }
-    }
-    m_previewTextures.clear();
-}
-
 void EditorApplication::DrawViewport()
 {
     EditorContext context = CreateEditorContext();
@@ -963,7 +922,7 @@ void EditorApplication::DrawViewport()
         m_positionSnap, m_rotationSnapDegrees, m_scaleSnap,
         m_draggingRotationGizmo, m_draggingScaleGizmo, m_viewportTransformChanged,
         m_dragStartEntityRotation, m_dragStartMouseAngle, m_dragStartEntityScale,
-        [this](const AssetMetadata& metadata) { return GetPreviewTexture(metadata); },
+        [this](const AssetMetadata& metadata) { return m_assetPreviewController.GetTexture(m_renderer, m_assetRegistry, metadata); },
         [this]() { MarkSceneDirty(); },
         [this]() { CommitViewportTransformHistory(); }
     };
