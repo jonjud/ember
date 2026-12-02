@@ -1138,7 +1138,7 @@ void EditorApplication::LoadScene()
 
 bool EditorApplication::LoadSceneFromPath(const std::filesystem::path& path)
 {
-    const auto resolvedPath = ResolveProjectScenePath(
+    const auto resolvedPath = EditorSceneFileService::ResolvePath(
         m_projectFilePath, m_projectConfiguration, path);
     if (!resolvedPath)
     {
