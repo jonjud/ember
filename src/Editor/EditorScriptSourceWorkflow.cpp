@@ -4,6 +4,7 @@
 #include "Editor/EditorScriptValidationService.hpp"
 
 #include <cstdio>
+#include <utility>
 
 namespace ember
 {
