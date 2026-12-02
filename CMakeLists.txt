@@ -232,6 +232,7 @@ add_executable(ember_editor WIN32
     src/Editor/EditorFontConfiguration.cpp
     src/Editor/EditorEventProcessor.cpp
     src/Editor/EditorDialogResultProcessor.cpp
+    src/Editor/EditorDialogFileActions.cpp
     src/Editor/EditorStartupConfiguration.cpp
     src/Editor/EditorContentDiscovery.cpp
     src/Editor/EditorStatusBar.cpp
@@ -693,6 +694,15 @@ ember_add_test(
     )
     target_include_directories(ember_editor_play_mode_movement_controller_tests PRIVATE src)
     target_link_libraries(ember_editor_play_mode_movement_controller_tests PRIVATE ember_engine)
+ember_add_test(
+        NAME ember_editor_dialog_file_actions_tests
+        SOURCES tests/EditorDialogFileActionsTests.cpp
+        src/Editor/EditorDialogFileActions.cpp
+        src/Editor/EditorThemeFile.cpp
+        src/Editor/EditorStudioBranding.cpp
+    )
+    target_include_directories(ember_editor_dialog_file_actions_tests PRIVATE src)
+    target_link_libraries(ember_editor_dialog_file_actions_tests PRIVATE ember_engine)
 
 ember_add_test(
         NAME ember_project_configuration_tests
