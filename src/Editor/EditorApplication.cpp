@@ -1535,7 +1535,6 @@ void EditorApplication::OpenSelectedScriptSource()
     m_scriptSourceAssetId = selected->assetId;
     m_scriptSourcePath = selected->source;
     m_scriptSourceDirty = false;
-    m_scriptValidation.hasResult = false;
     m_scriptValidation.Clear();
     m_showScriptSourceEditor = true;
     SetStatusMessage(m_statusMessage,
