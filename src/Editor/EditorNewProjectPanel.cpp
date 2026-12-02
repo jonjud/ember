@@ -73,7 +73,7 @@ void EditorNewProjectPanel::Draw(EditorContext& context, std::string& projectNam
                 std::filesystem::u8path(projectDirectory), projectName,
                 templateId, &result, &error))
         {
-            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+            SetEditorStatusMessage(context.statusMessage,
                 "Project creation failed: %.180s", error.c_str());
             context.logger.Error("Project", error);
         }
@@ -82,7 +82,7 @@ void EditorNewProjectPanel::Draw(EditorContext& context, std::string& projectNam
             if (onProjectCreated) onProjectCreated(result);
             const auto path = result.projectDirectory.u8string();
             const std::string createdPath(path.begin(), path.end());
-            std::snprintf(context.statusMessage, sizeof(context.statusMessage),
+            SetEditorStatusMessage(context.statusMessage,
                 "Created project: %.190s", createdPath.c_str());
             context.logger.Info("Project", "Created project: " + createdPath);
             ImGui::CloseCurrentPopup();
