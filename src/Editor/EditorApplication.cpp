@@ -673,7 +673,7 @@ void EditorApplication::Render()
             m_scriptSourceAssetId.clear();
             m_scriptSourcePath.clear();
             m_scriptSourceOriginal.clear();
-            m_scriptValidation.message.clear();
+            m_scriptValidation.Clear();
             LoadInputSettings();
             LoadStartupScene();
             RefreshAssets();
@@ -707,11 +707,7 @@ void EditorApplication::Render()
         m_scriptSourceOriginal,
         m_scriptSourcePath,
         *m_scriptSourceBuffer,
-        m_scriptValidation.hasResult,
-        m_scriptValidation.succeeded,
-        m_scriptValidation.message,
-        m_scriptValidation.line,
-        m_scriptValidation.column,
+        m_scriptValidation,
         [this]() { SaveScriptSource(); },
         [this]() { ValidateScriptSource(); },
         [this]() { ReloadScriptSourceFromDisk(); });
@@ -1540,7 +1536,7 @@ void EditorApplication::OpenSelectedScriptSource()
     m_scriptSourcePath = selected->source;
     m_scriptSourceDirty = false;
     m_scriptValidation.hasResult = false;
-    m_scriptValidation.message.clear();
+    m_scriptValidation.Clear();
     m_showScriptSourceEditor = true;
     SetStatusMessage(m_statusMessage,
         "Opened Script source: %.180s", selected->assetId.c_str());
@@ -1587,7 +1583,7 @@ void EditorApplication::ReloadScriptSourceFromDisk()
     std::copy(reloadedSource->begin(), reloadedSource->end(), m_scriptSourceBuffer->begin());
     m_scriptSourceOriginal = *reloadedSource;
     m_scriptValidation.hasResult = false;
-    m_scriptValidation.message.clear();
+    m_scriptValidation.Clear();
     SetStatusMessage(m_statusMessage,
         "Reloaded Script source from disk: %.160s", m_scriptSourceAssetId.c_str());
 }
