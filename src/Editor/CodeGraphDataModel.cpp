@@ -101,7 +101,7 @@ bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,c
  }
  m_nodes.insert_or_assign(symbol.id,symbol);
  for(auto& location:parsed)m_definitions.insert_or_assign(location.id,std::move(location));
- m_definitionCoverage=coverage;m_error.clear();return true;
+ m_definitionCoverage=coverage;m_definitionCoverageBySymbol[symbol.id]=coverage;m_error.clear();return true;
 }
-void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
+void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_definitionCoverageBySymbol.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
 }
