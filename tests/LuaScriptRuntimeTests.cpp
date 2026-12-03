@@ -50,6 +50,8 @@ int main()
     {
         std::ofstream script(root / "scripts" / "move.lua");
         script << R"lua(
+local expectedElapsedSeconds = 0
+
 function OnCreate()
     entity:set_position(10, 20)
     assert(string.dump == nil, "string.dump must be unavailable")
@@ -62,6 +64,11 @@ function OnCreate()
 end
 
 function OnUpdate(deltaSeconds)
+    expectedElapsedSeconds = expectedElapsedSeconds + deltaSeconds
+    assert(math.abs(time.delta_seconds - deltaSeconds) < 0.0001,
+        "time.delta_seconds matches the current callback")
+    assert(math.abs(time.elapsed_seconds - expectedElapsedSeconds) < 0.0001,
+        "time.elapsed_seconds accumulates active Scene time")
     local x, y = entity:get_position()
     entity:set_position(x + deltaSeconds * 100, y)
     if input.was_pressed("Jump") then
@@ -85,6 +92,19 @@ function OnCreate()
     local localX, localY = entity.get_local_position()
     assert(math.abs(localX - 30) < 0.001 and math.abs(localY - 40) < 0.001,
         "set_position must write world coordinates")
+    assert(time.delta_seconds == 0 and time.elapsed_seconds == 0,
+        "time context is initialized for OnCreate")
+    local parent = entity.get_parent()
+    assert(parent ~= nil and parent.get_name() == "Parent",
+        "Entity facade can read its parent")
+    assert(parent.get_child_count() == 1, "Entity facade can count children")
+    local child = parent.get_child(1)
+    assert(child ~= nil and child.id == entity.id,
+        "Entity facade can read a child by one-based index")
+    assert(scene.find_entity(entity.id).id == entity.id,
+        "Scene lookup returns a validated Entity facade")
+    assert(scene.find_entity(999999) == nil,
+        "Scene lookup returns nil for a missing Entity")
     assert(string.find == nil and string.match == nil and
         string.gmatch == nil and string.gsub == nil,
         "unbounded Lua pattern functions must be unavailable")

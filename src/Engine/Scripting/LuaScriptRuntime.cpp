@@ -574,6 +574,110 @@ struct LuaScriptRuntime::Instance
         return 1;
     }
 
+    static void SetEntityClosure(lua_State* state, const char* name,
+        lua_CFunction function, Instance* instance, EntityId entityId)
+    {
+        lua_pushlightuserdata(state, instance);
+        lua_pushinteger(state, static_cast<lua_Integer>(entityId));
+        lua_pushcclosure(state, function, 2);
+        lua_setfield(state, -2, name);
+    }
+
+    static void PushEntityFacade(lua_State* state, Instance* instance, EntityId entityId)
+    {
+        lua_newtable(state);
+        lua_pushinteger(state, static_cast<lua_Integer>(entityId));
+        lua_setfield(state, -2, "id");
+        SetEntityClosure(state, "get_name", FacadeGetName, instance, entityId);
+        SetEntityClosure(state, "get_parent", FacadeGetParent, instance, entityId);
+        SetEntityClosure(state, "get_child_count", FacadeGetChildCount, instance, entityId);
+        SetEntityClosure(state, "get_child", FacadeGetChild, instance, entityId);
+    }
+
+    static Entity* ResolveFacadeEntity(lua_State* state, Instance*& instance)
+    {
+        instance = static_cast<Instance*>(lua_touserdata(state, lua_upvalueindex(1)));
+        const lua_Integer rawId = lua_tointeger(state, lua_upvalueindex(2));
+        if (instance == nullptr || instance->scene == nullptr || !instance->scene->IsStarted())
+        {
+            luaL_error(state, "Entity facade Scene is no longer active.");
+            return nullptr;
+        }
+        Entity* entity = rawId > 0
+            ? instance->scene->FindEntity(static_cast<EntityId>(rawId)) : nullptr;
+        if (entity == nullptr)
+        {
+            luaL_error(state, "Entity referenced by this facade no longer exists.");
+            return nullptr;
+        }
+        return entity;
+    }
+
+    static int FacadeGetName(lua_State* state)
+    {
+        Instance* instance = nullptr;
+        Entity* entity = ResolveFacadeEntity(state, instance);
+        (void)instance;
+        const std::string& name = entity->GetName();
+        lua_pushlstring(state, name.data(), name.size());
+        return 1;
+    }
+
+    static int FacadeGetParent(lua_State* state)
+    {
+        Instance* instance = nullptr;
+        Entity* entity = ResolveFacadeEntity(state, instance);
+        const EntityId parentId = entity->GetParentId();
+        if (parentId == 0) { lua_pushnil(state); return 1; }
+        if (instance->scene->FindEntity(parentId) == nullptr)
+        {
+            luaL_error(state, "Parent Entity referenced by this facade no longer exists.");
+            return 0;
+        }
+        PushEntityFacade(state, instance, parentId);
+        return 1;
+    }
+
+    static int FacadeGetChildCount(lua_State* state)
+    {
+        Instance* instance = nullptr;
+        Entity* entity = ResolveFacadeEntity(state, instance);
+        const auto children = instance->scene->GetChildren(entity->GetId());
+        lua_pushinteger(state, static_cast<lua_Integer>(children.size()));
+        return 1;
+    }
+
+    static int FacadeGetChild(lua_State* state)
+    {
+        Instance* instance = nullptr;
+        Entity* entity = ResolveFacadeEntity(state, instance);
+        const lua_Integer index = luaL_checkinteger(state, 1);
+        if (index < 1) { lua_pushnil(state); return 1; }
+        const auto children = instance->scene->GetChildren(entity->GetId());
+        if (static_cast<unsigned long long>(index) > children.size())
+        {
+            lua_pushnil(state);
+            return 1;
+        }
+        PushEntityFacade(state, instance, children[static_cast<std::size_t>(index - 1)]);
+        return 1;
+    }
+
+    static int SceneFindEntity(lua_State* state)
+    {
+        auto* instance = FromUpvalue(state);
+        const lua_Integer rawId = luaL_checkinteger(state, 1);
+        if (instance == nullptr || instance->scene == nullptr || !instance->scene->IsStarted())
+            return luaL_error(state, "Scene context is no longer active.");
+        if (rawId <= 0 || instance->scene->FindEntity(static_cast<EntityId>(rawId)) == nullptr)
+        {
+            lua_pushnil(state);
+            return 1;
+        }
+        PushEntityFacade(state, instance, static_cast<EntityId>(rawId));
+        return 1;
+    }
+
     static void SetClosure(lua_State* state, const char* name, lua_CFunction function,
         Instance* instance)
     {
@@ -601,7 +705,21 @@ struct LuaScriptRuntime::Instance
         SetClosure(state, "set_rotation", SetRotation, &instance);
         SetClosure(state, "get_scale", GetScale, &instance);
         SetClosure(state, "set_scale", SetScale, &instance);
+        SetEntityClosure(state, "get_parent", FacadeGetParent, &instance, instance.owner->GetId());
+        SetEntityClosure(state, "get_child_count", FacadeGetChildCount, &instance, instance.owner->GetId());
+        SetEntityClosure(state, "get_child", FacadeGetChild, &instance, instance.owner->GetId());
         lua_setglobal(state, "entity");
+
+        lua_newtable(state);
+        SetClosure(state, "find_entity", SceneFindEntity, &instance);
+        lua_setglobal(state, "scene");
+
+        lua_newtable(state);
+        lua_pushnumber(state, 0.0);
+        lua_setfield(state, -2, "delta_seconds");
+        lua_pushnumber(state, 0.0);
+        lua_setfield(state, -2, "elapsed_seconds");
+        lua_setglobal(state, "time");
 
         lua_newtable(state);
         SetClosure(state, "is_down", InputIsDown, &instance);
@@ -858,6 +976,18 @@ bool LuaScriptRuntime::CallCallback(
     lua_State* state = instance.state;
     instance.input = input;
     instance.instructionsRemaining = kInstructionBudget;
+    if (lua_getglobal(state, "time") != LUA_TTABLE)
+    {
+        lua_pop(state, 1);
+        lua_newtable(state);
+        lua_setglobal(state, "time");
+        lua_getglobal(state, "time");
+    }
+    lua_pushnumber(state, deltaSeconds);
+    lua_setfield(state, -2, "delta_seconds");
+    lua_pushnumber(state, instance.scene != nullptr ? instance.scene->GetElapsedSeconds() : 0.0F);
+    lua_setfield(state, -2, "elapsed_seconds");
+    lua_pop(state, 1);
     instance.instructionBudgetExceeded = false;
     lua_sethook(state, &Instance::InstructionHook, LUA_MASKCOUNT, kInstructionHookInterval);
 

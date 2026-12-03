@@ -64,6 +64,7 @@ public:
     [[nodiscard]] bool DispatchUIButtonClicked(EntityId entity) noexcept;
     void Stop() noexcept;
     [[nodiscard]] bool IsStarted() const { return m_started; }
+    [[nodiscard]] float GetElapsedSeconds() const noexcept { return m_elapsedSeconds; }
     [[nodiscard]] std::size_t GetPhysicsBodyCount() const { return m_physicsBodies.size(); }
     [[nodiscard]] std::size_t GetAudioSourceCount() const { return m_audioSources.size(); }
     [[nodiscard]] bool HasAudioSource(EntityId entity) const
@@ -198,5 +199,6 @@ private:
     // Begin/End events are emitted only on 0->1 and 1->0 transitions.
     std::map<std::pair<EntityId, EntityId>, std::size_t> m_activeContactCounts;
     float m_physicsAccumulator = 0.0F;
+    float m_elapsedSeconds = 0.0F;
 };
 } // namespace ember
