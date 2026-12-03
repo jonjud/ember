@@ -122,11 +122,11 @@ int main()
         std::ofstream header(headerPath, std::ios::binary);
         header << "int declaredInHeader(int value);\n";
         std::ofstream source(sourcePath, std::ios::binary);
-        source << "int callee(int value) { return value; }\n"
+        source << "#include \"symbols.hpp\"\n"
+                  "int callee(int value) { return value; }\n"
                   "double callee(double value) { return value; }\n"
                   "int caller() { return callee(7); }\n"
                   "double callerOverload() { return callee(7.0); }\n"
-                  "#include \"symbols.hpp\"\n"
                   "int declaredInHeader(int value) { return value; }\n";
         std::ofstream database(databasePath, std::ios::binary);
         database << nlohmann::json::array({
@@ -172,6 +172,11 @@ int main()
             };
             Check(session.OpenDocument(headerPath),
                 "opens the declaration header through LSP textDocument/didOpen");
+            // clangd resolves declaration-to-definition using the translation-unit index.
+            // Let background indexing finish before asserting the cross-file result.
+            (void)PumpUntil(session, [&] {
+                return session.GetIndexingState() == ember::ClangdSession::IndexingState::Complete;
+            }, std::chrono::seconds(7));
             Check(session.RequestDefinition(declarationItem),
                 "requests the definition for a declaration in a separate header");
             const bool definitionReady = PumpUntil(session, [&] {
