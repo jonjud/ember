@@ -1,0 +1,30 @@
+{
+  "schema_version": 5,
+  "name": "Top-down Arena",
+  "asset_directory": "assets",
+  "startup_scene": "scenes/main.emberscene",
+  "input_bindings": {
+    "MoveLeft": [
+      4,
+      80
+    ],
+    "MoveRight": [
+      7,
+      79
+    ],
+    "MoveUp": [
+      26,
+      82
+    ],
+    "MoveDown": [
+      22,
+      81
+    ],
+    "Interact": [
+      44
+    ]
+  },
+  "clangd_path": "",
+  "compilation_database": "",
+  "physics_interpolation": true
+}

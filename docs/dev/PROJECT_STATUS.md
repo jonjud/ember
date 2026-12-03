@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Repository: [jonjud/ember](https://github.com/jonjud/ember)
 - Main integration branch: [develop](https://github.com/jonjud/ember/tree/develop)
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: Task 3 Slice 2, PR #84 — [Expose Lua Transform parity and physics queries](https://github.com/jonjud/ember/pull/84), squash merge `f5151cead24b6632727c25ccffffc7ba44b39d60`.
-- Current work: Task 3 Slice 3 — AudioSource controls and validated UI Button callback bridge (implementation in progress on `feature/task3-audio-ui-callback-bridge`).
+- Latest merged work: Task 3 Slice 3, PR #85 — AudioSource controls and validated UI Button callback bridge; squash merge `f0bfd3c69f77745fbd3e14b02c6c4aea89999789`.
+- Current work: Task 3 Slice 4 — Top-down Arena sample project and step-by-step documentation on `feature/task3-topdown-arena-sample`.
 
 ## Completed roadmap work
 
@@ -28,8 +28,8 @@ Approved API design: [TASK3_LUA_GAMEPLAY_API_DESIGN.md](TASK3_LUA_GAMEPLAY_API_D
 
 - Slice 1 (PR #83): per-Scene time context, ID-backed Entity facades, Scene lookup and hierarchy read access. Merged.
 - Slice 2 (PR #84): Transform parity and safe physics queries. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
-- Slice 3 (current): current-Entity AudioSource play/stop/status and validated UIButton click delivery to the owning script.
-- Slice 4: top-down arena sample project and detailed usage documentation.
+- Slice 3 (PR #85): current-Entity AudioSource play/stop/status and validated UIButton click delivery to the owning script. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
+- Slice 4 (current implementation): experimental Top-down Arena project, six-Entity startup Scene, three Lua examples with asset metadata, Lua Gameplay API reference, guided walkthrough and Python structural validator wired into CTest. The sample remains marked experimental until manual Editor Play Mode acceptance. The automated validator does not claim to parse Lua or launch the Editor.
 - Slice 5: export/runtime verification for the sample project.
 
 Do not expose Lua VM types, raw Entity pointers, Box2D handles or structural Entity/Component mutation through this API. Keep the public ScriptRuntime boundary language-neutral and preserve script fault isolation.

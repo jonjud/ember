@@ -1,5 +1,23 @@
 {
   "schema_version": 1,
   "engine_version": "0.1.0",
-  "examples": []
+  "examples": [
+    {
+      "id": "topdown-arena",
+      "title": "Top-down Arena",
+      "description": "A small top-down movement and physics-query sample demonstrating EMBER's Lua gameplay API.",
+      "project_path": "examples/topdown-arena",
+      "engine_version": "0.1.0",
+      "status": "experimental",
+      "tags": [
+        "2d",
+        "lua",
+        "top-down",
+        "input",
+        "physics",
+        "audio",
+        "ui"
+      ]
+    }
+  ]
 }

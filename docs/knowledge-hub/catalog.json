@@ -240,6 +240,38 @@
         "starter"
       ],
       "section": "getting-started"
+    },
+    {
+      "id": "lua-gameplay-api",
+      "title": "Lua Gameplay API Reference",
+      "path": "LUA_GAMEPLAY_API_REFERENCE.md",
+      "category": "reference",
+      "summary": "Reference for the safe Entity, time, input, physics, audio and UI callback APIs exposed to Lua.",
+      "locale": "en",
+      "engine_version": "0.1.0",
+      "tags": [
+        "lua",
+        "scripting",
+        "gameplay",
+        "api"
+      ],
+      "section": "api-reference"
+    },
+    {
+      "id": "topdown-arena-tutorial",
+      "title": "Top-down Arena Sample",
+      "path": "TOPDOWN_ARENA.md",
+      "category": "guide",
+      "summary": "Build and explore a small top-down project using Lua, Input Actions, physics queries, audio and UI callbacks.",
+      "locale": "en",
+      "engine_version": "0.1.0",
+      "tags": [
+        "sample",
+        "2d",
+        "lua",
+        "tutorial"
+      ],
+      "section": "example-projects"
     }
   ]
 }
