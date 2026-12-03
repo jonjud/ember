@@ -1,6 +1,6 @@
 # Task 3 — Expanded Lua Gameplay API and Sample Project
 
-**Status:** Design proposal; implementation must not begin until the maintainer approves the API and scope below.  
+**Status:** Approved by the maintainer; implementation in progress (Slice 1 tracked in [PR #83](https://github.com/jonjud/ember/pull/83)).  
 **Base:** `develop` at `bcb5f1d050129154022ab5e452e36a8f4fb0ac48`  
 **Related policy:** [SCRIPTING_DESIGN.md](../SCRIPTING_DESIGN.md)  
 **Existing foundation:** `ScriptRuntime`, `ScriptComponent`, `Scene` lifecycle integration and the Lua 5.5.1 backend.
@@ -240,3 +240,14 @@ Please review and approve or revise these scope decisions before implementation:
 4. **Sample:** build a small top-down arena starter project as the end-to-end acceptance example.
 
 Once approved, implementation can start with Slice 1 and retain the existing Windows Debug/Release plus Linux sanitizer CI gate.
+
+
+## Post-Task 3 delivery — First Editor Tester Build
+
+After all five Task 3 slices are complete, deliver a downloadable Windows Editor build to the maintainer for hands-on testing. This is distinct from exporting a game project with `ember_runtime`.
+
+- Build the Editor as a Windows `.exe`.
+- Stage all required DLLs, runtime libraries, assets and bundled documentation.
+- Package the Editor and dependencies into a downloadable ZIP.
+- Verify launch on a clean Windows machine without development tools installed.
+- Provide the build with a concise tester checklist and a way to report issues.

@@ -92,6 +92,7 @@ EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, tes
 - [x] Evaluate embedded scripting runtime candidates; select Lua 5.5.1 as the first optional backend while preserving the language-neutral host contract
 - [x] Implement Lua 5.5.1 backend: per-instance VM state, lifecycle callbacks, safe asset resolution and diagnostics (Windows CI run 46097066791 Success)
 - [x] Expose minimal Entity/Transform/Input API to Lua without leaking Lua types into Engine interfaces (CI run 46097066791 Success)
+- [ ] Task 3 — expanded Lua gameplay API and sample project: Scene time context, validated Entity lookup/hierarchy, physics queries, Audio/UI bridges, top-down arena sample and export verification (implementation in progress; see [Task 3 design](dev/TASK3_LUA_GAMEPLAY_API_DESIGN.md)).
 - [x] Integrate Lua backend with Editor Play Mode and add lifecycle/error/isolation/sandbox tests (instruction and memory budgets, protected initialization, pcall/xpcall budget enforcement, text-only loading; CI run 46097066791 Success)
 - [x] Add Script Diagnostics window with Entity-aware diagnostics and scrollable message list (CI run 46101206269 Success)
 - [x] Add built-in Script Source Editor for text Script assets, with 64 KiB limit, explicit save/discard, dirty-state protection, external-file conflict detection, failure-safe reload, atomic save replacement, bounded external-file conflict reads and Play Mode write guard (Windows CI runs 46105718716 and 46110556033 Success)
@@ -99,6 +100,7 @@ EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, tes
 
 ## Phase 5 — Packaging and Quality
 - [x] Windows game export / runtime executable: standalone `ember_runtime` target, safe Windows export service, runtime DLL staging and manifest, Editor `File > Export Windows Game...` workflow (Windows CI #320–#329 Success; manual export/run checklist remains pending)
+- [ ] First EMBER Editor Tester Build after Task 3: package the Windows Editor as a downloadable ZIP containing the Editor `.exe` and required DLLs/dependencies; verify launch on a clean Windows machine without development tools, then provide the build and a tester checklist.
 - [x] Built-in Project Templates: Blank 2D and 2D Starter, atomic creation, default movement bindings and Editor New Project workflow (Windows CI #332–#336 Success)
 - [x] Automated tests executed in CI
 - [ ] Profiler
