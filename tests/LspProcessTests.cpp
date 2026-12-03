@@ -136,7 +136,7 @@ int RunFakeServer()
             if (uri.ends_with("/malformed.cpp"))
             {
                 outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
-                    {"result", nlohmann::json::array({{{"target", "file:///fixture/bad.hpp"}}})}};
+                    {"result", nlohmann::json::array({{{"range", "not-a-range"}, {"target", 42}}})}};
             }
             else
             {
@@ -371,10 +371,19 @@ int main(int argc, char** argv)
         "starts a document-link query with a deliberately malformed response");
     Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
         "completes the malformed document-link response");
+    if (!session.GetDocumentLinks().empty() ||
+        session.GetDocumentLinksError().find("malformed") == std::string::npos)
+        std::cerr << "[INFO] Malformed document-link payload outcome: links="
+                  << session.GetDocumentLinks().dump() << " error="
+                  << session.GetDocumentLinksError() << "\n";
     Check(session.GetDocumentLinks().empty() &&
         session.GetDocumentLinksError().find("malformed") != std::string::npos,
         "rejects malformed document-link items instead of exposing invalid graph data");
-    Check(session.RequestDocumentLinks(timeoutSourcePath),
+    const bool timeoutRequestStarted = session.RequestDocumentLinks(timeoutSourcePath);
+    if (!timeoutRequestStarted)
+        std::cerr << "[INFO] Timeout document-link request was rejected: "
+                  << session.GetDocumentLinksError() << "\n";
+    Check(timeoutRequestStarted,
         "starts a document-link query that intentionally never responds");
     Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
         "completes a stalled document-link query after its request timeout");
@@ -411,6 +420,13 @@ int main(int argc, char** argv)
         session.GetCallHierarchyItems()[0].value("name", std::string{}) == "selectedFunction",
         "stores the prepared call-hierarchy item");
 
+    if (session.GetCallHierarchyItems().empty())
+    {
+        Check(false, "call hierarchy preparation produced an item before indexing it");
+        session.Stop();
+        std::filesystem::remove_all(fixtureRoot, fixtureError);
+        return 1;
+    }
     const auto item = session.GetCallHierarchyItems()[0];
 
     Check(session.RequestCallHierarchy(1, 5),
