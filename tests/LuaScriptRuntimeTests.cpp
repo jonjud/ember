@@ -2,6 +2,7 @@
 #include "Engine/Resources/AssetRegistry.hpp"
 #include "Engine/Platform/InputMap.hpp"
 #include "Engine/Scene/Scene.hpp"
+#include "Engine/Physics/PhysicsComponents2D.hpp"
 #include "Engine/Scripting/LuaScriptRuntime.hpp"
 #include "Engine/Scripting/ScriptComponent.hpp"
 
@@ -127,6 +128,34 @@ end
     {
         std::ofstream script(root / "scripts" / "cache.lua", std::ios::binary);
         script << "function OnCreate() entity.set_local_position(11, 12) end\n";
+    }
+    {
+        std::ofstream script(root / "scripts" / "physics.lua");
+        script << R"lua(
+function OnCreate()
+    entity.set_rotation(0.75)
+    entity.set_scale(2, 3)
+    assert(math.abs(entity.get_rotation() - 0.75) < 0.0001,
+        "rotation uses the local Transform value in radians")
+    local sx, sy = entity.get_scale()
+    assert(math.abs(sx - 2) < 0.0001 and math.abs(sy - 3) < 0.0001,
+        "scale uses local dimensionless Transform values")
+    local hit = physics.raycast_closest(0, 50, 1, 0, 200)
+    assert(hit ~= nil and hit.entity_id == scene.find_entity(hit.entity_id).id,
+        "raycast returns a stable Entity ID snapshot")
+    assert(hit.point_x > 0 and hit.fraction > 0 and hit.fraction <= 1,
+        "raycast reports hit position and normalized fraction")
+    local overlaps = physics.overlap_aabb(0, 0, 200, 100)
+    assert(#overlaps >= 2 and overlaps[1] < overlaps[2],
+        "AABB overlap returns sorted unique Entity IDs")
+    local noHit = physics.raycast_closest(0, 500, 1, 0, 10)
+    assert(noHit == nil, "raycast returns nil when no body is hit")
+    local ok = pcall(function() physics.raycast_closest(0, 0, 0, 0, 10) end)
+    assert(not ok, "raycast rejects zero direction")
+    ok = pcall(function() physics.overlap_aabb(10, 10, 0, 0) end)
+    assert(not ok, "AABB overlap rejects inverted bounds")
+end
+)lua";
     }
     {
         std::ofstream script(root / "scripts" / "loop.lua");
@@ -273,7 +302,31 @@ end
     auto& invalidScript = invalidActor.AddComponent<ember::ScriptComponent>();
     invalidScript.scriptAssetId = "script-invalid";
 
+    ember::Scene physicsScene("Lua Physics Query Tests");
+    auto& queryActor = physicsScene.CreateEntity("Query Actor");
+    auto& queryBody = queryActor.AddComponent<ember::PhysicsBody2D>();
+    queryBody.type = ember::PhysicsBodyType2D::Static;
+    auto& queryCollider = queryActor.AddComponent<ember::ColliderSet2D>();
+    auto& queryShape = queryCollider.AddBoxCollider();
+    queryShape.halfExtents = {5.0F, 5.0F};
+    auto& target = physicsScene.CreateEntity("Target");
+    target.GetTransform().position = {50.0F, 50.0F};
+    auto& targetBody = target.AddComponent<ember::PhysicsBody2D>();
+    targetBody.type = ember::PhysicsBodyType2D::Static;
+    auto& targetCollider = target.AddComponent<ember::ColliderSet2D>();
+    auto& targetShape = targetCollider.AddBoxCollider();
+    targetShape.halfExtents = {10.0F, 10.0F};
+    auto& queryScript = queryActor.AddComponent<ember::ScriptComponent>();
+    queryScript.scriptAssetId = "script-physics";
+
     ember::LuaScriptRuntime runtime(assets);
+    physicsScene.Start(nullptr, &assets, &runtime);
+    Check(physicsScene.GetScriptInstanceCount() == 1,
+        "Lua physics query fixture creates its script instance");
+    Check(physicsScene.GetScriptDiagnostics().empty(),
+        "Lua Transform parity and physics query APIs accept valid input");
+    physicsScene.Stop();
+
     scene.Start(nullptr, &assets, &runtime);
     Check(scene.GetScriptInstanceCount() == 5,
         "Lua creates independent instances and rejects invalid source and mismatched languages");

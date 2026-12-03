@@ -547,6 +547,80 @@ struct LuaScriptRuntime::Instance
         return 0;
     }
 
+    static int PhysicsRaycastClosest(lua_State* state)
+    {
+        auto* instance = FromUpvalue(state);
+        if (instance == nullptr || instance->scene == nullptr || !instance->scene->IsStarted())
+            return luaL_error(state, "Physics Scene context is no longer active.");
+        const lua_Number originX = luaL_checknumber(state, 1);
+        const lua_Number originY = luaL_checknumber(state, 2);
+        const lua_Number directionX = luaL_checknumber(state, 3);
+        const lua_Number directionY = luaL_checknumber(state, 4);
+        const lua_Number maxDistance = luaL_checknumber(state, 5);
+        if (!std::isfinite(originX) || !std::isfinite(originY) ||
+            !std::isfinite(directionX) || !std::isfinite(directionY) ||
+            !std::isfinite(maxDistance) || maxDistance <= 0.0)
+            return luaL_error(state, "Raycast arguments must be finite and max_distance must be positive.");
+        const double directionLength = std::hypot(directionX, directionY);
+        if (!std::isfinite(directionLength) || directionLength <= 1.0e-8)
+            return luaL_error(state, "Raycast direction must be non-zero.");
+        const double distanceX = directionX / directionLength * maxDistance;
+        const double distanceY = directionY / directionLength * maxDistance;
+        if (!std::isfinite(distanceX) || !std::isfinite(distanceY) ||
+            std::abs(distanceX) > std::numeric_limits<float>::max() ||
+            std::abs(distanceY) > std::numeric_limits<float>::max())
+            return luaL_error(state, "Raycast translation is outside the supported range.");
+        const auto hit = instance->scene->RaycastClosest(
+            {static_cast<float>(originX), static_cast<float>(originY)},
+            {static_cast<float>(distanceX), static_cast<float>(distanceY)});
+        if (!hit) { lua_pushnil(state); return 1; }
+        lua_createtable(state, 0, 6);
+        lua_pushinteger(state, static_cast<lua_Integer>(hit->entity));
+        lua_setfield(state, -2, "entity_id");
+        lua_pushnumber(state, hit->point.x);
+        lua_setfield(state, -2, "point_x");
+        lua_pushnumber(state, hit->point.y);
+        lua_setfield(state, -2, "point_y");
+        lua_pushnumber(state, hit->normal.x);
+        lua_setfield(state, -2, "normal_x");
+        lua_pushnumber(state, hit->normal.y);
+        lua_setfield(state, -2, "normal_y");
+        lua_pushnumber(state, hit->fraction);
+        lua_setfield(state, -2, "fraction");
+        return 1;
+    }
+
+    static int PhysicsOverlapAABB(lua_State* state)
+    {
+        auto* instance = FromUpvalue(state);
+        if (instance == nullptr || instance->scene == nullptr || !instance->scene->IsStarted())
+            return luaL_error(state, "Physics Scene context is no longer active.");
+        const lua_Number minX = luaL_checknumber(state, 1);
+        const lua_Number minY = luaL_checknumber(state, 2);
+        const lua_Number maxX = luaL_checknumber(state, 3);
+        const lua_Number maxY = luaL_checknumber(state, 4);
+        if (!std::isfinite(minX) || !std::isfinite(minY) ||
+            !std::isfinite(maxX) || !std::isfinite(maxY) ||
+            minX > maxX || minY > maxY)
+            return luaL_error(state, "AABB bounds must be finite and min must not exceed max.");
+        if (std::abs(minX) > std::numeric_limits<float>::max() ||
+            std::abs(minY) > std::numeric_limits<float>::max() ||
+            std::abs(maxX) > std::numeric_limits<float>::max() ||
+            std::abs(maxY) > std::numeric_limits<float>::max())
+            return luaL_error(state, "AABB bounds are outside the supported range.");
+        const auto entities = instance->scene->OverlapAABB(
+            {static_cast<float>(minX), static_cast<float>(minY)},
+            {static_cast<float>(maxX), static_cast<float>(maxY)});
+        lua_createtable(state, static_cast<int>(entities.size()), 0);
+        lua_Integer index = 1;
+        for (const EntityId entityId : entities)
+        {
+            lua_pushinteger(state, static_cast<lua_Integer>(entityId));
+            lua_rawseti(state, -2, index++);
+        }
+        return 1;
+    }
+
     static int InputIsDown(lua_State* state)
     {
         const auto* instance = FromUpvalue(state);
@@ -720,6 +794,11 @@ struct LuaScriptRuntime::Instance
         lua_pushnumber(state, 0.0);
         lua_setfield(state, -2, "elapsed_seconds");
         lua_setglobal(state, "time");
+
+        lua_newtable(state);
+        SetClosure(state, "raycast_closest", PhysicsRaycastClosest, &instance);
+        SetClosure(state, "overlap_aabb", PhysicsOverlapAABB, &instance);
+        lua_setglobal(state, "physics");
 
         lua_newtable(state);
         SetClosure(state, "is_down", InputIsDown, &instance);

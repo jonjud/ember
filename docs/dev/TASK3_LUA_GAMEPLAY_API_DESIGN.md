@@ -103,7 +103,7 @@ Preserve the Task 9 contract:
 
 - `entity.get_position()` / `set_position(x, y)`: world-space, in Engine world units (pixels).
 - `entity.get_local_position()` / `set_local_position(x, y)`: local-space, in Engine world units (pixels).
-- Rotation is radians; scale is dimensionless.
+- Rotation is local-space radians; scale is local-space and dimensionless. World rotation/scale are not exposed because parented transform composition is not represented by this API.
 - Existing deprecated colon-style compatibility remains unchanged until its announced removal release.
 
 Add parity for safe transform fields:
@@ -132,8 +132,8 @@ local entities = physics.overlap_aabb(min_x, min_y, max_x, max_y)
 
 Recommended contract:
 
-- All coordinates and distances accepted by the Lua API are Engine world units (pixels); the host converts to/from PhysicsWorld meters internally.
-- Raycast direction and maximum distance semantics must be unambiguous; normalize direction in the host and reject zero/non-finite vectors.
+- All coordinates and distances accepted by the Lua API are Engine world units (pixels); the host delegates to Scene query helpers, which convert to/from PhysicsWorld meters internally.
+- Raycast direction is normalized by the host; maximum distance must be positive. Reject zero/non-finite vectors and invalid distances.
 - A hit result is a copied Lua table containing `entity_id`, `point_x`, `point_y`, `normal_x`, `normal_y` and `fraction`; it is a snapshot, not a live physics object.
 - AABB overlap returns a dense one-based array of Entity IDs in deterministic order.
 - Existing query filters are not exposed initially. Add a small filter options table only after the basic API is proven.
