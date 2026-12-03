@@ -29,7 +29,7 @@ Approved API design: [TASK3_LUA_GAMEPLAY_API_DESIGN.md](TASK3_LUA_GAMEPLAY_API_D
 - Slice 1 (PR #83): per-Scene time context, ID-backed Entity facades, Scene lookup and hierarchy read access. Merged.
 - Slice 2 (PR #84): Transform parity and safe physics queries. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
 - Slice 3 (PR #85): current-Entity AudioSource play/stop/status and validated UIButton click delivery to the owning script. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
-- Slice 4 (current): top-down arena sample project, API reference pages and step-by-step tutorial. Must validate project configuration, scene/script asset structure and automated Lua API fixtures. Manual Editor Play Mode remains a separate acceptance check.
+- Slice 4 (current implementation): experimental Top-down Arena project, six-Entity startup Scene, three Lua examples with asset metadata, Lua Gameplay API reference, guided walkthrough and Python structural validator wired into CTest. The sample remains marked experimental until manual Editor Play Mode acceptance. The automated validator does not claim to parse Lua or launch the Editor.
 - Slice 5: export/runtime verification for the sample project.
 
 Do not expose Lua VM types, raw Entity pointers, Box2D handles or structural Entity/Component mutation through this API. Keep the public ScriptRuntime boundary language-neutral and preserve script fault isolation.
