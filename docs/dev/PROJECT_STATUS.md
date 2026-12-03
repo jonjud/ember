@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 - Repository: [jonjud/ember](https://github.com/jonjud/ember)
 - Main integration branch: [develop](https://github.com/jonjud/ember/tree/develop)
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: Task 3 API design, PR #82 — [Design Task 3 Lua gameplay API and sample project](https://github.com/jonjud/ember/pull/82), squash merge `a38c8fc1d05c24e93bdd2385a8b0b48aa725ca0d`.
-- Current work: Task 3 Slice 1 implementation, PR #83 — [Add Lua time context and safe Entity lookup facades](https://github.com/jonjud/ember/pull/83). CI is in progress; do not mark this slice complete until all three checks pass.
+- Latest merged work: Task 3 Slice 2, PR #84 — [Expose Lua Transform parity and physics queries](https://github.com/jonjud/ember/pull/84), squash merge `f5151cead24b6632727c25ccffffc7ba44b39d60`.
+- Current work: Task 3 Slice 3 — AudioSource controls and validated UI Button callback bridge (implementation in progress on `feature/task3-audio-ui-callback-bridge`).
 
 ## Completed roadmap work
 
@@ -26,9 +26,9 @@ This is an internal handoff note. User-facing documentation is listed in [the Do
 
 Approved API design: [TASK3_LUA_GAMEPLAY_API_DESIGN.md](TASK3_LUA_GAMEPLAY_API_DESIGN.md).
 
-- Slice 1 (PR #83): per-Scene time context, ID-backed Entity facades, Scene lookup and hierarchy read access. Automated validation pending.
-- Slice 2: Transform parity and safe physics queries.
-- Slice 3: AudioSource controls and UI Button callback bridge.
+- Slice 1 (PR #83): per-Scene time context, ID-backed Entity facades, Scene lookup and hierarchy read access. Merged.
+- Slice 2 (PR #84): Transform parity and safe physics queries. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
+- Slice 3 (current): current-Entity AudioSource play/stop/status and validated UIButton click delivery to the owning script.
 - Slice 4: top-down arena sample project and detailed usage documentation.
 - Slice 5: export/runtime verification for the sample project.
 

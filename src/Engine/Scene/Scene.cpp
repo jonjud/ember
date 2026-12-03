@@ -845,7 +845,7 @@ bool Scene::IsAudioSourcePlaying(EntityId entity) const noexcept
 
 bool Scene::DispatchUIButtonClicked(EntityId entityId) noexcept
 {
-    if (!m_started) return false;
+    if (!m_started || m_updating || m_stopping) return false;
     Entity* entity = FindEntity(entityId);
     if (entity == nullptr || !entity->IsActive()) return false;
 
@@ -854,8 +854,49 @@ bool Scene::DispatchUIButtonClicked(EntityId entityId) noexcept
         !button->IsConfigurationValid())
         return false;
 
+    // Treat click delivery like an update callback: Stop() is deferred until
+    // every active callback has unwound, so script VM and component storage stay valid.
+    m_updating = true;
     entity->DispatchUIButtonClicked(m_componentDiagnostics);
+
+    if (!m_stopRequested && m_scriptRuntime != nullptr)
+    {
+        for (auto& instance : m_scriptInstances)
+        {
+            if (instance.entity != entityId || instance.faulted ||
+                instance.component == nullptr || !instance.component->enabled)
+                continue;
+            try
+            {
+                std::string error;
+                if (!m_scriptRuntime->InvokeOnUIButtonClicked(instance.handle, &error))
+                {
+                    instance.faulted = true;
+                    m_scriptDiagnostics.push_back("Entity \"" + entity->GetName() + "\" (" +
+                        std::to_string(entityId) + ") script '" + instance.component->scriptAssetId +
+                        "' OnUIButtonClicked failed: " +
+                        (error.empty() ? "backend reported failure; instance disabled." : error));
+                }
+            }
+            catch (const std::exception& exception)
+            {
+                instance.faulted = true;
+                m_scriptDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                    " script OnUIButtonClicked threw: " + exception.what());
+            }
+            catch (...)
+            {
+                instance.faulted = true;
+                m_scriptDiagnostics.push_back("Entity " + std::to_string(entityId) +
+                    " script OnUIButtonClicked threw an unknown exception.");
+            }
+            if (m_stopRequested) break;
+        }
+    }
+
+    m_updating = false;
     FlushDiagnosticsToLogger();
+    if (m_stopRequested) Stop();
     return true;
 }
 

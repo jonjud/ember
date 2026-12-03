@@ -38,6 +38,8 @@ public:
     [[nodiscard]] bool InvokeOnUpdate(
         ScriptInstanceHandle instance, const ScriptExecutionContext& context,
         std::string* error = nullptr) override;
+    [[nodiscard]] bool InvokeOnUIButtonClicked(
+        ScriptInstanceHandle instance, std::string* error = nullptr) override;
     void InvokeOnDestroy(ScriptInstanceHandle instance, Entity& owner) noexcept override;
 
 private:

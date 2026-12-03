@@ -621,6 +621,36 @@ struct LuaScriptRuntime::Instance
         return 1;
     }
 
+    static int AudioPlay(lua_State* state)
+    {
+        const auto* instance = FromUpvalue(state);
+        const bool played = instance != nullptr && instance->owner != nullptr &&
+            instance->scene != nullptr && instance->scene->IsStarted() &&
+            instance->scene->PlayAudioSource(instance->owner->GetId());
+        lua_pushboolean(state, played);
+        return 1;
+    }
+
+    static int AudioStop(lua_State* state)
+    {
+        const auto* instance = FromUpvalue(state);
+        const bool stopped = instance != nullptr && instance->owner != nullptr &&
+            instance->scene != nullptr && instance->scene->IsStarted() &&
+            instance->scene->StopAudioSource(instance->owner->GetId());
+        lua_pushboolean(state, stopped);
+        return 1;
+    }
+
+    static int AudioIsPlaying(lua_State* state)
+    {
+        const auto* instance = FromUpvalue(state);
+        const bool playing = instance != nullptr && instance->owner != nullptr &&
+            instance->scene != nullptr && instance->scene->IsStarted() &&
+            instance->scene->IsAudioSourcePlaying(instance->owner->GetId());
+        lua_pushboolean(state, playing);
+        return 1;
+    }
+
     static int InputIsDown(lua_State* state)
     {
         const auto* instance = FromUpvalue(state);
@@ -799,6 +829,12 @@ struct LuaScriptRuntime::Instance
         SetClosure(state, "raycast_closest", PhysicsRaycastClosest, &instance);
         SetClosure(state, "overlap_aabb", PhysicsOverlapAABB, &instance);
         lua_setglobal(state, "physics");
+
+        lua_newtable(state);
+        SetClosure(state, "play", AudioPlay, &instance);
+        SetClosure(state, "stop", AudioStop, &instance);
+        SetClosure(state, "is_playing", AudioIsPlaying, &instance);
+        lua_setglobal(state, "audio");
 
         lua_newtable(state);
         SetClosure(state, "is_down", InputIsDown, &instance);
@@ -1133,6 +1169,15 @@ bool LuaScriptRuntime::InvokeOnUpdate(
     if (instance == nullptr || instance->owner != &context.entity)
         return Fail(error, "Lua script instance handle does not belong to this Entity.");
     return CallCallback(*instance, "OnUpdate", context.deltaSeconds, &context.input, error);
+}
+
+bool LuaScriptRuntime::InvokeOnUIButtonClicked(
+    ScriptInstanceHandle handle, std::string* error)
+{
+    Instance* instance = FindInstance(handle);
+    if (instance == nullptr || instance->owner == nullptr)
+        return Fail(error, "Lua script instance handle is no longer available.");
+    return CallCallback(*instance, "OnUIButtonClicked", 0.0F, nullptr, error);
 }
 
 void LuaScriptRuntime::InvokeOnDestroy(ScriptInstanceHandle handle, Entity& owner) noexcept

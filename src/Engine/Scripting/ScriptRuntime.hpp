@@ -53,6 +53,13 @@ public:
     [[nodiscard]] virtual bool InvokeOnUpdate(
         ScriptInstanceHandle instance, const ScriptExecutionContext& context,
         std::string* error = nullptr) = 0;
+    // Optional event callback; backends without UI event support remain compatible.
+    [[nodiscard]] virtual bool InvokeOnUIButtonClicked(
+        ScriptInstanceHandle, std::string* error = nullptr)
+    {
+        if (error != nullptr) error->clear();
+        return true;
+    }
     virtual void InvokeOnDestroy(ScriptInstanceHandle instance, Entity& owner) noexcept = 0;
 };
 } // namespace ember
