@@ -38,8 +38,9 @@ void InputTextWithHint(const char* label, const char* hint, std::string& value)
 void EditorCodeRelationshipGraphPanel::Draw(
     bool& showGraph, ClangdSession* clangdSession,
     int& queryLine, int& queryCharacter, int& selectedSymbol,
-    bool& awaitingCalls, bool& incomingPending, bool& outgoingPending,
-    bool& requestHadFailure, std::string& selectedNodeId, std::string& symbolFilter,
+    bool& awaitingCalls, bool& incomingPending, bool& outgoingPending, bool& definitionPending,
+    bool& requestHadFailure, std::string& selectedNodeId, std::string& selectedDefinitionId,
+    std::string& symbolFilter,
     std::unordered_set<std::string>& collapsedNodes, float& zoom, float& panX, float& panY,
     std::string& status, nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph)
 {
@@ -72,6 +73,8 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 preparedItem = nlohmann::json();
                 selectedSymbol = 0;
                 selectedNodeId.clear();
+                selectedDefinitionId.clear();
+                definitionPending = false;
                 collapsedNodes.clear();
                 symbolFilter.clear();
                 awaitingCalls = false;
@@ -95,12 +98,16 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 preparedItem = item;
                 incomingPending = clangdSession->RequestIncomingCalls(item);
                 outgoingPending = clangdSession->RequestOutgoingCalls(item);
-                requestHadFailure = !incomingPending || !outgoingPending;
+                definitionPending = clangdSession->RequestDefinition(item);
+                selectedDefinitionId.clear();
+                requestHadFailure = !incomingPending || !outgoingPending || !definitionPending;
                 if (!incomingPending)
                     (void)codeGraph.AddIncomingCalls(item, nlohmann::json::array(), CodeGraphCoverage::Partial);
                 if (!outgoingPending)
                     (void)codeGraph.AddOutgoingCalls(item, nlohmann::json::array(), CodeGraphCoverage::Partial);
-                awaitingCalls = incomingPending || outgoingPending;
+                if (!definitionPending)
+                    (void)codeGraph.AddDefinitionLocations(item, nlohmann::json::array(), CodeGraphCoverage::Partial);
+                awaitingCalls = incomingPending || outgoingPending || definitionPending;
                 status = awaitingCalls ? "Loading call relationships..." :
                     clangdSession->GetCallHierarchyError();
             };
@@ -151,7 +158,17 @@ void EditorCodeRelationshipGraphPanel::Draw(
                     requestHadFailure = true;
                 outgoingPending = false;
             }
-            if (awaitingCalls && !incomingPending && !outgoingPending)
+            if (definitionPending && clangdSession->IsDefinitionComplete())
+            {
+                const CodeGraphCoverage coverage = clangdSession->GetDefinitionError().empty()
+                    ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                if (coverage == CodeGraphCoverage::Partial) requestHadFailure = true;
+                if (!codeGraph.AddDefinitionLocations(
+                    preparedItem, clangdSession->GetDefinitions(), coverage))
+                    requestHadFailure = true;
+                definitionPending = false;
+            }
+            if (awaitingCalls && !incomingPending && !outgoingPending && !definitionPending)
             {
                 awaitingCalls = false;
                 status = requestHadFailure
@@ -424,6 +441,38 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 if (ImGui::Button("Open Source Location"))
                     (void)SDL_OpenURL(selectedNode->second.uri.c_str());
             }
+            ImGui::SeparatorText("Definitions");
+            std::size_t selectedDefinitionCount = 0;
+            for (const auto& [id, definition] : codeGraph.GetDefinitions())
+            {
+                if (definition.symbolId != selectedNodeId) continue;
+                ++selectedDefinitionCount;
+                const std::string label = definition.uri + "  (" +
+                    std::to_string(definition.selectionRange.start.line + 1) + ":" +
+                    std::to_string(definition.selectionRange.start.character + 1) + ")";
+                if (ImGui::Selectable(label.c_str(), selectedDefinitionId == id))
+                    selectedDefinitionId = id;
+                if (selectedDefinitionId == id)
+                    ImGui::TextDisabled("Range: %d:%d - %d:%d | clangd LSP definition",
+                        definition.range.start.line + 1,
+                        definition.range.start.character + 1,
+                        definition.range.end.line + 1,
+                        definition.range.end.character + 1);
+            }
+            if (selectedDefinitionCount == 0)
+                ImGui::TextDisabled("No definition locations returned for the selected symbol.");
+            const auto selectedDefinition = codeGraph.GetDefinitions().find(selectedDefinitionId);
+            const bool hasSelectedDefinition = selectedDefinition != codeGraph.GetDefinitions().end() &&
+                selectedDefinition->second.symbolId == selectedNodeId;
+            ImGui::BeginDisabled(!hasSelectedDefinition);
+            if (ImGui::Button("Open Definition Location"))
+                (void)SDL_OpenURL(selectedDefinition->second.uri.c_str());
+            ImGui::EndDisabled();
+            ImGui::TextDisabled("Definition coverage: %s",
+                codeGraph.GetDefinitionCoverage() == CodeGraphCoverage::Complete ? "complete" :
+                codeGraph.GetDefinitionCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried");
+            if (!clangdSession->GetDefinitionError().empty())
+                ImGui::TextWrapped("Definition query: %s", clangdSession->GetDefinitionError().c_str());
             ImGui::SeparatorText("Call Edges");
             if (codeGraph.GetEdges().empty()) ImGui::TextDisabled("No call edges returned yet.");
             for (const auto& [id, edge] : codeGraph.GetEdges())
@@ -438,11 +487,13 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 ImGui::TextWrapped("Incoming query: %s", clangdSession->GetIncomingCallsError().c_str());
             if (!clangdSession->GetOutgoingCallsError().empty())
                 ImGui::TextWrapped("Outgoing query: %s", clangdSession->GetOutgoingCallsError().c_str());
-            ImGui::TextDisabled("Coverage: incoming %s | outgoing %s",
+            ImGui::TextDisabled("Coverage: incoming %s | outgoing %s | definitions %s",
                 codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Complete ? "complete" :
                 codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",
                 codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Complete ? "complete" :
-                codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried");
+                codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",
+                codeGraph.GetDefinitionCoverage() == CodeGraphCoverage::Complete ? "complete" :
+                codeGraph.GetDefinitionCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried");
         }
     }
     ImGui::End();
