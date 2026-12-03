@@ -78,6 +78,12 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 selectedNodeId.clear();
                 selectedDefinitionId.clear();
                 definitionPending = false;
+                typeHierarchyPending = false;
+                supertypesPending = false;
+                subtypesPending = false;
+                typeHierarchySymbolId.clear();
+                typeHierarchySourceItem = nlohmann::json();
+                typeHierarchyPreparedItem = nlohmann::json();
                 collapsedNodes.clear();
                 symbolFilter.clear();
                 awaitingCalls = false;
@@ -267,9 +273,10 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 !typeHierarchyPending && !supertypesPending && !subtypesPending)
             {
                 awaitingCalls = false;
-                status = requestHadFailure
-                    ? "Graph expanded with partial semantic-query coverage. Check the clangd response and coverage indicators."
-                    : "Graph expanded. Empty results mean no calls were returned for this query, not project-wide completeness.";
+                if (status != "No type symbol found at that source position.")
+                    status = requestHadFailure
+                        ? "Graph updated with partial semantic-query coverage. Check the clangd response and coverage indicators."
+                        : "Graph relationships loaded. Empty results are limited to the selected symbol query.";
             }
 
             if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());

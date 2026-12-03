@@ -245,7 +245,27 @@ PR #96 was squash-merged as
 [47104894301](https://github.com/jonjud/ember/actions/runs/47104894301)
 passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 
-## Next candidate: compiler-aware inheritance relationships
+## Compiler-aware inheritance relationships (PR #98 — implementation in progress)
+
+The current feature branch adds optional LSP type-hierarchy support and direct
+base/derived relationships to Graph Explorer.
+
+Implementation scope:
+- Detect the server's `typeHierarchyProvider` capability and request
+  `textDocument/prepareTypeHierarchy`, `typeHierarchy/supertypes` and
+  `typeHierarchy/subtypes` only when supported.
+- Preserve the complete returned TypeHierarchyItem, including opaque server
+  data, when issuing follow-up requests.
+- Keep inheritance edges separate from call edges, with
+  `ClangdTypeHierarchy` provenance and independent per-symbol base/derived
+  coverage.
+- Add deterministic fake-server coverage and a real-clangd fixture with
+  Animal, Dog and Cat types.
+
+CI verification and maintainer UI verification are pending. Do not mark this
+slice complete until Windows Debug, Windows Release and Linux Clang ASan + UBSan
+pass. The first slice remains limited to direct relationships; it does not add
+bulk project indexing or stable cross-revision symbol identity.
 
 The next semantic-coverage slice should investigate optional LSP type hierarchy
 support and, only when the configured server advertises the capability, query
