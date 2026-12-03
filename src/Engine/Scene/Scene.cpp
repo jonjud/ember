@@ -110,6 +110,7 @@ void Scene::MoveFrom(Scene&& other) noexcept
     m_physicsContactEvents = std::move(other.m_physicsContactEvents);
     m_activeContactCounts = std::move(other.m_activeContactCounts);
     m_physicsAccumulator = other.m_physicsAccumulator;
+    m_elapsedSeconds = other.m_elapsedSeconds;
     other.m_audioEngine = nullptr;
     other.m_scriptRuntime = nullptr;
     other.m_scriptRuntimeInitialized = false;
@@ -123,6 +124,7 @@ void Scene::MoveFrom(Scene&& other) noexcept
     other.m_stopRequested = false;
     other.m_clearRequested = false;
     other.m_physicsAccumulator = 0.0F;
+    other.m_elapsedSeconds = 0.0F;
 }
 
 void Scene::SetName(std::string name) { m_name = std::move(name); }
@@ -570,6 +572,7 @@ void Scene::Start(AudioEngine* audioEngine, const AssetRegistry* assets,
     if (m_started || m_starting || m_stopping) return;
     m_started = true;
     m_starting = true;
+    m_elapsedSeconds = 0.0F;
     m_stopRequested = false;
     m_audioEngine = audioEngine;
     m_scriptDiagnostics.clear();
@@ -872,6 +875,7 @@ void Scene::UpdateInternal(float deltaSeconds, const InputActionState* input) no
         return;
     m_updating = true;
     const float safeDeltaSeconds = std::max(0.0F, deltaSeconds);
+    m_elapsedSeconds += safeDeltaSeconds;
     static const InputActionState emptyInput{};
     const InputActionState& scriptInput = input != nullptr ? *input : emptyInput;
     for (auto& [id, entity] : m_entities)
