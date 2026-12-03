@@ -101,6 +101,17 @@ int main()
     const auto sourcePath = fixtureRoot / "call_hierarchy.cpp";
     const auto headerPath = fixtureRoot / "symbols.hpp";
     const auto databasePath = fixtureRoot / "compile_commands.json";
+    const auto nestedDirectory = fixtureRoot / "include" / "nested";
+    const auto nestedHeaderPath = nestedDirectory / "first.hpp";
+    const auto leafHeaderPath = nestedDirectory / "leaf.hpp";
+    const auto enabledHeaderPath = fixtureRoot / "conditional_enabled.hpp";
+    const auto disabledHeaderPath = fixtureRoot / "conditional_disabled.hpp";
+    const auto variantADirectory = fixtureRoot / "variant-a";
+    const auto variantBDirectory = fixtureRoot / "variant-b";
+    const auto variantAHeaderPath = variantADirectory / "variant.hpp";
+    const auto variantBHeaderPath = variantBDirectory / "variant.hpp";
+    const auto variantASourcePath = fixtureRoot / "variant_a.cpp";
+    const auto variantBSourcePath = fixtureRoot / "variant_b.cpp";
     {
         // call_hierarchy.cpp (0-based): 0 include, 1 int callee, 2 double callee,
         // 3 caller, 4 callerOverload, 5 declaredInHeader.
@@ -108,6 +119,11 @@ int main()
         header << "int declaredInHeader(int value);\n";
         std::ofstream source(sourcePath, std::ios::binary);
         source << "#include \"symbols.hpp\"\n"
+                  "#include \"nested/first.hpp\"\n"
+                  "#include <vector>\n"
+                  "#include \"missing_include.hpp\"\n"
+                  "#if EMBER_FEATURE\n#include \"conditional_enabled.hpp\"\n"
+                  "#else\n#include \"conditional_disabled.hpp\"\n#endif\n"
                   "int callee(int value) { return value; }\n"
                   "double callee(double value) { return value; }\n"
                   "int caller() { return callee(7); }\n"
@@ -116,17 +132,52 @@ int main()
                   "struct Animal { virtual ~Animal() = default; };\n"
                   "struct Dog : Animal {};\n"
                   "struct Cat : Animal {};\n";
+        std::filesystem::create_directories(nestedDirectory, error);
+        std::filesystem::create_directories(variantADirectory, error);
+        std::filesystem::create_directories(variantBDirectory, error);
+        std::ofstream nestedHeader(nestedHeaderPath, std::ios::binary);
+        nestedHeader << "#pragma once\n#include \"leaf.hpp\"\n";
+        std::ofstream leafHeader(leafHeaderPath, std::ios::binary);
+        leafHeader << "#pragma once\nstruct NestedLeaf {};\n";
+        std::ofstream enabledHeader(enabledHeaderPath, std::ios::binary);
+        enabledHeader << "#pragma once\nstruct EnabledFeature {};\n";
+        std::ofstream disabledHeader(disabledHeaderPath, std::ios::binary);
+        disabledHeader << "#pragma once\nstruct DisabledFeature {};\n";
+        std::ofstream variantAHeader(variantAHeaderPath, std::ios::binary);
+        variantAHeader << "#pragma once\nstruct VariantA {};\n";
+        std::ofstream variantBHeader(variantBHeaderPath, std::ios::binary);
+        variantBHeader << "#pragma once\nstruct VariantB {};\n";
+        std::ofstream variantASource(variantASourcePath, std::ios::binary);
+        variantASource << "#include \"variant.hpp\"\nVariantA makeA();\n";
+        std::ofstream variantBSource(variantBSourcePath, std::ios::binary);
+        variantBSource << "#include \"variant.hpp\"\nVariantB makeB();\n";
         std::ofstream database(databasePath, std::ios::binary);
         database << nlohmann::json::array({
             {
                 {"directory", fixtureRoot.string()},
                 {"file", sourcePath.string()},
                 {"arguments", nlohmann::json::array({
-                    "clang++", "-std=c++20", "-c", sourcePath.string(), "-o", "fixture.o"
+                    "clang++", "-std=c++20", "-DEMBER_FEATURE=1", "-Iinclude", "-c", sourcePath.string(), "-o", "fixture.o"
+                })}
+            },
+            {
+                {"directory", fixtureRoot.string()},
+                {"file", variantASourcePath.string()},
+                {"arguments", nlohmann::json::array({
+                    "clang++", "-std=c++20", "-Ivariant-a", "-c", variantASourcePath.string(), "-o", "variant-a.o"
+                })}
+            },
+            {
+                {"directory", fixtureRoot.string()},
+                {"file", variantBSourcePath.string()},
+                {"arguments", nlohmann::json::array({
+                    "clang++", "-std=c++20", "-Ivariant-b", "-c", variantBSourcePath.string(), "-o", "variant-b.o"
                 })}
             }
         }).dump(2);
-        if (!header || !source || !database)
+        if (!header || !source || !database || !nestedHeader || !leafHeader ||
+            !enabledHeader || !disabledHeader || !variantAHeader || !variantBHeader ||
+            !variantASource || !variantBSource)
         {
             std::cerr << "[FAIL] Could not write clangd fixture files.\n";
             std::filesystem::remove_all(fixtureRoot, error);
@@ -153,9 +204,68 @@ int main()
                 "real clangd advertises textDocument/definition capability");
             Check(session.SupportsTypeHierarchy(),
                 "real clangd advertises type-hierarchy capability");
+            Check(session.SupportsDocumentLinks(),
+                "real clangd advertises textDocument/documentLink capability");
 
             const std::string headerUri = FileUriForTest(headerPath);
             const std::string sourceUri = FileUriForTest(sourcePath);
+
+            auto hasTarget = [](const nlohmann::json& links, const std::string& suffix) {
+                for (const auto& link : links)
+                    if (link.is_object() && link.contains("target") && link["target"].is_string() &&
+                        link["target"].get<std::string>().ends_with(suffix))
+                        return true;
+                return false;
+            };
+            auto hasTargetContaining = [](const nlohmann::json& links, const std::string& part) {
+                for (const auto& link : links)
+                    if (link.is_object() && link.contains("target") && link["target"].is_string() &&
+                        link["target"].get<std::string>().find(part) != std::string::npos)
+                        return true;
+                return false;
+            };
+            Check(session.RequestDocumentLinks(sourcePath),
+                "requests resolved document links for the opened translation unit");
+            const bool sourceLinksReady = PumpUntil(session, [&] {
+                return session.AreDocumentLinksComplete();
+            }, std::chrono::seconds(7));
+            Check(sourceLinksReady && session.GetDocumentLinksUri() == sourceUri,
+                "records completed per-document coverage for the requested source URI");
+            if (sourceLinksReady) {
+                Check(hasTarget(session.GetDocumentLinks(), "/symbols.hpp") &&
+                    hasTarget(session.GetDocumentLinks(), "/nested/first.hpp"),
+                    "returns direct project-header targets from the source file");
+                Check(hasTarget(session.GetDocumentLinks(), "/conditional_enabled.hpp") &&
+                    !hasTarget(session.GetDocumentLinks(), "/conditional_disabled.hpp"),
+                    "resolves the active conditional include using the translation-unit compile flags");
+                Check(!hasTarget(session.GetDocumentLinks(), "/missing_include.hpp"),
+                    "does not invent a target for an unresolved include");
+                Check(hasTargetContaining(session.GetDocumentLinks(), "/vector"),
+                    "returns a resolved system-header target when clangd provides one");
+            }
+
+            Check(session.RequestDocumentLinks(nestedHeaderPath),
+                "opens a nested project header and requests its document links");
+            const bool nestedLinksReady = PumpUntil(session, [&] {
+                return session.AreDocumentLinksComplete();
+            }, std::chrono::seconds(7));
+            Check(nestedLinksReady && hasTarget(session.GetDocumentLinks(), "/leaf.hpp"),
+                "returns the nested header-to-leaf direct include relationship");
+
+            Check(session.RequestDocumentLinks(variantASourcePath),
+                "requests document links using the first translation unit compile configuration");
+            const bool variantALinksReady = PumpUntil(session, [&] {
+                return session.AreDocumentLinksComplete();
+            }, std::chrono::seconds(7));
+            Check(variantALinksReady && hasTargetContaining(session.GetDocumentLinks(), "/variant-a/variant.hpp"),
+                "resolves a shared include spelling through the first translation unit include path");
+            Check(session.RequestDocumentLinks(variantBSourcePath),
+                "requests document links using the second translation unit compile configuration");
+            const bool variantBLinksReady = PumpUntil(session, [&] {
+                return session.AreDocumentLinksComplete();
+            }, std::chrono::seconds(7));
+            Check(variantBLinksReady && hasTargetContaining(session.GetDocumentLinks(), "/variant-b/variant.hpp"),
+                "resolves the same include spelling to a different target under another compile configuration");
             const nlohmann::json declarationItem = {
                 {"uri", headerUri},
                 {"selectionRange", {{"start", {{"line", 0}, {"character", 4}}}}}
