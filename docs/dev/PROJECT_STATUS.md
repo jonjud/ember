@@ -7,8 +7,9 @@ This is an internal handoff note. User-facing documentation is listed in the Doc
 - Repository: https://github.com/jonjud/ember
 - Main integration branch: develop
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: PR #88 — first Windows Editor tester build, squash merge 472e4f26a9d6d4d1f2cc67bfd3763e07b8809787. The maintainer downloaded and manually exercised the Editor; basic Editor workflows and Lua Player movement were confirmed.
-- Current work: bundle the Top-down Arena learning project inside the Windows Editor tester ZIP so users do not need a separate repository download.
+- Latest merged work: PR #90 — bundle the Top-down Arena learning project inside the Windows Editor tester ZIP, squash merge 2359a453c5ffd929846dcbb95986de193175aff3. PR CI passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Previous delivery: PR #88 — first Windows Editor tester build, squash merge 472e4f26a9d6d4d1f2cc67bfd3763e07b8809787. The maintainer downloaded and manually exercised the Editor; basic Editor workflows and Lua Player movement were confirmed.
+- Current direction: continue the existing core roadmap and tester acceptance work; schedule the dedicated Polishing UI/UX milestone at an appropriate stable point.
 
 ## Completed roadmap work
 
@@ -46,11 +47,26 @@ PR #88 merged the first Windows Editor tester package:
 - [x] Maintainer launched the downloaded Editor and confirmed basic Editor workflows.
 - [ ] Verify first launch on a clean Windows machine without development tools installed.
 
-The maintainer reported the initial tester build did not include the Top-down Arena sample. The current follow-up packages it under `examples/Top-down Arena/` and extends CI validation to require all sample files. See FIRST_EDITOR_TESTER_BUILD.md. The sample's Script components still require manual assignment in the current Scene format.
+The initial tester build did not include the Top-down Arena sample. PR #90 now packages it under `examples/Top-down Arena/` and extends CI validation to require the project, Scene, Lua scripts, asset metadata and README. See FIRST_EDITOR_TESTER_BUILD.md. The sample's Script components still require manual assignment in the current Scene format. The maintainer confirmed Player Lua movement works after manual Script assignment; this does not yet verify all sample features.
 
-## UX backlog
+## Milestone — Polishing UI/UX
 
-GitHub Issue #89 tracks future improvements: simplify distribution, improve UI readability, add context menus and code-editor tabs, improve default docking behavior, and distinguish Editing from Play Mode. Do not interrupt current packaging and runtime verification work to redesign the UI.
+GitHub Issue #91 is the dedicated Polishing UI/UX milestone. It consolidates and expands the original tester feedback in Issue #89.
+
+Scope:
+- Improve visual clarity, typography, selected/highlight states, spacing and DPI behavior.
+- Add familiar context menus and panel focus/maximize interactions.
+- Establish a useful default dock/tab layout while preserving user customization.
+- Add open-script tabs beside the code editor.
+- Clearly separate Editing and Play Mode, including input routing and return-to-editing behavior.
+- Improve first-time onboarding and make sample projects runnable with minimal setup.
+- Investigate single-EXE distribution or a cleaner app-like package without removing required dependencies, assets, licenses or documentation.
+
+Acceptance criteria and sequencing are tracked in Issue #91. Schedule this as a dedicated future milestone after current core roadmap and sample/runtime verification work reaches a stable point. Implement it as small, independently reviewable PRs rather than a wholesale UI rewrite.
+
+## UX feedback source
+
+GitHub Issue #89 preserves the original tester observations. Keep it linked to Milestone Issue #91; do not lose the individual feedback while planning the milestone.
 
 ## Manual verification still required
 
