@@ -7,7 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in the Doc
 - Repository: https://github.com/jonjud/ember
 - Main integration branch: develop
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: PR #90 — bundle the Top-down Arena learning project inside the Windows Editor tester ZIP, squash merge 2359a453c5ffd929846dcbb95986de193175aff3. PR CI passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Latest merged work: PR #93 — validate real clangd call-hierarchy integration, squash merge 22bf83341ad07d97c12db27428c516e55fdda63. Post-merge `develop` CI run 47059425805 passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Previous merged work: PR #90 — bundle the Top-down Arena learning project inside the Windows Editor tester ZIP, squash merge 2359a453c5ffd929846dcbb95986de193175aff3. PR CI passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 - Previous delivery: PR #88 — first Windows Editor tester build, squash merge 472e4f26a9d6d4d1f2cc67bfd3763e07b8809787. The maintainer downloaded and manually exercised the Editor; basic Editor workflows and Lua Player movement were confirmed.
 - Current direction: continue the existing core roadmap and tester acceptance work; schedule the dedicated Polishing UI/UX milestone at an appropriate stable point.
 
@@ -84,7 +85,7 @@ Do not mark these complete until the maintainer confirms them.
 
 ## Known gaps
 
-- The Code Relationship Graph is an Editor-side prototype. clangd is optional; semantic coverage, overload/declaration identity and complete project-wide relationships are not guaranteed.
+- The Code Relationship Graph is an Editor-side prototype. clangd is optional; PR #93 validated real clangd incoming-call results for two overloaded fixture functions on Linux, with distinct source selection ranges. This does not establish stable cross-revision symbol identity, declaration/definition links, or complete project-wide relationships.
 - Native C++ game-code build workflow is not yet complete.
 - Profiler and EMBER Art Studio are not yet implemented.
 - CI currently covers Windows Debug, Windows Release and Linux Clang ASan + UBSan. Do not advertise untested platforms.

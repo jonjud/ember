@@ -184,7 +184,22 @@ requests in the same way.
 The deterministic fake-server tests cover timeout, unexpected process exit and
 malformed LSP framing while a call-hierarchy request is pending. The malformed
 frame test verifies that the session fails and the outstanding query completes
-with the codec error rather than remaining pending until timeout. This is
-session regression coverage, not proof that a real clangd binary or its
-background index has been validated. Real-tool integration and
-indexing-progress verification remain open.
+with the codec error rather than remaining pending until timeout.
+
+### Real clangd integration validation (PR #93)
+
+A Linux CI integration fixture now launches the installed clangd binary against
+a small C++ project and verifies incoming-call hierarchy results for two
+overloaded functions. The fixture confirms that each overload resolves to the
+expected caller and that both overloads retain distinct `selectionRange` values
+in the same source URI. The CI job installs clangd 18.1.3 and the post-merge
+`develop` workflow passed on Windows Debug, Windows Release and Linux Clang
+ASan + UBSan (run 47059425805).
+
+The tested clangd build does not implement
+`callHierarchy/outgoingCalls` (`-32601: method not found`), so the real-tool
+fixture deliberately validates incoming calls rather than asserting unsupported
+behavior. Outgoing-call handling remains covered by deterministic session/model
+tests. This integration result validates real-tool interoperability for the
+specific fixture; it does not prove complete project indexing, declaration /
+definition identity, or cross-revision stable symbol IDs.
