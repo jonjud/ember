@@ -52,3 +52,5 @@ Do not mark these complete until the maintainer confirms them.
 ## Verification policy
 
 CI success confirms only the tested build and automated tests. It does not establish interactive Editor, export-on-another-machine, DPI, or physical audio-device verification. Record those separately and link the relevant checklist.
+
+Task 5 progress: PR #79 merged (project and asset lifecycle extraction). The Inspector multi-selection workflow is being split into its own translation unit next.
