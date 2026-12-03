@@ -225,7 +225,7 @@ A built-in pixel-art and sprite-animation workspace inspired by the workflow of 
 - [x] Add isolated automated tests for valid entries, path resolution, optional output metadata and malformed input.
 - [ ] Integrate Clang tooling/AST parsing; do not label compilation metadata as semantic relationships.
 - [ ] Add stable symbol identities, source ranges and provenance-tagged semantic edges.
-- [x] Add optional clangd `textDocument/definition` lookup and validate header declaration → source definition results; retain validated Location / LocationLink targets in the graph data model.
+- [ ] Add optional clangd `textDocument/definition` lookup and validate header declaration → source definition results; retain validated Location / LocationLink targets in the graph data model.
 - [ ] Render definition links and source navigation in the Editor Graph Explorer; do not claim cross-revision stable identity from URI/range locations.
 
 
