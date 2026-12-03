@@ -76,8 +76,10 @@ int main()
     const auto databasePath = fixtureRoot / "compile_commands.json";
     {
         std::ofstream source(sourcePath, std::ios::binary);
-        source << "int callee() { return 7; }\n"
-                  "int caller() { return callee(); }\n";
+        source << "int callee(int value) { return value; }\n"
+                  "double callee(double value) { return value; }\n"
+                  "int caller() { return callee(7); }\n"
+                  "double callerOverload() { return callee(7.0); }\n";
         std::ofstream database(databasePath, std::ios::binary);
         database << nlohmann::json::array({
             {
@@ -112,8 +114,8 @@ int main()
             Check(session.SupportsCallHierarchy(),
                 "real clangd advertises call-hierarchy capability");
 
-            Check(session.RequestCallHierarchy(1, 5),
-                "requests call hierarchy at the caller function in the fixture");
+            Check(session.RequestCallHierarchy(2, 5),
+                "requests call hierarchy at the integer caller function in the overload fixture");
 
             const bool prepared = PumpUntil(session, [&] {
                 return session.IsCallHierarchyComplete();
@@ -162,7 +164,103 @@ int main()
                     }
                 }
                 Check(foundCallee,
-                    "outgoing call hierarchy identifies callee as caller's dependency");
+                    "outgoing call hierarchy identifies the integer overload as caller's dependency");
+
+                nlohmann::json integerCalleeItem;
+                if (prepared)
+                {
+                    Check(session.RequestCallHierarchy(0, 6),
+                        "requests the integer callee declaration");
+                    const bool calleePrepared = PumpUntil(session, [&] {
+                        return session.IsCallHierarchyComplete();
+                    }, std::chrono::seconds(7));
+                    if (calleePrepared)
+                    {
+                        for (const auto& item : session.GetCallHierarchyItems())
+                        {
+                            if (item.is_object() && item.value("name", std::string{}) == "callee")
+                            {
+                                integerCalleeItem = item;
+                                break;
+                            }
+                        }
+                    }
+                }
+                Check(!integerCalleeItem.is_null(),
+                    "prepares a concrete overloaded callee symbol");
+                if (!integerCalleeItem.is_null())
+                {
+                    Check(session.RequestIncomingCalls(integerCalleeItem),
+                        "requests incoming calls for the integer overload");
+                    const bool incomingReady = PumpUntil(session, [&] {
+                        return session.AreIncomingCallsComplete();
+                    }, std::chrono::seconds(7));
+                    bool foundIntegerCaller = false;
+                    if (incomingReady)
+                    {
+                        for (const auto& call : session.GetIncomingCalls())
+                        {
+                            if (call.is_object() && call.contains("from") &&
+                                call["from"].is_object() &&
+                                call["from"].value("name", std::string{}) == "caller")
+                            {
+                                foundIntegerCaller = true;
+                                break;
+                            }
+                        }
+                    }
+                    Check(incomingReady && foundIntegerCaller,
+                        "incoming call hierarchy identifies the integer caller");
+                }
+
+                Check(session.RequestCallHierarchy(3, 10),
+                    "prepares the caller of the floating-point overload");
+                const bool overloadCallerReady = PumpUntil(session, [&] {
+                    return session.IsCallHierarchyComplete();
+                }, std::chrono::seconds(7));
+                nlohmann::json overloadCallerItem;
+                if (overloadCallerReady)
+                {
+                    for (const auto& item : session.GetCallHierarchyItems())
+                    {
+                        if (item.is_object() &&
+                            item.value("name", std::string{}) == "callerOverload")
+                        {
+                            overloadCallerItem = item;
+                            break;
+                        }
+                    }
+                }
+                Check(!overloadCallerItem.is_null(),
+                    "prepares the caller that uses the floating-point overload");
+                if (!overloadCallerItem.is_null() && !integerCalleeItem.is_null())
+                {
+                    Check(session.RequestOutgoingCalls(overloadCallerItem),
+                        "requests outgoing calls for the floating-point caller");
+                    const bool overloadOutgoingReady = PumpUntil(session, [&] {
+                        return session.AreOutgoingCallsComplete();
+                    }, std::chrono::seconds(7));
+                    bool foundDistinctOverload = false;
+                    if (overloadOutgoingReady)
+                    {
+                        for (const auto& call : session.GetOutgoingCalls())
+                        {
+                            if (!call.is_object() || !call.contains("to") ||
+                                !call["to"].is_object()) continue;
+                            const auto& target = call["to"];
+                            if (target.value("name", std::string{}) == "callee" &&
+                                target.contains("selectionRange") &&
+                                integerCalleeItem.contains("selectionRange") &&
+                                target["selectionRange"] != integerCalleeItem["selectionRange"])
+                            {
+                                foundDistinctOverload = true;
+                                break;
+                            }
+                        }
+                    }
+                    Check(foundDistinctOverload,
+                        "keeps floating-point and integer overloads as distinct source symbols");
+                }
             }
         }
         else
