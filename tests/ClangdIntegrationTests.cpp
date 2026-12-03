@@ -76,11 +76,15 @@ int main()
     const auto headerPath = fixtureRoot / "symbols.hpp";
     const auto databasePath = fixtureRoot / "compile_commands.json";
     {
+        std::ofstream header(headerPath, std::ios::binary);
+        header << "int declaredInHeader(int value);\\n";
         std::ofstream source(sourcePath, std::ios::binary);
-        source << "int callee(int value) { return value; }\n"
-                  "double callee(double value) { return value; }\n"
-                  "int caller() { return callee(7); }\n"
-                  "double callerOverload() { return callee(7.0); }\n";
+        source << "int callee(int value) { return value; }\\n"
+                  "double callee(double value) { return value; }\\n"
+                  "int caller() { return callee(7); }\\n"
+                  "double callerOverload() { return callee(7.0); }\\n"
+                  "#include \\"symbols.hpp\\"\\n"
+                  "int declaredInHeader(int value) { return value; }\\n";
         std::ofstream database(databasePath, std::ios::binary);
         database << nlohmann::json::array({
             {
