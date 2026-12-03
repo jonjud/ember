@@ -31,6 +31,15 @@ def main() -> int:
         "fonts/NotoSansThai-VF.ttf",
         "fonts/OFL-NotoSansThai.txt",
         "documentation/knowledge-hub/catalog.json",
+        "examples/Top-down Arena/README.md",
+        "examples/Top-down Arena/project.emberproject",
+        "examples/Top-down Arena/scenes/main.emberscene",
+        "examples/Top-down Arena/assets/scripts/player.lua",
+        "examples/Top-down Arena/assets/scripts/player.lua.emberasset",
+        "examples/Top-down Arena/assets/scripts/target.lua",
+        "examples/Top-down Arena/assets/scripts/target.lua.emberasset",
+        "examples/Top-down Arena/assets/scripts/start_button.lua",
+        "examples/Top-down Arena/assets/scripts/start_button.lua.emberasset",
     )
     missing = [item for item in required if not (root / item).is_file()]
     if missing:
