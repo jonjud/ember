@@ -916,6 +916,12 @@ endif()
 
 if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     add_test(
+        NAME ember_topdown_arena_sample_tests
+        COMMAND ${Python3_EXECUTABLE}
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/TopdownArenaSampleTests.py"
+            "${CMAKE_CURRENT_SOURCE_DIR}"
+    )
+    add_test(
         NAME ember_documentation_catalog_tests
         COMMAND ${Python3_EXECUTABLE} "${CMAKE_CURRENT_SOURCE_DIR}/tools/validate_documentation.py"
     )
