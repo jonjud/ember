@@ -32,6 +32,32 @@ std::string EnvironmentValue(const char* name)
     return value ? value : "";
 }
 
+std::string FileUriForTest(const std::filesystem::path& path)
+{
+    std::string value = std::filesystem::absolute(path).generic_string();
+#ifdef _WIN32
+    if (!value.empty() && value.front() != '/')
+        value.insert(value.begin(), '/');
+#endif
+    constexpr char hex[] = "0123456789ABCDEF";
+    std::string uri = "file://";
+    for (const unsigned char ch : value)
+    {
+        const bool safe = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+            (ch >= '0' && ch <= '9') || ch == '-' || ch == '_' || ch == '.' ||
+            ch == '~' || ch == '/' || ch == ':';
+        if (safe)
+            uri.push_back(static_cast<char>(ch));
+        else
+        {
+            uri.push_back('%');
+            uri.push_back(hex[ch >> 4U]);
+            uri.push_back(hex[ch & 0x0FU]);
+        }
+    }
+    return uri;
+}
+
 template <typename Predicate>
 bool PumpUntil(ember::ClangdSession& session, Predicate predicate,
     std::chrono::seconds timeout)
@@ -121,8 +147,8 @@ int main()
             Check(session.SupportsDefinition(),
                 "real clangd advertises textDocument/definition capability");
 
-            const std::string headerUri = "file://" + headerPath.generic_string();
-            const std::string sourceUri = "file://" + sourcePath.generic_string();
+            const std::string headerUri = FileUriForTest(headerPath);
+            const std::string sourceUri = FileUriForTest(sourcePath);
             const nlohmann::json declarationItem = {
                 {"uri", headerUri},
                 {"selectionRange", {{"start", {{"line", 0}, {"character", 4}}}}}
