@@ -914,6 +914,17 @@ set_tests_properties(ember_clangd_integration_tests PROPERTIES
     target_link_libraries(ember_code_graph_data_model_tests PRIVATE nlohmann_json::nlohmann_json)
 endif()
 
+
+if(BUILD_TESTING AND EMBER_BUILD_RUNTIME)
+    ember_add_test(
+        NAME ember_topdown_arena_export_tests
+        SOURCES tests/TopdownArenaExportTests.cpp
+    )
+    target_compile_definitions(ember_topdown_arena_export_tests PRIVATE
+        EMBER_TOPDOWN_ARENA_PROJECT_DIR="${CMAKE_CURRENT_SOURCE_DIR}/examples/topdown-arena"
+    )
+endif()
+
 if(BUILD_TESTING AND Python3_Interpreter_FOUND)
     add_test(
         NAME ember_topdown_arena_sample_tests
