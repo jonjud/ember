@@ -31,6 +31,9 @@ int main(){
  auto malformedDefinitions=nlohmann::json::array({{{"uri","file:///bad.cpp"},{"range",R(9,3)}}});
  Check(!g.AddDefinitionLocations(selected,malformedDefinitions)&&g.GetDefinitions().size()==definitionsBefore,
   "rejects malformed definition batches without mutating existing links");
+ Check(g.AddDefinitionLocations(selected,nlohmann::json::array())&&g.GetDefinitions().empty()&&
+  g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Complete,
+  "replaces old definition targets when a later query returns no locations");
  Check(g.GetIncomingCoverage()==ember::CodeGraphCoverage::Partial&&g.GetOutgoingCoverage()==ember::CodeGraphCoverage::Complete,"tracks partial and complete coverage separately");
  auto duplicate=nlohmann::json::array({{{"from",caller},{"fromRanges",nlohmann::json::array({R(2,4)})}}});
  Check(g.AddIncomingCalls(selected,duplicate)&&g.GetEdges().begin()->second.callSites.size()==2,"merges duplicate edges and call-site ranges");
