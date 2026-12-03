@@ -1,4 +1,5 @@
 #include "Editor/CodeGraphDataModel.hpp"
+#include <algorithm>
 #include <iostream>
 namespace {
 int failures=0;
@@ -19,12 +20,21 @@ int main(){
  });
  Check(g.AddDefinitionLocations(selected,definitionLocations,ember::CodeGraphCoverage::Partial),"imports Location and LocationLink definition results");
  Check(g.GetDefinitions().size()==2,"retains each definition target URI and source range");
- Check(g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Partial,"tracks definition lookup coverage separately");
- Check(g.AddDefinitionLocations(selected,definitionLocations)&&g.GetDefinitions().size()==2,"deduplicates repeated definition locations");
+ Check(std::all_of(g.GetDefinitions().begin(),g.GetDefinitions().end(),[&](const auto& entry){return entry.second.symbolId==id;}),
+  "associates every definition target with its declaring symbol");
+ Check(g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Partial,"tracks latest definition lookup coverage");
+ Check(g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Partial,"tracks definition coverage for the queried symbol");
+ std::string callerId;Check(g.AddSymbol(caller,&callerId)&&g.GetDefinitionCoverage(callerId)==ember::CodeGraphCoverage::Unqueried,
+  "keeps unqueried definition coverage distinct for other symbols");
+ Check(g.AddDefinitionLocations(selected,definitionLocations,ember::CodeGraphCoverage::Partial)&&g.GetDefinitions().size()==2,"deduplicates repeated definition locations");
  const auto definitionsBefore=g.GetDefinitions().size();
  auto malformedDefinitions=nlohmann::json::array({{{"uri","file:///bad.cpp"},{"range",R(9,3)}}});
- Check(!g.AddDefinitionLocations(selected,malformedDefinitions)&&g.GetDefinitions().size()==definitionsBefore,
-  "rejects malformed definition batches without mutating existing links");
+ Check(!g.AddDefinitionLocations(selected,malformedDefinitions)&&g.GetDefinitions().size()==definitionsBefore&&
+  g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Partial,
+  "rejects malformed definition batches without mutating existing links or coverage");
+ Check(g.AddDefinitionLocations(selected,nlohmann::json::array())&&g.GetDefinitions().empty()&&
+  g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Complete,
+  "replaces old definition targets when a later query returns no locations");
  Check(g.GetIncomingCoverage()==ember::CodeGraphCoverage::Partial&&g.GetOutgoingCoverage()==ember::CodeGraphCoverage::Complete,"tracks partial and complete coverage separately");
  auto duplicate=nlohmann::json::array({{{"from",caller},{"fromRanges",nlohmann::json::array({R(2,4)})}}});
  Check(g.AddIncomingCalls(selected,duplicate)&&g.GetEdges().begin()->second.callSites.size()==2,"merges duplicate edges and call-site ranges");
@@ -38,6 +48,6 @@ int main(){
   "malformed batches leave graph data and coverage unchanged");
  auto bad=selected;bad["selectionRange"]=R(20,25);
  Check(!g.AddSymbol(bad)&&!g.GetError().empty(),"rejects selection ranges outside symbol range");
- g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
+ g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
  return failures==0?0:1;
 }

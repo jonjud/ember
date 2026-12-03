@@ -29,6 +29,7 @@ public:
  CodeGraphCoverage GetIncomingCoverage() const noexcept{return m_incomingCoverage;}
  CodeGraphCoverage GetOutgoingCoverage() const noexcept{return m_outgoingCoverage;}
  CodeGraphCoverage GetDefinitionCoverage() const noexcept{return m_definitionCoverage;}
+ CodeGraphCoverage GetDefinitionCoverage(const std::string& symbolId) const noexcept{const auto it=m_definitionCoverageBySymbol.find(symbolId);return it==m_definitionCoverageBySymbol.end()?CodeGraphCoverage::Unqueried:it->second;}
  const std::string& GetError() const noexcept{return m_error;}
  bool AddSymbol(const nlohmann::json& item,std::string* nodeId=nullptr);
  bool AddIncomingCalls(const nlohmann::json& selected,const nlohmann::json& calls,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
@@ -42,6 +43,7 @@ private:
  std::map<std::string,CodeGraphEdge> m_edges;
  std::map<std::string,CodeGraphDefinitionLocation> m_definitions;
  CodeGraphCoverage m_incomingCoverage=CodeGraphCoverage::Unqueried,m_outgoingCoverage=CodeGraphCoverage::Unqueried,m_definitionCoverage=CodeGraphCoverage::Unqueried;
+ std::map<std::string,CodeGraphCoverage> m_definitionCoverageBySymbol;
  std::string m_error;
 };
 }
