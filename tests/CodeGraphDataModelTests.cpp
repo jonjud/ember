@@ -1,4 +1,5 @@
 #include "Editor/CodeGraphDataModel.hpp"
+#include <algorithm>
 #include <iostream>
 namespace {
 int failures=0;
@@ -19,6 +20,8 @@ int main(){
  });
  Check(g.AddDefinitionLocations(selected,definitionLocations,ember::CodeGraphCoverage::Partial),"imports Location and LocationLink definition results");
  Check(g.GetDefinitions().size()==2,"retains each definition target URI and source range");
+ Check(std::all_of(g.GetDefinitions().begin(),g.GetDefinitions().end(),[&](const auto& entry){return entry.second.symbolId==id;}),
+  "associates every definition target with its declaring symbol");
  Check(g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Partial,"tracks definition lookup coverage separately");
  Check(g.AddDefinitionLocations(selected,definitionLocations)&&g.GetDefinitions().size()==2,"deduplicates repeated definition locations");
  const auto definitionsBefore=g.GetDefinitions().size();
