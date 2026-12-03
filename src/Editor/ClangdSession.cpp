@@ -33,13 +33,23 @@ bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem
  auto dbDir=std::filesystem::absolute(dbPath.parent_path()).lexically_normal();auto project=std::filesystem::absolute(root).lexically_normal();
  std::vector<std::string> arguments{"--compile-commands-dir="+PathUtf8(dbDir),"--background-index"};arguments.insert(arguments.end(),extraArguments.begin(),extraArguments.end());
  if(!m_process.Start(exe,arguments,project)){m_error=m_process.GetError();m_state=State::Failed;return false;}
- m_documentUri=FileUri(m_translationUnit);
+ m_documentUri=FileUri(m_translationUnit);m_openDocuments.clear();
  nlohmann::json init={{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","initialize"},{"params",{{"processId",nullptr},{"rootUri",FileUri(project)},{"clientInfo",{{"name","EMBER Editor"},{"version","0.1.0"}}},{"capabilities",{{"window",{{"workDoneProgress",true},{"implicitWorkDoneProgressCreate",true}}},{"workspace",{{"configuration",true},{"workspaceFolders",true}}},{"textDocument",{{"publishDiagnostics",{{"relatedInformation",true}}},{"callHierarchy",{{"dynamicRegistration",false}}}}}}}}}};
  if(!Send(init)){m_state=State::Failed;m_process.Stop();return false;}m_state=State::Starting;return true;
 }
 bool ClangdSession::Send(const nlohmann::json& m){std::string frame;if(!LspMessageCodec::Encode(m,frame,&m_error))return false;if(!m_process.Write(frame)){m_error=m_process.GetError();return false;}return true;}
 bool ClangdSession::SendNotification(const std::string& method,nlohmann::json params){return Send({{"jsonrpc","2.0"},{"method",method},{"params",std::move(params)}});}
-bool ClangdSession::OpenFirstTranslationUnit(){std::string source;if(!ReadSource(m_translationUnit,source,m_error))return false;return SendNotification("textDocument/didOpen",{{"textDocument",{{"uri",m_documentUri},{"languageId","cpp"},{"version",1},{"text",std::move(source)}}}});}
+bool ClangdSession::OpenDocumentInternal(const std::filesystem::path& path){
+ const auto uri=FileUri(path);if(m_openDocuments.contains(uri))return true;
+ std::string source;if(!ReadSource(path,source,m_error))return false;
+ if(!SendNotification("textDocument/didOpen",{{"textDocument",{{"uri",uri},{"languageId","cpp"},{"version",1},{"text",std::move(source)}}}}))return false;
+ m_openDocuments.insert(uri);return true;
+}
+bool ClangdSession::OpenFirstTranslationUnit(){return OpenDocumentInternal(m_translationUnit);}
+bool ClangdSession::OpenDocument(const std::filesystem::path& path){
+ if(m_state!=State::Ready){m_error="Cannot open a source document before clangd is ready.";return false;}
+ return OpenDocumentInternal(path);
+}
 bool ClangdSession::SendCallHierarchyRequest(RequestKind kind,const std::string& method,nlohmann::json params){
  if(m_state!=State::Ready||!m_supportsCallHierarchy){m_callHierarchyError="clangd call hierarchy is not available in the current session.";return false;}
  const int id=m_nextRequestId++;if(!Send({{"jsonrpc","2.0"},{"id",id},{"method",method},{"params",std::move(params)}}))return false;
@@ -182,6 +192,6 @@ void ClangdSession::Stop() noexcept{
   std::string frame;(void)LspMessageCodec::Encode({{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","shutdown"}},frame);if(!frame.empty())(void)m_process.Write(frame);
   std::string exitFrame;(void)LspMessageCodec::Encode({{"jsonrpc","2.0"},{"method","exit"},{"params",nlohmann::json::object()}},exitFrame);if(!exitFrame.empty())(void)m_process.Write(exitFrame);
  }
- m_process.Stop();m_codec.Reset();m_state=State::Stopped;m_hasDiagnostics=false;m_diagnostics=nlohmann::json::array();m_pendingRequests.clear();
+ m_process.Stop();m_codec.Reset();m_openDocuments.clear();m_state=State::Stopped;m_hasDiagnostics=false;m_diagnostics=nlohmann::json::array();m_pendingRequests.clear();
 }
 } // namespace ember
