@@ -70,7 +70,7 @@ bool CodeGraphDataModel::AddOutgoingCalls(const nlohmann::json& selected,const n
  for(const auto& entry:parsed){if(!AddEdge(source,entry.first,*entry.second))return false;m_nodes.insert_or_assign(entry.first.id,entry.first);}
  m_outgoingCoverage=coverage;m_error.clear();return true;
 }
-bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,const nlohmann::json& locations){
+bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,const nlohmann::json& locations,CodeGraphCoverage coverage){
  CodeGraphNode symbol;if(!ReadSymbol(selected,symbol))return false;
  if(!locations.is_array()){m_error="Definition results must be an array.";return false;}
  std::vector<CodeGraphDefinitionLocation> parsed;parsed.reserve(locations.size());
@@ -101,7 +101,7 @@ bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,c
  }
  m_nodes.insert_or_assign(symbol.id,symbol);
  for(auto& location:parsed)m_definitions.insert_or_assign(location.id,std::move(location));
- m_error.clear();return true;
+ m_definitionCoverage=coverage;m_error.clear();return true;
 }
-void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
+void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
 }
