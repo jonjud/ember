@@ -1099,3 +1099,4 @@ void EditorApplication::SaveScriptSource()
     m_scriptSourceDirty = false;
 }
 
+} // namespace ember
