@@ -228,3 +228,45 @@ unit and is intended to verify that a definition query from the header resolves
 into the source file; this integration result remains pending CI. The Editor Graph Explorer has not yet been updated to render or
 navigate these definition records; this slice establishes the session and data
 model boundary first.
+
+
+## Graph Explorer definition navigation (PR #96)
+
+The Editor Graph Explorer now requests definition locations alongside incoming and
+outgoing calls when a symbol is expanded. It stores the returned targets against
+the selected symbol, displays target URI and source ranges, and offers an
+**Open Definition File** action. Definition coverage is tracked per symbol so a
+partial or failed query is not presented as complete. This remains location-based
+navigation: it does not establish stable cross-revision symbol identity or a
+complete project-wide definition index.
+
+PR #96 was squash-merged as
+`20fc1a0a396b1a53446233fdffd96ef072d13b49`. Post-merge CI run
+[47104894301](https://github.com/jonjud/ember/actions/runs/47104894301)
+passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+
+## Next candidate: compiler-aware inheritance relationships
+
+The next semantic-coverage slice should investigate optional LSP type hierarchy
+support and, only when the configured server advertises the capability, query
+supertypes/subtypes for an explicitly selected class or interface.
+
+Constraints for that slice:
+
+- Keep all LSP/session and graph-model code Editor-side; do not add clangd or
+  LLVM as an Engine/runtime dependency.
+- Preserve opaque LSP item data when required for follow-up hierarchy requests.
+- Represent inheritance as a distinct relationship kind with clangd provenance;
+  do not overload call edges or infer inheritance from names/text.
+- Track request completion, errors, timeout/cancellation and partial coverage
+  independently from call-hierarchy and definition queries.
+- Add deterministic fake-server tests first, then a real-clangd fixture for a
+  small base/derived class pair. If the installed clangd does not advertise or
+  implement the required requests, record the limitation and keep the feature
+  unavailable rather than fabricating results.
+- Keep the first slice limited to querying and displaying direct base/derived
+  relationships. Multi-level project indexing and stable cross-revision symbol
+  identity remain separate work.
+
+This is a proposed follow-up, not an implemented capability. Confirm the
+clangd capability and request behavior before committing to the UI shape.
