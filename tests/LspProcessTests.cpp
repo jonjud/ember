@@ -59,7 +59,7 @@ int RunFakeServer()
         {
             outgoing = {
                 {"jsonrpc", "2.0"}, {"id", request.at("id")},
-                {"result", {{"capabilities", {{"callHierarchyProvider", true}, {"typeHierarchyProvider", true}}}}}
+                {"result", {{"capabilities", {{"callHierarchyProvider", true}, {"typeHierarchyProvider", true}, {"documentLinkProvider", true}}}}}
             };
         }
         else if (method == "textDocument/didOpen")
@@ -127,6 +127,26 @@ int RunFakeServer()
                 {"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"},
                 {"params", {{"uri", uri}, {"diagnostics", nlohmann::json::array({diagnostic})}}}
             };
+        }
+        else if (method == "textDocument/documentLink")
+        {
+            const std::string uri = request.at("params").at("textDocument").at("uri");
+            if (uri.ends_with("/timeout.cpp"))
+                continue;
+            if (uri.ends_with("/malformed.cpp"))
+            {
+                outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"result", nlohmann::json::array({{{"target", "file:///fixture/bad.hpp"}}})}};
+            }
+            else
+            {
+                const nlohmann::json range = {
+                    {"start", {{"line", 0}, {"character", 0}}},
+                    {"end", {{"line", 0}, {"character", 20}}}
+                };
+                outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"result", nlohmann::json::array({{{"range", range}, {"target", "file:///fixture/good.hpp"}}})}};
+            }
         }
         else if (method == "textDocument/prepareCallHierarchy")
         {
@@ -298,10 +318,16 @@ int main(int argc, char** argv)
     std::filesystem::remove_all(fixtureRoot, fixtureError);
     std::filesystem::create_directories(fixtureRoot, fixtureError);
     const auto sourcePath = fixtureRoot / "sample.cpp";
+    const auto timeoutSourcePath = fixtureRoot / "timeout.cpp";
+    const auto malformedSourcePath = fixtureRoot / "malformed.cpp";
     const auto databasePath = fixtureRoot / "compile_commands.json";
     {
         std::ofstream source(sourcePath, std::ios::binary);
         source << "int main() { return 0; }\n";
+        std::ofstream timeoutSource(timeoutSourcePath, std::ios::binary);
+        timeoutSource << "int timeoutFixture() { return 0; }\n";
+        std::ofstream malformedSource(malformedSourcePath, std::ios::binary);
+        malformedSource << "int malformedFixture() { return 0; }\n";
         std::ofstream database(databasePath, std::ios::binary);
         database << nlohmann::json::array({
             {{"directory", fixtureRoot.string()}, {"file", "sample.cpp"},
@@ -332,6 +358,28 @@ int main(int argc, char** argv)
         "tracks clangd background-index begin, report and end progress notifications");
     Check(session.SupportsCallHierarchy(), "detects call-hierarchy capability from server initialization");
     Check(session.SupportsTypeHierarchy(), "detects type-hierarchy capability from server initialization");
+    Check(session.SupportsDocumentLinks(), "detects document-link capability from server initialization");
+    Check(session.RequestDocumentLinks(sourcePath), "requests document links for an opened source document");
+    Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
+        "receives a document-link response from the fake language server");
+    Check(session.GetDocumentLinks().size() == 1 &&
+        session.GetDocumentLinks()[0].value("target", std::string{}) == "file:///fixture/good.hpp",
+        "stores validated document-link target and source range");
+    Check(session.GetDocumentLinksUri().starts_with("file://"),
+        "retains the URI whose document-link query completed");
+    Check(session.RequestDocumentLinks(malformedSourcePath),
+        "starts a document-link query with a deliberately malformed response");
+    Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
+        "completes the malformed document-link response");
+    Check(session.GetDocumentLinks().empty() &&
+        session.GetDocumentLinksError().find("malformed") != std::string::npos,
+        "rejects malformed document-link items instead of exposing invalid graph data");
+    Check(session.RequestDocumentLinks(timeoutSourcePath),
+        "starts a document-link query that intentionally never responds");
+    Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
+        "completes a stalled document-link query after its request timeout");
+    Check(session.GetDocumentLinksError().find("timed out") != std::string::npos,
+        "reports a clear timeout error for a stalled document-link query");
     Check(session.RequestTypeHierarchy(0, 0), "sends prepareTypeHierarchy for a source position");
     Check(pumpUntil([&] { return session.IsTypeHierarchyComplete(); }), "receives prepareTypeHierarchy result");
     Check(session.GetTypeHierarchyItems().size() == 1 &&
