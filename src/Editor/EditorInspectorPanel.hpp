@@ -20,5 +20,12 @@ public:
         const HelpCallback& openContextualHelp,
         const DirtyCallback& markSceneDirty,
         const EditCallback& trackInspectorEdit);
+
+    static void DrawMultiSelection(
+        EditorContext& context,
+        Scene& activeScene,
+        const HelpCallback& openContextualHelp,
+        const DirtyCallback& markSceneDirty,
+        const EditCallback& trackInspectorEdit);
 };
 } // namespace ember
