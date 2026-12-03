@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in the Doc
 - Repository: https://github.com/jonjud/ember
 - Main integration branch: develop
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: PR #98 — add compiler-confirmed direct inheritance relationships to Graph Explorer using optional clangd type hierarchy, squash merge `777be5d063ccc791006a568871e1f5ff36cbe43f`. PR CI run [47118556044](https://github.com/jonjud/ember/actions/runs/47118556044) and post-merge `develop` run [47125498650](https://github.com/jonjud/ember/actions/runs/47125498650) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
-- Active work: investigate compiler-backed include/dependency relationships for the Code Relationship Graph. The investigation note is being added in `docs/dev/INCLUDE_DEPENDENCY_GRAPH_DESIGN.md`; no runtime or Engine changes are in scope.
+- Latest merged work: PR #100 — record compiler-backed include/dependency investigation and the recommended bounded clangd document-link prototype, squash merge `1e3e53fc5849479c46dac44629ad04798f2c5551`. PR CI and post-merge `develop` run [47229212545](https://github.com/jonjud/ember/actions/runs/47229212545) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Active work: implement the Editor-only clangd `textDocument/documentLink` prototype on `feature/clangd-document-links-prototype`. No Engine/runtime API, serialization, graph model or UI changes are in scope. Feature PR CI and real-clangd validation are pending.
 - Previous merged work: PR #95 — add optional clangd `textDocument/definition` lookup and retain validated LSP Location / LocationLink targets in the graph data model, squash merge `e17a29864a91765aa6f26634b506c2fa089f3cf9`. Post-merge `develop` CI run [47089390492](https://github.com/jonjud/ember/actions/runs/47089390492) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 - Previous merged work: PR #94 — record real clangd integration validation, squash merge d732f64d44f1363b117aa2f62d7d06d42d93b78f. Post-merge `develop` CI run 47065912480 passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 - Previous merged work: PR #90 — bundle the Top-down Arena learning project inside the Windows Editor tester ZIP, squash merge 2359a453c5ffd929846dcbb95986de193175aff3. PR CI passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
@@ -88,9 +88,10 @@ Do not mark these complete until the maintainer confirms them.
 
 ## Latest graph investigation
 
-- PR #99 merged as `b7292c493063ef80eda54e71bd7196f765d53fbe`; post-merge `develop` CI run [47135972722](https://github.com/jonjud/ember/actions/runs/47135972722) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- PR #99 merged as `b7292c493063ef80eda54e71bd7196f765d53fbe`; post-merge `develop` CI run [47135972722](https://github.com/jonjud/ember/actions/runs/47135972722) passed on all three CI jobs.
+- PR #100 merged as `1e3e53fc5849479c46dac44629ad04798f2c5551`; post-merge `develop` CI run [47229212545](https://github.com/jonjud/ember/actions/runs/47229212545) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 - Include/dependency investigation: clangd LSP document links are the lowest-cost candidate for a bounded per-document prototype, but are not a documented bulk include-graph API. Clang `PPCallbacks::InclusionDirective` offers stronger direct-edge data at the cost of an optional Clang/LLVM-linked helper. clang-scan-deps depfiles are flattened TU prerequisites; P1689 is for C++ named modules. CMake compile commands are unavailable with the Visual Studio generator used by Windows CI. See `INCLUDE_DEPENDENCY_GRAPH_DESIGN.md`.
-- Next: implement a real-clangd document-link fixture and validate direct include links, target URIs, conditional/missing includes and per-compile-command context before adding graph model/UI support.
+- Current prototype: `ClangdSession` negotiates document-link support, queries one opened document at a time, retains URI/results/errors, validates link ranges/targets and uses bounded timeout handling. Real-clangd fixture covers project/nested/system/missing/conditional includes and distinct compile configurations; fake-server fixture covers malformed results and timeouts. CI and real-clangd results are pending. No graph model/UI changes yet.
 
 ## Known gaps
 
