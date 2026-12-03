@@ -281,3 +281,12 @@ as evidence for include relationships. Keep any new edge kind provenance-tagged,
 query/coverage-aware and isolated from Engine/runtime APIs. Composition and
 ownership relationships remain a separate follow-up and must not be guessed
 from naming conventions.
+
+
+## Include/dependency investigation outcome
+
+The investigation is recorded in [INCLUDE_DEPENDENCY_GRAPH_DESIGN.md](INCLUDE_DEPENDENCY_GRAPH_DESIGN.md). The recommended first experiment is the standard LSP `textDocument/documentLink` request against real clangd, one opened document at a time. clangd's document-link implementation is AST-backed and returns document links, but this is not a bulk project-wide graph contract; verify exact include behavior and partial coverage with a real integration fixture before modeling edges.
+
+Clang `PPCallbacks::InclusionDirective` remains the strongest direct-include evidence source if the LSP experiment is insufficient, but requires an optional Clang/LLVM-linked helper and exact compile-command handling. clang-scan-deps depfiles provide flattened translation-unit prerequisites, while P1689 is for named C++ modules; neither should be mislabeled as direct header-to-header edges. CMake compile commands are build metadata only and are ignored by Visual Studio generators, which matters because Windows CI uses Visual Studio.
+
+The next implementation slice is a real-clangd document-link fixture with nested headers, system/missing/conditional includes, multiple compile configurations, per-document coverage, timeout and malformed-result tests. Keep it Editor-only and do not add UI until the evidence and data contract are proven.
