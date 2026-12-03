@@ -70,5 +70,38 @@ bool CodeGraphDataModel::AddOutgoingCalls(const nlohmann::json& selected,const n
  for(const auto& entry:parsed){if(!AddEdge(source,entry.first,*entry.second))return false;m_nodes.insert_or_assign(entry.first.id,entry.first);}
  m_outgoingCoverage=coverage;m_error.clear();return true;
 }
-void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
+bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,const nlohmann::json& locations,CodeGraphCoverage coverage){
+ CodeGraphNode symbol;if(!ReadSymbol(selected,symbol))return false;
+ if(!locations.is_array()){m_error="Definition results must be an array.";return false;}
+ std::vector<CodeGraphDefinitionLocation> parsed;parsed.reserve(locations.size());
+ for(const auto& value:locations){
+  if(!value.is_object()){m_error="Definition result must be a Location or LocationLink object.";return false;}
+  CodeGraphDefinitionLocation location;location.symbolId=symbol.id;
+  const bool link=value.contains("targetUri");
+  const char* uriKey=link?"targetUri":"uri";
+  const char* rangeKey=link?"targetRange":"range";
+  if(!value.contains(uriKey)||!value[uriKey].is_string()||value[uriKey].get<std::string>().empty()
+   ||!value.contains(rangeKey)||!Range(value[rangeKey],location.range)){
+   m_error="Definition result is missing a valid target URI or range.";return false;
+  }
+  location.uri=value[uriKey].get<std::string>();
+  if(link){
+   if(!value.contains("targetSelectionRange")||!Range(value["targetSelectionRange"],location.selectionRange)){
+    m_error="Definition LocationLink is missing a valid targetSelectionRange.";return false;
+   }
+  }else location.selectionRange=location.range;
+  const auto& a=location.selectionRange;const auto& b=location.range;
+  if(a.start.line<b.start.line||a.end.line>b.end.line
+   ||(a.start.line==b.start.line&&a.start.character<b.start.character)
+   ||(a.end.line==b.end.line&&a.end.character>b.end.character)){
+   m_error="Definition selectionRange must be contained in its target range.";return false;
+  }
+  std::ostringstream id;id<<symbol.id<<" => "<<location.uri<<'#'<<a.start.line<<':'<<a.start.character<<'-'<<a.end.line<<':'<<a.end.character;
+  location.id=id.str();parsed.push_back(std::move(location));
+ }
+ m_nodes.insert_or_assign(symbol.id,symbol);
+ for(auto& location:parsed)m_definitions.insert_or_assign(location.id,std::move(location));
+ m_definitionCoverage=coverage;m_error.clear();return true;
+}
+void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
 }

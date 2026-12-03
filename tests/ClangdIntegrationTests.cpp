@@ -32,6 +32,32 @@ std::string EnvironmentValue(const char* name)
     return value ? value : "";
 }
 
+std::string FileUriForTest(const std::filesystem::path& path)
+{
+    std::string value = std::filesystem::absolute(path).generic_string();
+#ifdef _WIN32
+    if (!value.empty() && value.front() != '/')
+        value.insert(value.begin(), '/');
+#endif
+    constexpr char hex[] = "0123456789ABCDEF";
+    std::string uri = "file://";
+    for (const unsigned char ch : value)
+    {
+        const bool safe = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+            (ch >= '0' && ch <= '9') || ch == '-' || ch == '_' || ch == '.' ||
+            ch == '~' || ch == '/' || ch == ':';
+        if (safe)
+            uri.push_back(static_cast<char>(ch));
+        else
+        {
+            uri.push_back('%');
+            uri.push_back(hex[ch >> 4U]);
+            uri.push_back(hex[ch & 0x0FU]);
+        }
+    }
+    return uri;
+}
+
 template <typename Predicate>
 bool PumpUntil(ember::ClangdSession& session, Predicate predicate,
     std::chrono::seconds timeout)
@@ -73,13 +99,20 @@ int main()
     }
 
     const auto sourcePath = fixtureRoot / "call_hierarchy.cpp";
+    const auto headerPath = fixtureRoot / "symbols.hpp";
     const auto databasePath = fixtureRoot / "compile_commands.json";
     {
+        // call_hierarchy.cpp (0-based): 0 include, 1 int callee, 2 double callee,
+        // 3 caller, 4 callerOverload, 5 declaredInHeader.
+        std::ofstream header(headerPath, std::ios::binary);
+        header << "int declaredInHeader(int value);\n";
         std::ofstream source(sourcePath, std::ios::binary);
-        source << "int callee(int value) { return value; }\n"
+        source << "#include \"symbols.hpp\"\n"
+                  "int callee(int value) { return value; }\n"
                   "double callee(double value) { return value; }\n"
                   "int caller() { return callee(7); }\n"
-                  "double callerOverload() { return callee(7.0); }\n";
+                  "double callerOverload() { return callee(7.0); }\n"
+                  "int declaredInHeader(int value) { return value; }\n";
         std::ofstream database(databasePath, std::ios::binary);
         database << nlohmann::json::array({
             {
@@ -90,7 +123,7 @@ int main()
                 })}
             }
         }).dump(2);
-        if (!source || !database)
+        if (!header || !source || !database)
         {
             std::cerr << "[FAIL] Could not write clangd fixture files.\n";
             std::filesystem::remove_all(fixtureRoot, error);
@@ -113,8 +146,51 @@ int main()
         {
             Check(session.SupportsCallHierarchy(),
                 "real clangd advertises call-hierarchy capability");
+            Check(session.SupportsDefinition(),
+                "real clangd advertises textDocument/definition capability");
 
-            Check(session.RequestCallHierarchy(2, 5),
+            const std::string headerUri = FileUriForTest(headerPath);
+            const std::string sourceUri = FileUriForTest(sourcePath);
+            const nlohmann::json declarationItem = {
+                {"uri", headerUri},
+                {"selectionRange", {{"start", {{"line", 0}, {"character", 4}}}}}
+            };
+            Check(session.OpenDocument(headerPath),
+                "opens the declaration header through LSP textDocument/didOpen");
+            // clangd resolves declaration-to-definition using the translation-unit index.
+            // Let background indexing finish before asserting the cross-file result.
+            (void)PumpUntil(session, [&] {
+                return session.GetIndexingState() == ember::ClangdSession::IndexingState::Complete;
+            }, std::chrono::seconds(7));
+            Check(session.RequestDefinition(declarationItem),
+                "requests the definition for a declaration in a separate header");
+            const bool definitionReady = PumpUntil(session, [&] {
+                return session.IsDefinitionComplete();
+            }, std::chrono::seconds(7));
+            if (definitionReady && session.GetDefinitions().empty())
+                std::cerr << "[INFO] Definition result is empty; error: " << session.GetDefinitionError() << '\n';
+            if (definitionReady)
+                std::cerr << "[INFO] Expected definition URI: " << sourceUri << "\n[INFO] Actual definitions: " << session.GetDefinitions().dump() << '\n';
+            bool foundDefinition = false;
+            if (definitionReady)
+            {
+                for (const auto& location : session.GetDefinitions())
+                {
+                    if (!location.is_object())
+                        continue;
+                    const auto uri = location.contains("uri") ? location.value("uri", std::string{})
+                        : location.value("targetUri", std::string{});
+                    if (uri.ends_with("/call_hierarchy.cpp"))
+                    {
+                        foundDefinition = true;
+                        break;
+                    }
+                }
+            }
+            Check(definitionReady && foundDefinition,
+                "real clangd resolves the header declaration to its source definition");
+
+            Check(session.RequestCallHierarchy(3, 5),
                 "requests call hierarchy at the integer caller function in the overload fixture");
 
             const bool prepared = PumpUntil(session, [&] {
@@ -140,7 +216,7 @@ int main()
 
             if (!callerItem.is_null())
             {
-                Check(session.RequestCallHierarchy(0, 6),
+                Check(session.RequestCallHierarchy(1, 6),
                     "requests the integer callee declaration");
                 const bool integerPrepared = PumpUntil(session, [&] {
                     return session.IsCallHierarchyComplete();
@@ -186,7 +262,7 @@ int main()
                         "incoming call hierarchy links the integer overload to caller");
                 }
 
-                Check(session.RequestCallHierarchy(1, 8),
+                Check(session.RequestCallHierarchy(2, 8),
                     "requests the floating-point callee declaration");
                 const bool floatingPrepared = PumpUntil(session, [&] {
                     return session.IsCallHierarchyComplete();
