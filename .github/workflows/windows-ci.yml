@@ -42,6 +42,36 @@ jobs:
 
       - name: Run engine tests
         run: ctest --test-dir build -C ${{ matrix.configuration }} --verbose --output-on-failure --timeout 60
+
+      - name: Install Editor distribution
+        if: matrix.configuration == 'Release'
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP "EMBER-Editor"
+          cmake --install build --config Release --prefix $package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Validate and archive Editor distribution
+        if: matrix.configuration == 'Release'
+        shell: pwsh
+        run: |
+          $package = Join-Path $env:RUNNER_TEMP "EMBER-Editor"
+          "Commit: $env:GITHUB_SHA" | Set-Content (Join-Path $package "BUILD_INFO.txt")
+          python tools/validate_editor_package.py $package
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $archive = Join-Path $env:RUNNER_TEMP "EMBER-Editor-Windows-x64.zip"
+          Compress-Archive -Path (Join-Path $package "*") -DestinationPath $archive
+          "EDITOR_PACKAGE=$archive" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Upload Editor tester build
+        if: matrix.configuration == 'Release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: EMBER-Editor-Windows-x64-${{ github.sha }}
+          path: ${{ runner.temp }}\EMBER-Editor-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 14
+
   linux-tests:
     name: Linux Clang ASan + UBSan
     runs-on: ubuntu-24.04
