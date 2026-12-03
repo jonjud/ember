@@ -22,6 +22,18 @@ bool ReadSource(const std::filesystem::path& p,std::string& out,std::string& err
  std::ifstream f(p,std::ios::binary);if(!f){error="Could not read translation unit: "+PathUtf8(p);return false;}
  out.assign(std::istreambuf_iterator<char>(f),{});if(!f.eof()&&f.fail()){error="Could not finish reading translation unit.";return false;}return true;
 }
+bool IsValidDocumentLink(const nlohmann::json& link){
+ if(!link.is_object()||!link.contains("range")||!link["range"].is_object())return false;
+ const auto& range=link["range"];
+ for(const char* key:{"start","end"}){
+  const auto position=range.find(key);
+  if(position==range.end()||!position->is_object()||!position->contains("line")||!(*position)["line"].is_number_integer()
+   ||!position->contains("character")||!(*position)["character"].is_number_integer()
+   ||(*position)["line"].get<long long>()<0||(*position)["character"].get<long long>()<0)return false;
+ }
+ const auto target=link.find("target");
+ return target==link.end()||(target->is_string()&&!target->get<std::string>().empty());
+}
 }
 bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath,const std::vector<std::string>& extraArguments){
  Stop();m_error.clear();m_codec.Reset();m_diagnostics=nlohmann::json::array();m_hasDiagnostics=false;m_nextRequestId=1;
@@ -100,6 +112,10 @@ bool ClangdSession::RequestDocumentLinks(const std::filesystem::path& path){
  m_documentLinks=nlohmann::json::array();m_documentLinksComplete=false;m_documentLinksError.clear();m_documentLinksUri.clear();
  if(m_state!=State::Ready||!m_supportsDocumentLinks){m_documentLinksError="clangd document links are not available in the current session.";return false;}
  if(path.empty()){m_documentLinksError="Document-link query requires a file path.";return false;}
+ if(std::any_of(m_pendingRequests.begin(),m_pendingRequests.end(),[](const auto& entry){return entry.second.kind==RequestKind::DocumentLinks;})){
+  m_documentLinksError="A document-link request is already pending.";
+  return false;
+ }
  const auto absolutePath=std::filesystem::absolute(path).lexically_normal();
  if(!OpenDocumentInternal(absolutePath)){m_documentLinksError=m_error;return false;}
  m_documentLinksUri=FileUri(absolutePath);
@@ -191,8 +207,20 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
   m_subtypesError=responseError;m_subtypes=result.is_array()?result:nlohmann::json::array();m_subtypesComplete=true;break;
  case RequestKind::DocumentLinks:
   m_documentLinksError=responseError;
-  if(!failed&&msg.contains("result")&&!result.is_null()&&!result.is_array())m_documentLinksError="clangd document-link response was not an array.";
-  m_documentLinks=result.is_array()?result:nlohmann::json::array();m_documentLinksComplete=true;break;
+  m_documentLinks=nlohmann::json::array();
+  if(!failed&&msg.contains("result")&&!result.is_null()&&!result.is_array())
+   m_documentLinksError="clangd document-link response was not an array.";
+  else if(result.is_array()){
+   for(const auto& link:result){
+    if(!IsValidDocumentLink(link)){
+     m_documentLinksError="clangd returned a malformed document-link item.";
+     m_documentLinks=nlohmann::json::array();
+     break;
+    }
+    m_documentLinks.push_back(link);
+   }
+  }
+  m_documentLinksComplete=true;break;
  }
 }
 void ClangdSession::FailPendingRequests(const std::string& reason){
