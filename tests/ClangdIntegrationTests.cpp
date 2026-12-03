@@ -127,6 +127,8 @@ int main()
                 {"uri", headerUri},
                 {"selectionRange", {{"start", {{"line", 0}, {"character", 4}}}}}
             };
+            Check(session.OpenDocument(headerPath),
+                "opens the declaration header through LSP textDocument/didOpen");
             Check(session.RequestDefinition(declarationItem),
                 "requests the definition for a declaration in a separate header");
             const bool definitionReady = PumpUntil(session, [&] {
