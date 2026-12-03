@@ -459,8 +459,12 @@ void EditorCodeRelationshipGraphPanel::Draw(
                         definition.range.end.line + 1,
                         definition.range.end.character + 1);
             }
+            const CodeGraphCoverage selectedDefinitionCoverage =
+                codeGraph.GetDefinitionCoverage(selectedNodeId);
             if (definitionPending && selectedDefinitionCount == 0)
                 ImGui::TextDisabled("Loading definition locations...");
+            else if (selectedDefinitionCount == 0 && selectedDefinitionCoverage == CodeGraphCoverage::Unqueried)
+                ImGui::TextDisabled("Definitions have not been queried for this symbol. Expand the node to query.");
             else if (selectedDefinitionCount == 0)
                 ImGui::TextDisabled("No definition locations returned for the selected symbol.");
             const auto selectedDefinition = codeGraph.GetDefinitions().find(selectedDefinitionId);
@@ -471,8 +475,8 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 (void)SDL_OpenURL(selectedDefinition->second.uri.c_str());
             ImGui::EndDisabled();
             ImGui::TextDisabled("Definition coverage: %s",
-                codeGraph.GetDefinitionCoverage() == CodeGraphCoverage::Complete ? "complete" :
-                codeGraph.GetDefinitionCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried");
+                selectedDefinitionCoverage == CodeGraphCoverage::Complete ? "complete" :
+                selectedDefinitionCoverage == CodeGraphCoverage::Partial ? "partial" : "unqueried");
             if (!clangdSession->GetDefinitionError().empty())
                 ImGui::TextWrapped("Definition query: %s", clangdSession->GetDefinitionError().c_str());
             ImGui::SeparatorText("Call Edges");
@@ -494,8 +498,8 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",
                 codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Complete ? "complete" :
                 codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",
-                codeGraph.GetDefinitionCoverage() == CodeGraphCoverage::Complete ? "complete" :
-                codeGraph.GetDefinitionCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried");
+                codeGraph.GetDefinitionCoverage(selectedNodeId) == CodeGraphCoverage::Complete ? "complete" :
+                codeGraph.GetDefinitionCoverage(selectedNodeId) == CodeGraphCoverage::Partial ? "partial" : "unqueried");
         }
     }
     ImGui::End();
