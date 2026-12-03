@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in the Doc
 - Repository: https://github.com/jonjud/ember
 - Main integration branch: develop
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: Task 3 Slice 5, PR #87 — automated Top-down Arena Windows export-package integration test and manual standalone-runtime acceptance checklist; squash merge 8ca8dcd94c7916fdd73f26714cabf9b781ccd179.
-- Current work: First Windows Editor Tester Build — package the Editor executable, SDL runtime DLLs, bundled fonts, offline documentation and legal notices into a downloadable ZIP; validate package contents in CI.
+- Latest merged work: PR #88 — first Windows Editor tester build, squash merge 472e4f26a9d6d4d1f2cc67bfd3763e07b8809787. The maintainer downloaded and manually exercised the Editor; basic Editor workflows and Lua Player movement were confirmed.
+- Current work: bundle the Top-down Arena learning project inside the Windows Editor tester ZIP so users do not need a separate repository download.
 
 ## Completed roadmap work
 
@@ -29,28 +29,33 @@ Approved API design: TASK3_LUA_GAMEPLAY_API_DESIGN.md.
 - Slice 1 (PR #83): per-Scene time context, ID-backed Entity facades, Scene lookup and hierarchy read access. Merged.
 - Slice 2 (PR #84): Transform parity and safe physics queries. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
 - Slice 3 (PR #85): current-Entity AudioSource play/stop/status and validated UIButton click delivery to the owning script. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
-- Slice 4 (PR #86): experimental Top-down Arena project, six-Entity startup Scene, three Lua examples with asset metadata, Lua Gameplay API reference, guided walkthrough and Python structural validator. Merged. The sample remains experimental until manual Editor Play Mode acceptance.
+- Slice 4 (PR #86): experimental Top-down Arena project, six-Entity startup Scene, three Lua examples with asset metadata, Lua Gameplay API reference, guided walkthrough and Python structural validator. Merged. The sample remains experimental; the maintainer confirmed that Play Mode starts and the Player Lua script moves the Player after the Script component is assigned manually. Physics/collision, UI interaction, audio and standalone export remain unverified.
 - Slice 5 (PR #87): automated export-package test and manual Windows standalone-runtime acceptance checklist. Merged. The automated test uses a fixture runtime and verifies package contents; it does not launch the GUI runtime.
 
 Do not expose Lua VM types, raw Entity pointers, Box2D handles or structural Entity/Component mutation through this API. Keep the public ScriptRuntime boundary language-neutral and preserve script fault isolation.
 
 ## Current delivery — First Editor Tester Build
 
-The maintainer requested a downloadable Windows Editor build after Task 3. This is a required delivery item, separate from game export.
+PR #88 merged the first Windows Editor tester package:
 
-- [ ] Build the EMBER Editor as a Windows .exe.
-- [ ] Stage SDL3 and SDL3_image DLLs beside the executable.
-- [ ] Stage the Thai font, font license, offline documentation, project license and third-party notices.
-- [ ] Validate every required package file and every documentation catalog page in CI.
-- [ ] Upload a downloadable ZIP artifact from the Windows Release workflow.
+- [x] Build the EMBER Editor as a Windows .exe.
+- [x] Stage SDL3 and SDL3_image DLLs beside the executable.
+- [x] Stage the Thai font, font license, offline documentation, project license and third-party notices.
+- [x] Validate required package files and documentation catalog pages in CI.
+- [x] Upload a downloadable ZIP artifact from the Windows Release workflow.
+- [x] Maintainer launched the downloaded Editor and confirmed basic Editor workflows.
 - [ ] Verify first launch on a clean Windows machine without development tools installed.
-- [ ] Provide the build with a tester checklist and issue-reporting instructions.
 
-See FIRST_EDITOR_TESTER_BUILD.md. CI package validation is not a substitute for clean-machine launch testing.
+The maintainer reported the initial tester build did not include the Top-down Arena sample. The current follow-up packages it under `examples/Top-down Arena/` and extends CI validation to require all sample files. See FIRST_EDITOR_TESTER_BUILD.md. The sample's Script components still require manual assignment in the current Scene format.
+
+## UX backlog
+
+GitHub Issue #89 tracks future improvements: simplify distribution, improve UI readability, add context menus and code-editor tabs, improve default docking behavior, and distinguish Editing from Play Mode. Do not interrupt current packaging and runtime verification work to redesign the UI.
 
 ## Manual verification still required
 
-- [ ] Top-down Arena Editor Play Mode and script setup (see TOPDOWN_ARENA.md).
+- [x] Top-down Arena Editor Play Mode starts and Player Lua movement works after manually attaching the Script component (maintainer test, 2026-12-03).
+- [ ] Top-down Arena physics/collision, UI interaction and audio acceptance (see TOPDOWN_ARENA.md).
 - [ ] Top-down Arena Windows export and standalone runtime launch (see TASK3_TOPDOWN_ARENA_EXPORT_VERIFICATION.md).
 - [ ] Creating and opening both project templates.
 - [ ] Play Mode movement and interaction.
