@@ -445,40 +445,40 @@ void EditorCodeRelationshipGraphPanel::Draw(
             {
                 ImGui::SeparatorText("Definitions");
                 std::size_t selectedDefinitionCount = 0;
-            for (const auto& [id, definition] : codeGraph.GetDefinitions())
-            {
-                if (definition.symbolId != selectedNodeId) continue;
-                ++selectedDefinitionCount;
-                const std::string label = definition.uri + "  (" +
-                    std::to_string(definition.selectionRange.start.line + 1) + ":" +
-                    std::to_string(definition.selectionRange.start.character + 1) + ")";
-                if (ImGui::Selectable(label.c_str(), selectedDefinitionId == id))
-                    selectedDefinitionId = id;
-                if (selectedDefinitionId == id)
-                    ImGui::TextDisabled("Range: %d:%d - %d:%d | clangd LSP definition",
-                        definition.range.start.line + 1,
-                        definition.range.start.character + 1,
-                        definition.range.end.line + 1,
-                        definition.range.end.character + 1);
-            }
-            const CodeGraphCoverage selectedDefinitionCoverage =
-                codeGraph.GetDefinitionCoverage(selectedNodeId);
-            if (definitionPending && selectedDefinitionCount == 0)
-                ImGui::TextDisabled("Loading definition locations...");
-            else if (selectedDefinitionCount == 0 && selectedDefinitionCoverage == CodeGraphCoverage::Unqueried)
-                ImGui::TextDisabled("Definitions have not been queried for this symbol. Expand the node to query.");
-            else if (selectedDefinitionCount == 0)
-                ImGui::TextDisabled("No definition locations returned for the selected symbol.");
-            const auto selectedDefinition = codeGraph.GetDefinitions().find(selectedDefinitionId);
-            const bool hasSelectedDefinition = selectedDefinition != codeGraph.GetDefinitions().end() &&
-                selectedDefinition->second.symbolId == selectedNodeId;
-            ImGui::BeginDisabled(!hasSelectedDefinition);
-            if (ImGui::Button("Open Definition File"))
-                (void)SDL_OpenURL(selectedDefinition->second.uri.c_str());
-            ImGui::EndDisabled();
-            ImGui::TextDisabled("Definition coverage: %s",
-                selectedDefinitionCoverage == CodeGraphCoverage::Complete ? "complete" :
-                selectedDefinitionCoverage == CodeGraphCoverage::Partial ? "partial" : "unqueried");
+                for (const auto& [id, definition] : codeGraph.GetDefinitions())
+                {
+                    if (definition.symbolId != selectedNodeId) continue;
+                    ++selectedDefinitionCount;
+                    const std::string label = definition.uri + "  (" +
+                        std::to_string(definition.selectionRange.start.line + 1) + ":" +
+                        std::to_string(definition.selectionRange.start.character + 1) + ")";
+                    if (ImGui::Selectable(label.c_str(), selectedDefinitionId == id))
+                        selectedDefinitionId = id;
+                    if (selectedDefinitionId == id)
+                        ImGui::TextDisabled("Range: %d:%d - %d:%d | clangd LSP definition",
+                            definition.range.start.line + 1,
+                            definition.range.start.character + 1,
+                            definition.range.end.line + 1,
+                            definition.range.end.character + 1);
+                }
+                const CodeGraphCoverage selectedDefinitionCoverage =
+                    codeGraph.GetDefinitionCoverage(selectedNodeId);
+                if (definitionPending && selectedDefinitionCount == 0)
+                    ImGui::TextDisabled("Loading definition locations...");
+                else if (selectedDefinitionCount == 0 && selectedDefinitionCoverage == CodeGraphCoverage::Unqueried)
+                    ImGui::TextDisabled("Definitions have not been queried for this symbol. Expand the node to query.");
+                else if (selectedDefinitionCount == 0)
+                    ImGui::TextDisabled("No definition locations returned for the selected symbol.");
+                const auto selectedDefinition = codeGraph.GetDefinitions().find(selectedDefinitionId);
+                const bool hasSelectedDefinition = selectedDefinition != codeGraph.GetDefinitions().end() &&
+                    selectedDefinition->second.symbolId == selectedNodeId;
+                ImGui::BeginDisabled(!hasSelectedDefinition);
+                if (ImGui::Button("Open Definition File"))
+                    (void)SDL_OpenURL(selectedDefinition->second.uri.c_str());
+                ImGui::EndDisabled();
+                ImGui::TextDisabled("Definition coverage: %s",
+                    selectedDefinitionCoverage == CodeGraphCoverage::Complete ? "complete" :
+                    selectedDefinitionCoverage == CodeGraphCoverage::Partial ? "partial" : "unqueried");
                 if (selectedDefinitionCoverage == CodeGraphCoverage::Partial)
                     ImGui::TextWrapped("clangd did not provide a complete definition result for this symbol.");
             }
