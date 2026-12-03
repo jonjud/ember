@@ -85,7 +85,7 @@ Do not mark these complete until the maintainer confirms them.
 
 ## Known gaps
 
-- The Code Relationship Graph is an Editor-side prototype. clangd is optional; semantic coverage, overload/declaration identity and complete project-wide relationships are not guaranteed.
+- The Code Relationship Graph is an Editor-side prototype. clangd is optional; PR #93 validated real clangd incoming-call results for two overloaded fixture functions on Linux, with distinct source selection ranges. This does not establish stable cross-revision symbol identity, declaration/definition links, or complete project-wide relationships.
 - Native C++ game-code build workflow is not yet complete.
 - Profiler and EMBER Art Studio are not yet implemented.
 - CI currently covers Windows Debug, Windows Release and Linux Clang ASan + UBSan. Do not advertise untested platforms.
