@@ -1,6 +1,8 @@
 #include "Editor/ClangdDiscovery.hpp"
 #include "Editor/ClangdSession.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -176,9 +178,9 @@ int main()
                 return session.IsDefinitionComplete();
             }, std::chrono::seconds(7));
             if (definitionReady && session.GetDefinitions().empty())
-                std::cerr << "[INFO] Definition result is empty; error: " << session.GetDefinitionError() << '\\n';
+                std::cerr << "[INFO] Definition result is empty; error: " << session.GetDefinitionError() << '\n';
             if (definitionReady)
-                std::cerr << "[INFO] Expected definition URI: " << sourceUri << "\\n[INFO] Actual definitions: " << session.GetDefinitions().dump() << '\\n';
+                std::cerr << "[INFO] Expected definition URI: " << sourceUri << "\n[INFO] Actual definitions: " << session.GetDefinitions().dump() << '\n';
             bool foundDefinition = false;
             if (definitionReady)
             {
