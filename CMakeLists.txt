@@ -971,4 +971,10 @@ install(FILES
     DESTINATION .
 )
 
+# Ship the complete learning sample beside the Editor so new users do not
+# need to clone the repository to find their first project.
+install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/examples/topdown-arena/"
+    DESTINATION "examples/Top-down Arena"
+)
+
 endif()
