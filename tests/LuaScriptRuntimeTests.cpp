@@ -50,6 +50,8 @@ int main()
     {
         std::ofstream script(root / "scripts" / "move.lua");
         script << R"lua(
+local expectedElapsedSeconds = 0
+
 function OnCreate()
     entity:set_position(10, 20)
     assert(string.dump == nil, "string.dump must be unavailable")
@@ -62,6 +64,11 @@ function OnCreate()
 end
 
 function OnUpdate(deltaSeconds)
+    expectedElapsedSeconds = expectedElapsedSeconds + deltaSeconds
+    assert(math.abs(time.delta_seconds - deltaSeconds) < 0.0001,
+        "time.delta_seconds matches the current callback")
+    assert(math.abs(time.elapsed_seconds - expectedElapsedSeconds) < 0.0001,
+        "time.elapsed_seconds accumulates active Scene time")
     local x, y = entity:get_position()
     entity:set_position(x + deltaSeconds * 100, y)
     if input.was_pressed("Jump") then
