@@ -60,7 +60,8 @@ Important constraints:
 - [x] Add project-relative compilation database selection and Editor validation that reports the number of translation units; Windows CI pending.
 - [x] Launch clangd from the validated database, initialize LSP asynchronously, open the first translation unit and collect `publishDiagnostics`; report waiting separately from an empty diagnostic list (Windows CI pending).
 - [x] Probe the LSP call-hierarchy request/response path with a deterministic fake-server fixture.
-- [x] Validate real clangd incoming-call behavior for overloaded functions and resolve a header declaration to its source definition (PR #93 plus the definition-link integration slice).
+- [x] Validate real clangd incoming-call behavior for overloaded functions (PR #93).
+- [ ] Validate real clangd definition lookup from a header declaration to its source definition (PR #95 integration fixture).
 
 The first Editor integration is explicit and opt-in from Project Settings; it never blocks normal startup. The session is pumped incrementally from the Editor frame loop, and this slice opens only the first translation unit.
 
@@ -222,8 +223,8 @@ validated before any batch is committed. Repeated targets are deduplicated.
 These are compiler-backed navigation locations, not cross-revision stable
 symbol identities; the model does not fabricate a target symbol name or kind.
 
-A real-clangd fixture declares a function in a header included by a translation
-unit and verifies that a definition query from the header resolves into the
-source file. The Editor Graph Explorer has not yet been updated to render or
+A real-clangd fixture now declares a function in a header included by a translation
+unit and is intended to verify that a definition query from the header resolves
+into the source file; this integration result remains pending CI. The Editor Graph Explorer has not yet been updated to render or
 navigate these definition records; this slice establishes the session and data
 model boundary first.
