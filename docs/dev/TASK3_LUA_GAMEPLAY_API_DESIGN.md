@@ -1,7 +1,7 @@
 # Task 3 — Expanded Lua Gameplay API and Sample Project
 
-**Status:** Approved by the maintainer; Slices 1–2 merged ([PR #83](https://github.com/jonjud/ember/pull/83), [PR #84](https://github.com/jonjud/ember/pull/84)); Slice 3 implementation in progress.  
-**Base:** `develop` at `bcb5f1d050129154022ab5e452e36a8f4fb0ac48`  
+**Status:** Approved by the maintainer; Slices 1–3 merged ([PR #83](https://github.com/jonjud/ember/pull/83), [PR #84](https://github.com/jonjud/ember/pull/84), [PR #85](https://github.com/jonjud/ember/pull/85)); Slice 4 implementation in progress.  
+**Base:** `develop` at `f0bfd3c69f77745fbd3e14b02c6c4aea89999789`  
 **Related policy:** [SCRIPTING_DESIGN.md](../SCRIPTING_DESIGN.md)  
 **Existing foundation:** `ScriptRuntime`, `ScriptComponent`, `Scene` lifecycle integration and the Lua 5.5.1 backend.
 
