@@ -217,6 +217,15 @@ end
     Check(ember::AssetMetadataStore::Save(
         root / "scripts" / "cache.lua.emberasset", cacheMetadata), "Cache script metadata saved");
 
+    ember::AssetMetadata physicsMetadata;
+    physicsMetadata.assetId = "script-physics";
+    physicsMetadata.type = ember::AssetType::Script;
+    physicsMetadata.scriptLanguage = "lua";
+    physicsMetadata.source = "scripts/physics.lua";
+    Check(ember::AssetMetadataStore::Save(
+        root / "scripts" / "physics.lua.emberasset", physicsMetadata),
+        "Physics query script metadata saved");
+
     ember::AssetMetadata loopMetadata;
     loopMetadata.assetId = "script-loop";
     loopMetadata.type = ember::AssetType::Script;
