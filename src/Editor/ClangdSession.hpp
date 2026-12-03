@@ -4,6 +4,7 @@
 #include <chrono>
 #include <filesystem>
 #include <map>
+#include <set>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
@@ -30,6 +31,7 @@ public:
  [[nodiscard]] bool RequestIncomingCalls(const nlohmann::json& item);
  [[nodiscard]] bool RequestOutgoingCalls(const nlohmann::json& item);
  [[nodiscard]] bool RequestDefinition(const nlohmann::json& item);
+ [[nodiscard]] bool OpenDocument(const std::filesystem::path& path);
  [[nodiscard]] bool IsCallHierarchyComplete()const noexcept{return m_callHierarchyComplete;}
  [[nodiscard]] bool AreIncomingCallsComplete()const noexcept{return m_incomingCallsComplete;}
  [[nodiscard]] bool AreOutgoingCallsComplete()const noexcept{return m_outgoingCallsComplete;}
@@ -50,10 +52,11 @@ private:
  [[nodiscard]] bool Send(const nlohmann::json& message);
  [[nodiscard]] bool SendNotification(const std::string& method,nlohmann::json params);
  [[nodiscard]] bool OpenFirstTranslationUnit();
+ [[nodiscard]] bool OpenDocumentInternal(const std::filesystem::path& path);
  [[nodiscard]] bool SendCallHierarchyRequest(RequestKind kind,const std::string& method,nlohmann::json params);
  void HandleResponse(const nlohmann::json& message);
  LspProcess m_process;LspMessageCodec m_codec;State m_state=State::Stopped;
- std::filesystem::path m_translationUnit;std::string m_documentUri,m_error;
+ std::filesystem::path m_translationUnit;std::string m_documentUri,m_error;std::set<std::string> m_openDocuments;
  nlohmann::json m_diagnostics=nlohmann::json::array();int m_nextRequestId=1;bool m_hasDiagnostics=false;
  bool m_supportsCallHierarchy=false,m_supportsDefinition=false,m_callHierarchyComplete=false,m_incomingCallsComplete=false,m_outgoingCallsComplete=false,m_definitionComplete=false;
  IndexingState m_indexingState=IndexingState::Unknown; int m_indexingPercentage=0; std::string m_indexingMessage,m_indexingProgressToken;
