@@ -2,6 +2,6 @@
   "schema_version": 1,
   "asset_id": "arena-player-script",
   "type": "script",
-  "source": "assets/scripts/player.lua",
+  "source": "scripts/player.lua",
   "script_language": "lua"
 }

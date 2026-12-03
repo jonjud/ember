@@ -83,7 +83,7 @@ for name, required in scripts.items():
     if metadata:
         if metadata.get("type") != "script" or metadata.get("script_language") != "lua":
             errors.append(f"{meta_path.relative_to(root)}: invalid Script metadata")
-        if metadata.get("source") != f"assets/scripts/{name}.lua":
+        if metadata.get("source") != f"scripts/{name}.lua":
             errors.append(f"{meta_path.relative_to(root)}: source path mismatch")
         asset_id = metadata.get("asset_id")
         if not isinstance(asset_id, str) or not asset_id or asset_id in asset_ids:

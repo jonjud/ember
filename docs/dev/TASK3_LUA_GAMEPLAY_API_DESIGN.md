@@ -204,9 +204,9 @@ Keep each PR small and independently testable:
 
 1. **API contract + host context:** add callback-scoped time data, safe Entity façades, Scene lookup and hierarchy read access. Add unit tests for invalid/stale IDs, nil returns and deterministic hierarchy ordering. **Merged in PR #83.**
 2. **Transform parity + physics queries:** add scale/rotation parity where semantics are correct, then raycast/AABB Lua wrappers with pixel↔meter conversion tests and malformed-input tests. **Merged in PR #84.**
-3. **Audio + UI callback bridge:** add current-Entity AudioSource controls and validated UIButton click delivery. Add tests for missing/disabled sources, callback order and script fault isolation. **Current implementation slice.**
-4. **Sample project + documentation:** add the top-down sample, API reference pages and step-by-step tutorial. Validate catalog/project assets in CI and complete the manual Editor Play Mode checklist.
-5. **Export verification:** verify the sample's Lua scripts and assigned assets are present and work in the standalone exported runtime. Keep export/runtime packaging claims separate from Editor Play Mode success.
+3. **Audio + UI callback bridge:** add current-Entity AudioSource controls and validated UIButton click delivery. Add tests for missing/disabled sources, callback order and script fault isolation. **Merged in PR #85.**
+4. **Sample project + documentation:** add the top-down sample, API reference pages and step-by-step tutorial. Validate catalog/project assets in CI and complete the manual Editor Play Mode checklist. **Merged in PR #86; manual acceptance remains open.**
+5. **Export verification:** verify the sample's Lua scripts and assigned assets are present and work in the standalone exported runtime. Keep export/runtime packaging claims separate from Editor Play Mode success. **Automated package-content coverage and a manual Windows acceptance checklist are in PR #87; standalone launch remains a user-confirmed check.**
 
 If scope or testability requires it, split any slice further. Do not combine unrelated Editor UI refactors with runtime API changes.
 

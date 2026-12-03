@@ -2,6 +2,6 @@
   "schema_version": 1,
   "asset_id": "arena-target-script",
   "type": "script",
-  "source": "assets/scripts/target.lua",
+  "source": "scripts/target.lua",
   "script_language": "lua"
 }
