@@ -7,7 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in the Doc
 - Repository: https://github.com/jonjud/ember
 - Main integration branch: develop
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: PR #95 — add optional clangd `textDocument/definition` lookup and retain validated LSP Location / LocationLink targets in the graph data model, squash merge `e17a29864a91765aa6f26634b506c2fa089f3cf9`. Post-merge `develop` CI run [47089390492](https://github.com/jonjud/ember/actions/runs/47089390492) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Latest merged work: PR #96 — display clangd declaration → definition links in Graph Explorer, with per-symbol definition coverage and source-file navigation, squash merge `20fc1a0a396b1a53446233fdffd96ef072d13b49`. Post-merge `develop` CI run [47104894301](https://github.com/jonjud/ember/actions/runs/47104894301) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Previous merged work: PR #95 — add optional clangd `textDocument/definition` lookup and retain validated LSP Location / LocationLink targets in the graph data model, squash merge `e17a29864a91765aa6f26634b506c2fa089f3cf9`. Post-merge `develop` CI run [47089390492](https://github.com/jonjud/ember/actions/runs/47089390492) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 - Previous merged work: PR #94 — record real clangd integration validation, squash merge d732f64d44f1363b117aa2f62d7d06d42d93b78f. Post-merge `develop` CI run 47065912480 passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 - Previous merged work: PR #90 — bundle the Top-down Arena learning project inside the Windows Editor tester ZIP, squash merge 2359a453c5ffd929846dcbb95986de193175aff3. PR CI passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 - Previous delivery: PR #88 — first Windows Editor tester build, squash merge 472e4f26a9d6d4d1f2cc67bfd3763e07b8809787. The maintainer downloaded and manually exercised the Editor; basic Editor workflows and Lua Player movement were confirmed.
@@ -86,7 +87,7 @@ Do not mark these complete until the maintainer confirms them.
 
 ## Known gaps
 
-- The Code Relationship Graph is an Editor-side prototype. clangd is optional; PR #93 validated real clangd incoming-call results for two overloaded fixture functions. PR #95 adds LSP `textDocument/definition` lookup and validated Location / LocationLink storage. PR #96 (in progress) adds Graph Explorer definition-location display and source-file navigation. These locations do not establish stable cross-revision symbol identity or complete project-wide relationships.
+- The Code Relationship Graph is an Editor-side, query-driven prototype. clangd is optional; PR #93 validated real clangd incoming-call results for two overloaded fixture functions; PR #95 added definition lookup and validated Location / LocationLink storage; PR #96 added definition display, per-symbol coverage and source-file navigation. The graph is not a complete project-wide index, and URI/range-based IDs do not establish stable cross-revision symbol identity. Inheritance, include/dependency and composition/ownership relationships remain future work.
 - Native C++ game-code build workflow is not yet complete.
 - Profiler and EMBER Art Studio are not yet implemented.
 - CI currently covers Windows Debug, Windows Release and Linux Clang ASan + UBSan. Do not advertise untested platforms.

@@ -226,7 +226,8 @@ A built-in pixel-art and sprite-animation workspace inspired by the workflow of 
 - [ ] Integrate Clang tooling/AST parsing; do not label compilation metadata as semantic relationships.
 - [ ] Add stable symbol identities, source ranges and provenance-tagged semantic edges.
 - [x] Add optional clangd `textDocument/definition` lookup and validate header declaration → source definition results; retain validated Location / LocationLink targets in the graph data model (PR #95; post-merge CI run 47089390492 passed).
-- [ ] Render definition links and source navigation in the Editor Graph Explorer; do not claim cross-revision stable identity from URI/range locations.
+- [x] Render definition links and source navigation in the Editor Graph Explorer; retain per-symbol lookup coverage and avoid claiming cross-revision stable identity from URI/range locations (PR #96; post-merge `develop` CI run 47104894301 passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan).
+- [ ] Add compiler-aware inheritance relationships through optional clangd type-hierarchy requests, with explicit provenance and partial-coverage handling; validate actual clangd capability before exposing the feature.
 
 
 ## 2026-11-30 — Optional real-clangd integration test
