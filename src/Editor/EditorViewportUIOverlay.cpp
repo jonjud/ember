@@ -7,6 +7,15 @@
 
 namespace ember
 {
+namespace
+{
+ImU32 ToImU32(const EditorColor& color)
+{
+    return ImGui::ColorConvertFloat4ToU32(
+        ImVec4(color.r, color.g, color.b, color.a));
+}
+} // namespace
+
 void DrawViewportUIOverlay(
     EditorContext& context,
     Scene& activeScene,
