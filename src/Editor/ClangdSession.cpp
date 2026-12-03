@@ -25,9 +25,9 @@ bool ReadSource(const std::filesystem::path& p,std::string& out,std::string& err
 }
 bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath,const std::vector<std::string>& extraArguments){
  Stop();m_error.clear();m_codec.Reset();m_diagnostics=nlohmann::json::array();m_hasDiagnostics=false;m_nextRequestId=1;
- m_supportsCallHierarchy=false;m_callHierarchyComplete=false;m_incomingCallsComplete=false;m_outgoingCallsComplete=false;
+ m_supportsCallHierarchy=false;m_supportsDefinition=false;m_callHierarchyComplete=false;m_incomingCallsComplete=false;m_outgoingCallsComplete=false;m_definitionComplete=false;
  m_indexingState=IndexingState::Unknown;m_indexingPercentage=0;m_indexingMessage.clear();m_indexingProgressToken.clear();
- m_callHierarchyItems=nlohmann::json::array();m_incomingCalls=nlohmann::json::array();m_outgoingCalls=nlohmann::json::array();m_callHierarchyError.clear();m_incomingCallsError.clear();m_outgoingCallsError.clear();m_pendingRequests.clear();
+ m_callHierarchyItems=nlohmann::json::array();m_incomingCalls=nlohmann::json::array();m_outgoingCalls=nlohmann::json::array();m_definitions=nlohmann::json::array();m_callHierarchyError.clear();m_incomingCallsError.clear();m_outgoingCallsError.clear();m_definitionError.clear();m_pendingRequests.clear();
  CompilationDatabase db;if(!db.Load(dbPath)){m_error=db.GetError();m_state=State::Failed;return false;}
  m_translationUnit=db.GetCommands().front().file;std::string source;if(!ReadSource(m_translationUnit,source,m_error)){m_state=State::Failed;return false;}
  auto dbDir=std::filesystem::absolute(dbPath.parent_path()).lexically_normal();auto project=std::filesystem::absolute(root).lexically_normal();
@@ -64,6 +64,26 @@ bool ClangdSession::RequestOutgoingCalls(const nlohmann::json& item){
  if(!sent)m_outgoingCallsError=m_callHierarchyError;
  return sent;
 }
+bool ClangdSession::RequestDefinition(const nlohmann::json& item){
+ m_definitions=nlohmann::json::array();m_definitionComplete=false;m_definitionError.clear();
+ if(m_state!=State::Ready||!m_supportsDefinition){m_definitionError="clangd definition requests are not available in the current session.";return false;}
+ if(!item.is_object()||!item.contains("uri")||!item["uri"].is_string()||item["uri"].get<std::string>().empty()
+  ||!item.contains("selectionRange")||!item["selectionRange"].is_object()
+  ||!item["selectionRange"].contains("start")||!item["selectionRange"]["start"].is_object()
+  ||!item["selectionRange"]["start"].contains("line")||!item["selectionRange"]["start"]["line"].is_number_integer()
+  ||!item["selectionRange"]["start"].contains("character")||!item["selectionRange"]["start"]["character"].is_number_integer()){
+  m_definitionError="Definition query requires a symbol URI and valid selectionRange start position.";return false;
+ }
+ const auto& start=item["selectionRange"]["start"];
+ const auto line=start["line"].get<long long>(),character=start["character"].get<long long>();
+ if(line<0||character<0||line>2147483647LL||character>2147483647LL){m_definitionError="Definition query position must be non-negative and in range.";return false;}
+ const int id=m_nextRequestId++;
+ if(!Send({{"jsonrpc","2.0"},{"id",id},{"method","textDocument/definition"},{"params",{{"textDocument",{{"uri",item["uri"]}}},{"position",{{"line",line},{"character",character}}}}}})){
+  m_definitionError=m_error;return false;
+ }
+ m_pendingRequests.emplace(id,PendingRequest{RequestKind::Definition,std::chrono::steady_clock::now()+RequestTimeout});
+ return true;
+}
 void ClangdSession::HandleResponse(const nlohmann::json& msg){
  if(!msg.contains("id")||!msg["id"].is_number_integer())return;
  const int id=msg["id"].get<int>();
@@ -72,6 +92,8 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
   const auto caps=msg["result"].value("capabilities",nlohmann::json::object());
   const auto provider=caps.find("callHierarchyProvider");
   m_supportsCallHierarchy=provider!=caps.end()&&((provider->is_boolean()&&provider->get<bool>())||provider->is_object());
+  const auto definitionProvider=caps.find("definitionProvider");
+  m_supportsDefinition=definitionProvider!=caps.end()&&((definitionProvider->is_boolean()&&definitionProvider->get<bool>())||definitionProvider->is_object());
   if(!SendNotification("initialized",nlohmann::json::object())||!OpenFirstTranslationUnit()){m_state=State::Failed;return;}
   m_state=State::Ready;return;
  }
@@ -79,7 +101,7 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
  const RequestKind kind=pending->second.kind;m_pendingRequests.erase(pending);
  const bool failed=msg.contains("error");
  const nlohmann::json result=(!failed&&msg.contains("result"))?msg["result"]:nlohmann::json(nullptr);
- const std::string responseError=failed?"clangd call hierarchy request failed: "+msg["error"].dump():std::string{};
+ const std::string responseError=failed?"clangd semantic request failed: "+msg["error"].dump():std::string{};
  switch(kind){
  case RequestKind::PrepareCallHierarchy:
   m_callHierarchyError=responseError;
@@ -90,6 +112,9 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
  case RequestKind::OutgoingCalls:
   m_outgoingCallsError=responseError;
   m_outgoingCalls=result.is_array()?result:nlohmann::json::array();m_outgoingCallsComplete=true;break;
+ case RequestKind::Definition:
+  m_definitionError=responseError;
+  m_definitions=result.is_array()?result:(result.is_object()?nlohmann::json::array({result}):nlohmann::json::array());m_definitionComplete=true;break;
  }
 }
 void ClangdSession::FailPendingRequests(const std::string& reason){
@@ -99,6 +124,7 @@ void ClangdSession::FailPendingRequests(const std::string& reason){
   case RequestKind::PrepareCallHierarchy:m_callHierarchyError=reason;m_callHierarchyComplete=true;break;
   case RequestKind::IncomingCalls:m_incomingCallsError=reason;m_incomingCallsComplete=true;break;
   case RequestKind::OutgoingCalls:m_outgoingCallsError=reason;m_outgoingCallsComplete=true;break;
+  case RequestKind::Definition:m_definitionError=reason;m_definitionComplete=true;break;
   }
  }
  m_pendingRequests.clear();
@@ -146,6 +172,7 @@ bool ClangdSession::Pump(){
   case RequestKind::PrepareCallHierarchy:m_callHierarchyError=reason;m_callHierarchyComplete=true;break;
   case RequestKind::IncomingCalls:m_incomingCallsError=reason;m_incomingCallsComplete=true;break;
   case RequestKind::OutgoingCalls:m_outgoingCallsError=reason;m_outgoingCallsComplete=true;break;
+  case RequestKind::Definition:m_definitionError=reason;m_definitionComplete=true;break;
   }
  }
  return true;
