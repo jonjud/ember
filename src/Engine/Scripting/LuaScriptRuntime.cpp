@@ -583,6 +583,11 @@ struct LuaScriptRuntime::Instance
         lua_setfield(state, -2, name);
     }
 
+    static int FacadeGetName(lua_State* state);
+    static int FacadeGetParent(lua_State* state);
+    static int FacadeGetChildCount(lua_State* state);
+    static int FacadeGetChild(lua_State* state);
+
     static void PushEntityFacade(lua_State* state, Instance* instance, EntityId entityId)
     {
         lua_newtable(state);

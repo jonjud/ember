@@ -88,10 +88,10 @@ function OnCreate()
     assert(time.delta_seconds == 0 and time.elapsed_seconds == 0,
         "time context is initialized for OnCreate")
     local parent = entity.get_parent()
-    assert(parent ~= nil and parent:get_name() == "Parent",
+    assert(parent ~= nil and parent.get_name() == "Parent",
         "Entity facade can read its parent")
-    assert(parent:get_child_count() == 1, "Entity facade can count children")
-    local child = parent:get_child(1)
+    assert(parent.get_child_count() == 1, "Entity facade can count children")
+    local child = parent.get_child(1)
     assert(child ~= nil and child.id == entity.id,
         "Entity facade can read a child by one-based index")
     assert(scene.find_entity(entity.id).id == entity.id,
