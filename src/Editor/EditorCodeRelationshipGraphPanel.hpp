@@ -15,7 +15,10 @@ public:
         bool& showGraph, ClangdSession* clangdSession,
         int& queryLine, int& queryCharacter, int& selectedSymbol,
         bool& awaitingCalls, bool& incomingPending, bool& outgoingPending, bool& definitionPending,
+        bool& typeHierarchyPending, bool& supertypesPending, bool& subtypesPending,
         bool& requestHadFailure, std::string& selectedNodeId, std::string& selectedDefinitionId,
+        std::string& typeHierarchySymbolId, nlohmann::json& typeHierarchySourceItem,
+        nlohmann::json& typeHierarchyPreparedItem,
         std::string& symbolFilter,
         std::unordered_set<std::string>& collapsedNodes, float& zoom, float& panX, float& panY,
         std::string& status, nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph);

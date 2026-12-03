@@ -25,16 +25,17 @@ bool ReadSource(const std::filesystem::path& p,std::string& out,std::string& err
 }
 bool ClangdSession::Start(const std::filesystem::path& exe,const std::filesystem::path& root,const std::filesystem::path& dbPath,const std::vector<std::string>& extraArguments){
  Stop();m_error.clear();m_codec.Reset();m_diagnostics=nlohmann::json::array();m_hasDiagnostics=false;m_nextRequestId=1;
- m_supportsCallHierarchy=false;m_supportsDefinition=false;m_callHierarchyComplete=false;m_incomingCallsComplete=false;m_outgoingCallsComplete=false;m_definitionComplete=false;
+ m_supportsCallHierarchy=false;m_supportsDefinition=false;m_supportsTypeHierarchy=false;m_callHierarchyComplete=false;m_incomingCallsComplete=false;m_outgoingCallsComplete=false;m_definitionComplete=false;
+ m_typeHierarchyComplete=false;m_supertypesComplete=false;m_subtypesComplete=false;
  m_indexingState=IndexingState::Unknown;m_indexingPercentage=0;m_indexingMessage.clear();m_indexingProgressToken.clear();
- m_callHierarchyItems=nlohmann::json::array();m_incomingCalls=nlohmann::json::array();m_outgoingCalls=nlohmann::json::array();m_definitions=nlohmann::json::array();m_callHierarchyError.clear();m_incomingCallsError.clear();m_outgoingCallsError.clear();m_definitionError.clear();m_pendingRequests.clear();
+ m_callHierarchyItems=nlohmann::json::array();m_incomingCalls=nlohmann::json::array();m_outgoingCalls=nlohmann::json::array();m_definitions=nlohmann::json::array();m_typeHierarchyItems=nlohmann::json::array();m_supertypes=nlohmann::json::array();m_subtypes=nlohmann::json::array();m_callHierarchyError.clear();m_incomingCallsError.clear();m_outgoingCallsError.clear();m_definitionError.clear();m_typeHierarchyError.clear();m_supertypesError.clear();m_subtypesError.clear();m_pendingRequests.clear();
  CompilationDatabase db;if(!db.Load(dbPath)){m_error=db.GetError();m_state=State::Failed;return false;}
  m_translationUnit=db.GetCommands().front().file;std::string source;if(!ReadSource(m_translationUnit,source,m_error)){m_state=State::Failed;return false;}
  auto dbDir=std::filesystem::absolute(dbPath.parent_path()).lexically_normal();auto project=std::filesystem::absolute(root).lexically_normal();
  std::vector<std::string> arguments{"--compile-commands-dir="+PathUtf8(dbDir),"--background-index"};arguments.insert(arguments.end(),extraArguments.begin(),extraArguments.end());
  if(!m_process.Start(exe,arguments,project)){m_error=m_process.GetError();m_state=State::Failed;return false;}
  m_documentUri=FileUri(m_translationUnit);m_openDocuments.clear();
- nlohmann::json init={{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","initialize"},{"params",{{"processId",nullptr},{"rootUri",FileUri(project)},{"clientInfo",{{"name","EMBER Editor"},{"version","0.1.0"}}},{"capabilities",{{"window",{{"workDoneProgress",true},{"implicitWorkDoneProgressCreate",true}}},{"workspace",{{"configuration",true},{"workspaceFolders",true}}},{"textDocument",{{"publishDiagnostics",{{"relatedInformation",true}}},{"callHierarchy",{{"dynamicRegistration",false}}}}}}}}}};
+ nlohmann::json init={{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","initialize"},{"params",{{"processId",nullptr},{"rootUri",FileUri(project)},{"clientInfo",{{"name","EMBER Editor"},{"version","0.1.0"}}},{"capabilities",{{"window",{{"workDoneProgress",true},{"implicitWorkDoneProgressCreate",true}}},{"workspace",{{"configuration",true},{"workspaceFolders",true}}},{"textDocument",{{"publishDiagnostics",{{"relatedInformation",true}}},{"callHierarchy",{{"dynamicRegistration",false}}},{"typeHierarchy",{{"dynamicRegistration",false}}}}}}}}}};
  if(!Send(init)){m_state=State::Failed;m_process.Stop();return false;}m_state=State::Starting;return true;
 }
 bool ClangdSession::Send(const nlohmann::json& m){std::string frame;if(!LspMessageCodec::Encode(m,frame,&m_error))return false;if(!m_process.Write(frame)){m_error=m_process.GetError();return false;}return true;}
@@ -94,6 +95,45 @@ bool ClangdSession::RequestDefinition(const nlohmann::json& item){
  m_pendingRequests.emplace(id,PendingRequest{RequestKind::Definition,std::chrono::steady_clock::now()+RequestTimeout});
  return true;
 }
+
+bool ClangdSession::RequestTypeHierarchy(int line,int character){return RequestTypeHierarchy(m_documentUri,line,character);}
+bool ClangdSession::RequestTypeHierarchy(const std::string& uri,int line,int character){
+ m_typeHierarchyItems=nlohmann::json::array();m_typeHierarchyComplete=false;m_typeHierarchyError.clear();
+ if(m_state!=State::Ready||!m_supportsTypeHierarchy){m_typeHierarchyError="clangd type hierarchy is not available in the current session.";return false;}
+ if(uri.empty()||line<0||character<0){m_typeHierarchyError="Type hierarchy query requires a URI and non-negative source position.";return false;}
+ const int id=m_nextRequestId++;
+ if(!Send({{"jsonrpc","2.0"},{"id",id},{"method","textDocument/prepareTypeHierarchy"},{"params",{{"textDocument",{{"uri",uri}}},{"position",{{"line",line},{"character",character}}}}}})){
+  m_typeHierarchyError=m_error;return false;
+ }
+ m_pendingRequests.emplace(id,PendingRequest{RequestKind::PrepareTypeHierarchy,std::chrono::steady_clock::now()+RequestTimeout});
+ return true;
+}
+bool ClangdSession::RequestSupertypes(const nlohmann::json& item){
+ m_supertypes=nlohmann::json::array();m_supertypesComplete=false;m_supertypesError.clear();
+ if(m_state!=State::Ready||!m_supportsTypeHierarchy){m_supertypesError="clangd type hierarchy is not available in the current session.";return false;}
+ if(!item.is_object()||!item.contains("uri")||!item["uri"].is_string()||!item.contains("range")||!item.contains("selectionRange")){
+  m_supertypesError="Supertype query requires a valid TypeHierarchyItem.";return false;
+ }
+ const int id=m_nextRequestId++;
+ if(!Send({{"jsonrpc","2.0"},{"id",id},{"method","typeHierarchy/supertypes"},{"params",{{"item",item}}}})){
+  m_supertypesError=m_error;return false;
+ }
+ m_pendingRequests.emplace(id,PendingRequest{RequestKind::Supertypes,std::chrono::steady_clock::now()+RequestTimeout});
+ return true;
+}
+bool ClangdSession::RequestSubtypes(const nlohmann::json& item){
+ m_subtypes=nlohmann::json::array();m_subtypesComplete=false;m_subtypesError.clear();
+ if(m_state!=State::Ready||!m_supportsTypeHierarchy){m_subtypesError="clangd type hierarchy is not available in the current session.";return false;}
+ if(!item.is_object()||!item.contains("uri")||!item["uri"].is_string()||!item.contains("range")||!item.contains("selectionRange")){
+  m_subtypesError="Subtype query requires a valid TypeHierarchyItem.";return false;
+ }
+ const int id=m_nextRequestId++;
+ if(!Send({{"jsonrpc","2.0"},{"id",id},{"method","typeHierarchy/subtypes"},{"params",{{"item",item}}}})){
+  m_subtypesError=m_error;return false;
+ }
+ m_pendingRequests.emplace(id,PendingRequest{RequestKind::Subtypes,std::chrono::steady_clock::now()+RequestTimeout});
+ return true;
+}
 void ClangdSession::HandleResponse(const nlohmann::json& msg){
  if(!msg.contains("id")||!msg["id"].is_number_integer())return;
  const int id=msg["id"].get<int>();
@@ -104,6 +144,8 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
   m_supportsCallHierarchy=provider!=caps.end()&&((provider->is_boolean()&&provider->get<bool>())||provider->is_object());
   const auto definitionProvider=caps.find("definitionProvider");
   m_supportsDefinition=definitionProvider!=caps.end()&&((definitionProvider->is_boolean()&&definitionProvider->get<bool>())||definitionProvider->is_object());
+  const auto typeHierarchyProvider=caps.find("typeHierarchyProvider");
+  m_supportsTypeHierarchy=typeHierarchyProvider!=caps.end()&&((typeHierarchyProvider->is_boolean()&&typeHierarchyProvider->get<bool>())||typeHierarchyProvider->is_object());
   if(!SendNotification("initialized",nlohmann::json::object())||!OpenFirstTranslationUnit()){m_state=State::Failed;return;}
   m_state=State::Ready;return;
  }
@@ -125,6 +167,12 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
  case RequestKind::Definition:
   m_definitionError=responseError;
   m_definitions=result.is_array()?result:(result.is_object()?nlohmann::json::array({result}):nlohmann::json::array());m_definitionComplete=true;break;
+ case RequestKind::PrepareTypeHierarchy:
+  m_typeHierarchyError=responseError;m_typeHierarchyItems=result.is_array()?result:(result.is_object()?nlohmann::json::array({result}):nlohmann::json::array());m_typeHierarchyComplete=true;break;
+ case RequestKind::Supertypes:
+  m_supertypesError=responseError;m_supertypes=result.is_array()?result:nlohmann::json::array();m_supertypesComplete=true;break;
+ case RequestKind::Subtypes:
+  m_subtypesError=responseError;m_subtypes=result.is_array()?result:nlohmann::json::array();m_subtypesComplete=true;break;
  }
 }
 void ClangdSession::FailPendingRequests(const std::string& reason){
@@ -135,6 +183,9 @@ void ClangdSession::FailPendingRequests(const std::string& reason){
   case RequestKind::IncomingCalls:m_incomingCallsError=reason;m_incomingCallsComplete=true;break;
   case RequestKind::OutgoingCalls:m_outgoingCallsError=reason;m_outgoingCallsComplete=true;break;
   case RequestKind::Definition:m_definitionError=reason;m_definitionComplete=true;break;
+  case RequestKind::PrepareTypeHierarchy:m_typeHierarchyError=reason;m_typeHierarchyComplete=true;break;
+  case RequestKind::Supertypes:m_supertypesError=reason;m_supertypesComplete=true;break;
+  case RequestKind::Subtypes:m_subtypesError=reason;m_subtypesComplete=true;break;
   }
  }
  m_pendingRequests.clear();
@@ -183,6 +234,9 @@ bool ClangdSession::Pump(){
   case RequestKind::IncomingCalls:m_incomingCallsError=reason;m_incomingCallsComplete=true;break;
   case RequestKind::OutgoingCalls:m_outgoingCallsError=reason;m_outgoingCallsComplete=true;break;
   case RequestKind::Definition:m_definitionError=reason;m_definitionComplete=true;break;
+  case RequestKind::PrepareTypeHierarchy:m_typeHierarchyError=reason;m_typeHierarchyComplete=true;break;
+  case RequestKind::Supertypes:m_supertypesError=reason;m_supertypesComplete=true;break;
+  case RequestKind::Subtypes:m_subtypesError=reason;m_subtypesComplete=true;break;
   }
  }
  return true;

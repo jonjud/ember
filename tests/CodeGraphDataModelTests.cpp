@@ -36,6 +36,17 @@ int main(){
   g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Complete,
   "replaces old definition targets when a later query returns no locations");
  Check(g.GetIncomingCoverage()==ember::CodeGraphCoverage::Partial&&g.GetOutgoingCoverage()==ember::CodeGraphCoverage::Complete,"tracks partial and complete coverage separately");
+ auto animal=nlohmann::json{{"name","Animal"},{"kind",5},{"uri","file:///zoo.cpp"},{"range",R(10,30)},{"selectionRange",R(10,16)}};
+ auto dog=nlohmann::json{{"name","Dog"},{"kind",5},{"uri","file:///zoo.cpp"},{"range",R(32,48)},{"selectionRange",R(32,35)}};
+ auto cat=nlohmann::json{{"name","Cat"},{"kind",5},{"uri","file:///zoo.cpp"},{"range",R(50,66)},{"selectionRange",R(50,53)}};
+ std::string animalId,dogId;
+ Check(g.AddSymbol(animal,&animalId,ember::CodeGraphProvenance::ClangdTypeHierarchy)&&g.AddSymbol(dog,&dogId,ember::CodeGraphProvenance::ClangdTypeHierarchy),"adds type-hierarchy symbols with distinct provenance");
+ Check(g.AddSupertypes(dog,nlohmann::json::array({animal}),ember::CodeGraphCoverage::Complete),"imports compiler-confirmed base-class relationships");
+ Check(g.AddSubtypes(animal,nlohmann::json::array({dog,cat}),ember::CodeGraphCoverage::Partial),"imports direct derived-class relationships");
+ Check(g.GetSupertypeCoverage(dogId)==ember::CodeGraphCoverage::Complete&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Partial,"tracks base and derived query coverage independently per symbol");
+ const auto inheritanceEdges=std::count_if(g.GetEdges().begin(),g.GetEdges().end(),[](const auto& entry){return entry.second.kind==ember::CodeGraphRelationshipKind::Inheritance;});
+ Check(inheritanceEdges==2,"deduplicates direct inheritance edges");
+ Check(std::all_of(g.GetEdges().begin(),g.GetEdges().end(),[](const auto& entry){return entry.second.kind!=ember::CodeGraphRelationshipKind::Inheritance||entry.second.provenance==ember::CodeGraphProvenance::ClangdTypeHierarchy;}),"records clangd type-hierarchy provenance on inheritance edges");
  auto duplicate=nlohmann::json::array({{{"from",caller},{"fromRanges",nlohmann::json::array({R(2,4)})}}});
  Check(g.AddIncomingCalls(selected,duplicate)&&g.GetEdges().begin()->second.callSites.size()==2,"merges duplicate edges and call-site ranges");
  const auto nodeCount=g.GetNodes().size(),edgeCount=g.GetEdges().size();
@@ -48,6 +59,6 @@ int main(){
   "malformed batches leave graph data and coverage unchanged");
  auto bad=selected;bad["selectionRange"]=R(20,25);
  Check(!g.AddSymbol(bad)&&!g.GetError().empty(),"rejects selection ranges outside symbol range");
- g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
+ g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
  return failures==0?0:1;
 }

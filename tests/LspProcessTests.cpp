@@ -59,7 +59,7 @@ int RunFakeServer()
         {
             outgoing = {
                 {"jsonrpc", "2.0"}, {"id", request.at("id")},
-                {"result", {{"capabilities", {{"callHierarchyProvider", true}}}}}
+                {"result", {{"capabilities", {{"callHierarchyProvider", true}, {"typeHierarchyProvider", true}}}}}
             };
         }
         else if (method == "textDocument/didOpen")
@@ -145,6 +145,43 @@ int RunFakeServer()
                 {"jsonrpc", "2.0"}, {"id", request.at("id")},
                 {"result", singleItemResult ? item : nlohmann::json::array({item})}
             };
+        }
+        else if (method == "textDocument/prepareTypeHierarchy")
+        {
+            const std::string uri = request.at("params").at("textDocument").at("uri");
+            const nlohmann::json range = {
+                {"start", {{"line", 0}, {"character", 0}}},
+                {"end", {{"line", 0}, {"character", 6}}}
+            };
+            const nlohmann::json item = {
+                {"name", "Animal"}, {"kind", 5}, {"uri", uri},
+                {"range", range}, {"selectionRange", range},
+                {"data", {{"opaque", "fixture-token"}}}
+            };
+            outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+                {"result", nlohmann::json::array({item})}};
+        }
+        else if (method == "typeHierarchy/supertypes")
+        {
+            const auto item = request.at("params").at("item");
+            if (item.value("name", std::string{}) == "errorTypeHierarchy")
+                outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"error", {{"code", -32603}, {"message", "fixture type hierarchy failure"}}}};
+            else
+            {
+                if (item.at("data").value("opaque", std::string{}) != "fixture-token") return 12;
+                auto base = item; base["name"] = "Base";
+                outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"result", nlohmann::json::array({base})}};
+            }
+        }
+        else if (method == "typeHierarchy/subtypes")
+        {
+            const auto item = request.at("params").at("item");
+            if (item.at("data").value("opaque", std::string{}) != "fixture-token") return 13;
+            auto derived = item; derived["name"] = "Derived";
+            outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+                {"result", nlohmann::json::array({derived})}};
         }
         else if (method == "callHierarchy/incomingCalls")
         {
@@ -294,6 +331,30 @@ int main(int argc, char** argv)
         session.GetIndexingMessage() == "2/2",
         "tracks clangd background-index begin, report and end progress notifications");
     Check(session.SupportsCallHierarchy(), "detects call-hierarchy capability from server initialization");
+    Check(session.SupportsTypeHierarchy(), "detects type-hierarchy capability from server initialization");
+    Check(session.RequestTypeHierarchy(0, 0), "sends prepareTypeHierarchy for a source position");
+    Check(pumpUntil([&] { return session.IsTypeHierarchyComplete(); }), "receives prepareTypeHierarchy result");
+    Check(session.GetTypeHierarchyItems().size() == 1 &&
+        session.GetTypeHierarchyItems()[0].value("name", std::string{}) == "Animal",
+        "stores a prepared TypeHierarchyItem");
+    if (!session.GetTypeHierarchyItems().empty())
+    {
+        const auto typeItem = session.GetTypeHierarchyItems()[0];
+        Check(session.RequestSupertypes(typeItem), "sends typeHierarchy/supertypes with the opaque server item");
+        Check(session.RequestSubtypes(typeItem), "sends typeHierarchy/subtypes with the opaque server item");
+        Check(pumpUntil([&] { return session.AreSupertypesComplete() && session.AreSubtypesComplete(); }),
+            "receives direct base and derived type relationships");
+        Check(session.GetSupertypes().size() == 1 && session.GetSupertypes()[0].value("name", std::string{}) == "Base",
+            "stores direct supertype results");
+        Check(session.GetSubtypes().size() == 1 && session.GetSubtypes()[0].value("name", std::string{}) == "Derived",
+            "stores direct subtype results");
+        auto failingTypeItem = typeItem;
+        failingTypeItem["name"] = "errorTypeHierarchy";
+        Check(session.RequestSupertypes(failingTypeItem), "starts a supertype request that returns an LSP error");
+        Check(pumpUntil([&] { return session.AreSupertypesComplete(); }), "completes failed supertype request");
+        Check(!session.GetSupertypesError().empty() && session.GetSubtypesError().empty(),
+            "isolates supertype and subtype query errors");
+    }
 
     Check(session.RequestCallHierarchy(0, 5), "sends prepareCallHierarchy for a source position");
     Check(pumpUntil([&] { return session.IsCallHierarchyComplete(); }),
