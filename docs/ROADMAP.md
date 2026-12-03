@@ -105,7 +105,7 @@ EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, tes
 - [x] Built-in Project Templates: Blank 2D and 2D Starter, atomic creation, default movement bindings and Editor New Project workflow (Windows CI #332–#336 Success)
 - [x] Automated tests executed in CI
 - [ ] Profiler
-- [ ] Code Relationship Graph: optional clangd LSP session, per-project compilation database, diagnostics, call hierarchy, provenance-aware graph data model and first dockable Graph Exploration UI (manual clangd/Editor verification and broader project indexing remain; see [CODE_RELATIONSHIP_GRAPH.md](CODE_RELATIONSHIP_GRAPH.md))
+- [ ] Code Relationship Graph: optional clangd LSP session, per-project compilation database, diagnostics, call hierarchy, definition navigation and direct inheritance relationships are implemented in the query-driven Graph Explorer. Broader project indexing and maintainer visual verification remain; see [CODE_RELATIONSHIP_GRAPH.md](CODE_RELATIONSHIP_GRAPH.md).
 - [ ] User documentation and samples: detailed, task-oriented guides for every user-facing workflow, API references, troubleshooting, and runnable examples/projects that are validated against the Engine version
 
 ## Phase 6 — Extensibility and Studio Customization (planned)
@@ -160,7 +160,7 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Isolate incoming/outgoing call-hierarchy query errors and preserve successful sibling results (Windows Debug + Release CI run 46292884852 passed).
 - [x] Add five-second request timeout, LSP cancellation notification and pending-request completion on unexpected clangd process exit (Windows Debug + Release CI run 46294619072 passed).
 - [x] Complete pending requests on LSP transport read/framing failures; fake-server regression test verifies malformed-frame error propagation (Windows CI validation pending).
-- [ ] Keep indexing incremental and cancellable; expose indexing status and avoid blocking normal Editor interaction.
+- [x] Keep optional clangd indexing non-blocking and cancellable; expose LSP work-done progress when supported, with explicit Unknown state when the server provides no progress stream.
 
 ### EMBER Art Studio (planned)
 
@@ -210,7 +210,7 @@ A built-in pixel-art and sprite-animation workspace inspired by the workflow of 
 5. Update [PROJECT_STATUS.md](PROJECT_STATUS.md) whenever the active milestone, current HEAD or CI status changes.
 
 ## Next focused milestone
-- Beginner documentation slice is complete: GETTING_STARTED_2D.md walks through creating a 2D Starter project and running its Player; PLAY_MODE.md documents the current Input Action and Lua integration. The catalog includes the new guide. The Code Relationship Graph foundation now includes call hierarchy, optional clangd definition lookup and definition navigation (PRs #95–#97). PR #98 is implementing direct inheritance queries and display; after CI and maintainer verification, continue incremental semantic coverage.
+- Beginner documentation slice is complete: GETTING_STARTED_2D.md walks through creating a 2D Starter project and running its Player; PLAY_MODE.md documents the current Input Action and Lua integration. The catalog includes the new guide. The Code Relationship Graph now includes call hierarchy, optional clangd definition lookup/navigation and direct base/derived inheritance queries (PRs #95–#98). PR #98 PR CI and post-merge `develop` CI run [47125498650](https://github.com/jonjud/ember/actions/runs/47125498650) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan. Interactive visual verification of inheritance remains a maintainer check. Next, investigate reliable compiler-backed include/dependency relationships before choosing an implementation; do not infer them from filenames or text.
 - Windows Runtime/Editor workflow hardening, Undo/Redo, multi-selection, Parent/Child hierarchy and Multi-edit Inspector are implemented and automated-tested. Multi-edit Inspector is complete through commit `440c729` and Windows CI run `46166314445` (Debug and Release Success): shared Entity names, mixed-value display, safe atomic shared-property edits, multi-Entity Component add/remove with Play Mode guards, and Audio/Script asset-reference selection.
 - Scene lifecycle safety is now complete: Component ownership is read-only, structural mutation is rejected during lifecycle callbacks, `Stop()`/`Clear()` teardown is deferred safely when callbacks are active, recursive `Update()` and invalid `Start()` transitions are guarded, and regression coverage passes Windows CI #5 in Debug + Release. Combined manual Windows verification of Blank 2D/2D Starter creation, Play Mode movement, Windows export contents and launching exported runtime outside Editor remains pending; do not mark interactive verification complete until user confirmation. C++20 remains the primary Engine/Editor/native language; Lua is an optional gameplay scripting backend.
 - Custom theme persistence is now complete through commit `b7553e1`; Windows CI run `46229517980` passed Debug + Release. The Editor stores an independent copy in the per-user Preferences directory and safely falls back to Dark if restoration fails.
@@ -227,7 +227,7 @@ A built-in pixel-art and sprite-animation workspace inspired by the workflow of 
 - [ ] Add stable symbol identities, source ranges and provenance-tagged semantic edges.
 - [x] Add optional clangd `textDocument/definition` lookup and validate header declaration → source definition results; retain validated Location / LocationLink targets in the graph data model (PR #95; post-merge CI run 47089390492 passed).
 - [x] Render definition links and source navigation in the Editor Graph Explorer; retain per-symbol lookup coverage and avoid claiming cross-revision stable identity from URI/range locations (PR #96; post-merge `develop` CI run 47104894301 passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan).
-- [ ] PR #98 implements compiler-aware inheritance relationships through optional clangd type-hierarchy requests, with explicit provenance, per-symbol base/derived coverage and fake/real clangd tests; CI and Editor verification pending.
+- [x] PR #98 implements compiler-aware direct inheritance relationships through optional clangd type-hierarchy requests, with explicit provenance, per-symbol base/derived coverage and fake/real clangd tests; PR CI and post-merge `develop` CI run [47125498650](https://github.com/jonjud/ember/actions/runs/47125498650) passed. Maintainer visual verification remains pending.
 
 
 ## 2026-11-30 — Optional real-clangd integration test
@@ -236,4 +236,5 @@ A built-in pixel-art and sprite-animation workspace inspired by the workflow of 
 - [x] Exercise the real LSP initialize handshake, translation-unit open, call-hierarchy preparation and outgoing-call resolution using a temporary two-function C++ fixture.
 - [x] Return CTest skip code 77 with an actionable message when clangd is unavailable; clangd remains optional and is not fetched, bundled or linked into EMBER.
 - [ ] Validate the integration test on a machine/CI runner with clangd installed; fake-server protocol tests remain the deterministic baseline when clangd is absent.
-- [ ] Expand semantic graph coverage beyond call hierarchy: declarations/definitions, overload identity, inheritance, includes/dependencies and composition/ownership.
+- [x] Expand semantic graph coverage with declaration/definition navigation and direct inheritance (PRs #95–#98).
+- [ ] Investigate compiler-backed include/dependency relationships and composition/ownership; validate available clangd/LSP or build-system data before designing graph edges.
