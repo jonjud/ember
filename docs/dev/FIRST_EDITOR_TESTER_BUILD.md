@@ -12,6 +12,7 @@ After the Windows Release job passes, open the successful GitHub Actions run for
 - `SDL3.dll` and `SDL3_image.dll` — required SDL runtime libraries
 - `fonts/` — Noto Sans Thai font and OFL license
 - `documentation/` — offline Documentation Center catalog and its registered pages
+- `examples/Top-down Arena/` — complete sample project, Scene, Lua scripts, asset metadata and setup guide
 - `LICENSE`, `THIRD_PARTY_NOTICES.md` — project and third-party notices
 - `BUILD_INFO.txt` — source commit used for the build
 
@@ -26,8 +27,10 @@ The CI package validator checks every required file and verifies that every page
 - [ ] Open the Documentation Center and navigate to several pages.
 - [ ] Create a Blank 2D project in a writable folder.
 - [ ] Close and reopen the Editor; open the created project.
-- [ ] Open the Top-down Arena sample project and record any setup or asset errors.
-- [ ] Test Play/Stop only after following the sample setup guide; record movement, collisions and script diagnostics.
+- [ ] Open `examples/Top-down Arena/project.emberproject` from the extracted package.
+- [ ] Follow the bundled README to attach `player.lua` to Player and `target.lua` to Target; the current Scene format does not yet serialize these Script components.
+- [ ] Enter Play Mode and confirm Player movement with WASD; record any asset or script diagnostics.
+- [ ] Test physics, interaction and standalone export separately; these are not implied by the movement check.
 - [ ] Record Windows edition/version, package commit from BUILD_INFO.txt, exact steps, expected/observed behavior, and attach screenshots or logs.
 
 ## Known limits
