@@ -1,4 +1,61 @@
+#include "Editor/EditorInspectorPanel.hpp"
+#include "Editor/MultiEdit.hpp"
+#include "Editor/EditorDockSpacePanel.hpp"
+#include "Editor/EditorTheme.hpp"
+#include "Editor/EditorThemePreferences.hpp"
+#include "Editor/EditorThemeFile.hpp"
+#include "Editor/EditorStudioBranding.hpp"
+#include "Editor/KnowledgeHub.hpp"
+#include "Editor/ClangdDiscovery.hpp"
+#include "Editor/ClangdSession.hpp"
+#include "Editor/CodeGraphDataModel.hpp"
+#include "Editor/EditorCodeRelationshipGraphPanel.hpp"
 
+#include "Engine/Scene/SceneSerializer.hpp"
+#include "Engine/Core/FileSystem.hpp"
+#include "Engine/Physics/PhysicsComponentRegistration.hpp"
+#include "Engine/Physics/PhysicsComponents2D.hpp"
+#include "Engine/Scene/AnimationComponents2D.hpp"
+#include "Engine/Scene/AnimationComponentRegistration.hpp"
+#include "Engine/Scene/AudioComponentRegistration.hpp"
+#include "Engine/Scripting/ScriptComponentRegistration.hpp"
+#include "Engine/Scripting/LuaScriptRuntime.hpp"
+#include "Engine/UI/UIComponentRegistration.hpp"
+#include "Engine/UI/UILayout2D.hpp"
+#include "Engine/Platform/Input.hpp"
+#include "Engine/Project/ProjectConfigurationStore.hpp"
+#include "Engine/Project/ProjectExporter.hpp"
+#include "Engine/Project/ProjectTemplateService.hpp"
+
+#include <SDL3/SDL.h>
+#include <SDL3_image/SDL_image.h>
+#include <imgui.h>
+#include <imgui_internal.h>
+#include <imgui_impl_sdl3.h>
+#include <imgui_impl_sdlrenderer3.h>
+
+#include <algorithm>
+#include <cctype>
+#include <cstdlib>
+#include <cmath>
+#include <cstdio>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <optional>
+#include <vector>
+#include <string>
+#include <string_view>
+#include <string_view>
+#include <filesystem>
+#include <system_error>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace
 {
