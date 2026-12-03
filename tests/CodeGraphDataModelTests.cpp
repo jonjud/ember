@@ -29,8 +29,9 @@ int main(){
  Check(g.AddDefinitionLocations(selected,definitionLocations)&&g.GetDefinitions().size()==2,"deduplicates repeated definition locations");
  const auto definitionsBefore=g.GetDefinitions().size();
  auto malformedDefinitions=nlohmann::json::array({{{"uri","file:///bad.cpp"},{"range",R(9,3)}}});
- Check(!g.AddDefinitionLocations(selected,malformedDefinitions)&&g.GetDefinitions().size()==definitionsBefore,
-  "rejects malformed definition batches without mutating existing links");
+ Check(!g.AddDefinitionLocations(selected,malformedDefinitions)&&g.GetDefinitions().size()==definitionsBefore&&
+  g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Partial,
+  "rejects malformed definition batches without mutating existing links or coverage");
  Check(g.AddDefinitionLocations(selected,nlohmann::json::array())&&g.GetDefinitions().empty()&&
   g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Complete,
   "replaces old definition targets when a later query returns no locations");
