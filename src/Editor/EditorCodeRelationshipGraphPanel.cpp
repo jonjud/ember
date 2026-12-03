@@ -172,7 +172,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
             {
                 awaitingCalls = false;
                 status = requestHadFailure
-                    ? "Graph expanded with partial call-hierarchy coverage. Check the clangd response and coverage indicators."
+                    ? "Graph expanded with partial semantic-query coverage. Check the clangd response and coverage indicators."
                     : "Graph expanded. Empty results mean no calls were returned for this query, not project-wide completeness.";
             }
 
@@ -459,13 +459,15 @@ void EditorCodeRelationshipGraphPanel::Draw(
                         definition.range.end.line + 1,
                         definition.range.end.character + 1);
             }
-            if (selectedDefinitionCount == 0)
+            if (definitionPending && selectedDefinitionCount == 0)
+                ImGui::TextDisabled("Loading definition locations...");
+            else if (selectedDefinitionCount == 0)
                 ImGui::TextDisabled("No definition locations returned for the selected symbol.");
             const auto selectedDefinition = codeGraph.GetDefinitions().find(selectedDefinitionId);
             const bool hasSelectedDefinition = selectedDefinition != codeGraph.GetDefinitions().end() &&
                 selectedDefinition->second.symbolId == selectedNodeId;
             ImGui::BeginDisabled(!hasSelectedDefinition);
-            if (ImGui::Button("Open Definition Location"))
+            if (ImGui::Button("Open Definition File"))
                 (void)SDL_OpenURL(selectedDefinition->second.uri.c_str());
             ImGui::EndDisabled();
             ImGui::TextDisabled("Definition coverage: %s",
