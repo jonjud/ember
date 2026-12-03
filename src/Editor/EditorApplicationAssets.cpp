@@ -64,4 +64,3 @@ void EditorApplication::LoadSelectedTextureSettings()
     m_premultiplyAlpha = metadata->texture.premultiplyAlpha;
 }
 } // namespace ember
-} // namespace ember
