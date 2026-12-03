@@ -566,8 +566,10 @@ void EditorApplication::DrawCodeRelationshipGraph()
         m_showCodeRelationshipGraph, m_clangdSession.get(),
         m_graphQueryLine, m_graphQueryCharacter, m_graphSelectedSymbol,
         m_graphAwaitingCalls, m_graphIncomingPending, m_graphOutgoingPending,
-        m_graphDefinitionPending, m_graphRequestHadFailure, m_graphSelectedNodeId,
-        m_graphSelectedDefinitionId, m_graphSymbolFilter,
+        m_graphDefinitionPending, m_graphTypeHierarchyPending, m_graphSupertypesPending,
+        m_graphSubtypesPending, m_graphRequestHadFailure, m_graphSelectedNodeId,
+        m_graphSelectedDefinitionId, m_graphTypeHierarchySymbolId, m_graphTypeHierarchySourceItem,
+        m_graphTypeHierarchyPreparedItem, m_graphSymbolFilter,
         m_graphCollapsedNodes, m_graphZoom, m_graphPanX, m_graphPanY,
         m_graphStatus, m_graphPreparedItem, m_codeGraph);
 }

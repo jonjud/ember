@@ -196,6 +196,9 @@ private:
     bool m_graphIncomingPending = false;
     bool m_graphOutgoingPending = false;
     bool m_graphDefinitionPending = false;
+    bool m_graphTypeHierarchyPending = false;
+    bool m_graphSupertypesPending = false;
+    bool m_graphSubtypesPending = false;
     bool m_graphRequestHadFailure = false;
     std::string m_graphSelectedNodeId;
     std::string m_graphSelectedDefinitionId;
@@ -206,6 +209,9 @@ private:
     float m_graphPanY = 0.0F;
     std::string m_graphStatus;
     nlohmann::json m_graphPreparedItem;
+    std::string m_graphTypeHierarchySymbolId;
+    nlohmann::json m_graphTypeHierarchySourceItem;
+    nlohmann::json m_graphTypeHierarchyPreparedItem;
     CodeGraphDataModel m_codeGraph;
     std::string m_exportOutputDirectory;
     std::string m_newProjectName = "New Project";

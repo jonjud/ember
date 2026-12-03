@@ -39,7 +39,10 @@ void EditorCodeRelationshipGraphPanel::Draw(
     bool& showGraph, ClangdSession* clangdSession,
     int& queryLine, int& queryCharacter, int& selectedSymbol,
     bool& awaitingCalls, bool& incomingPending, bool& outgoingPending, bool& definitionPending,
+    bool& typeHierarchyPending, bool& supertypesPending, bool& subtypesPending,
     bool& requestHadFailure, std::string& selectedNodeId, std::string& selectedDefinitionId,
+    std::string& typeHierarchySymbolId, nlohmann::json& typeHierarchySourceItem,
+    nlohmann::json& typeHierarchyPreparedItem,
     std::string& symbolFilter,
     std::unordered_set<std::string>& collapsedNodes, float& zoom, float& panX, float& panY,
     std::string& status, nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph)
@@ -51,13 +54,13 @@ void EditorCodeRelationshipGraphPanel::Draw(
         {
             ImGui::TextDisabled("Start clangd in Project Settings and wait until it is ready.");
         }
-        else if (!clangdSession->SupportsCallHierarchy())
+        else if (!clangdSession->SupportsCallHierarchy() && !clangdSession->SupportsTypeHierarchy())
         {
-            ImGui::TextDisabled("The configured language server does not support call hierarchy.");
+            ImGui::TextDisabled("The configured language server does not support call or type hierarchy.");
         }
         else
         {
-            ImGui::TextWrapped("Query a symbol in the first translation unit opened by clangd. Results are compiler-aware call relationships, not a complete project-wide graph.");
+            ImGui::TextWrapped("Query a source position for compiler-aware call or direct class inheritance relationships. Results are query-driven, not a complete project-wide graph.");
             ImGui::SetNextItemWidth(110.0F);
             ImGui::InputInt("Line (0-based)", &queryLine);
             ImGui::SameLine();
@@ -65,8 +68,8 @@ void EditorCodeRelationshipGraphPanel::Draw(
             ImGui::InputInt("Character", &queryCharacter);
             ImGui::SameLine();
             ImGui::BeginDisabled(queryLine < 0 || queryCharacter < 0 ||
-                awaitingCalls || !clangdSession->IsCallHierarchyComplete() &&
-                status == "Preparing symbol candidates...");
+                awaitingCalls || !clangdSession->SupportsCallHierarchy() ||
+                !clangdSession->IsCallHierarchyComplete() && status == "Preparing symbol candidates...");
             if (ImGui::Button("Find Symbol"))
             {
                 codeGraph.Clear();
@@ -82,6 +85,22 @@ void EditorCodeRelationshipGraphPanel::Draw(
                     status = "Preparing symbol candidates...";
                 else
                     status = clangdSession->GetCallHierarchyError();
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::BeginDisabled(queryLine < 0 || queryCharacter < 0 || awaitingCalls ||
+                !clangdSession->SupportsTypeHierarchy());
+            if (ImGui::Button("Find Type"))
+            {
+                typeHierarchySourceItem = nlohmann::json();
+                typeHierarchyPreparedItem = nlohmann::json();
+                typeHierarchySymbolId.clear();
+                typeHierarchyPending = clangdSession->RequestTypeHierarchy(queryLine, queryCharacter);
+                supertypesPending = false;
+                subtypesPending = false;
+                requestHadFailure = !typeHierarchyPending;
+                awaitingCalls = typeHierarchyPending;
+                status = typeHierarchyPending ? "Preparing type hierarchy..." : clangdSession->GetTypeHierarchyError();
             }
             ImGui::EndDisabled();
 
@@ -125,7 +144,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
                         selectedSymbol = static_cast<int>(i);
                     ImGui::PopID();
                 }
-                ImGui::BeginDisabled(awaitingCalls || selectedSymbol < 0 ||
+                ImGui::BeginDisabled(awaitingCalls || !clangdSession->SupportsCallHierarchy() || selectedSymbol < 0 ||
                     selectedSymbol >= static_cast<int>(items.size()));
                 if (ImGui::Button("Load Incoming + Outgoing Calls"))
                 {
@@ -168,7 +187,84 @@ void EditorCodeRelationshipGraphPanel::Draw(
                     requestHadFailure = true;
                 definitionPending = false;
             }
-            if (awaitingCalls && !incomingPending && !outgoingPending && !definitionPending)
+            if (typeHierarchyPending && clangdSession->IsTypeHierarchyComplete())
+            {
+                typeHierarchyPending = false;
+                const auto& typeItems = clangdSession->GetTypeHierarchyItems();
+                if (!clangdSession->GetTypeHierarchyError().empty() || typeItems.empty())
+                {
+                    const CodeGraphCoverage coverage = clangdSession->GetTypeHierarchyError().empty()
+                        ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                    if (coverage == CodeGraphCoverage::Partial) requestHadFailure = true;
+                    if (typeHierarchySourceItem.is_object())
+                    {
+                        (void)codeGraph.AddSupertypes(typeHierarchySourceItem, nlohmann::json::array(), coverage);
+                        (void)codeGraph.AddSubtypes(typeHierarchySourceItem, nlohmann::json::array(), coverage);
+                    }
+                    status = !clangdSession->GetTypeHierarchyError().empty()
+                        ? clangdSession->GetTypeHierarchyError()
+                        : "No type symbol found at that source position.";
+                }
+                else
+                {
+                    const nlohmann::json* selectedType = &typeItems.front();
+                    if (typeHierarchySourceItem.is_object())
+                    {
+                        const auto expectedName = typeHierarchySourceItem.value("name", std::string{});
+                        const auto expectedUri = typeHierarchySourceItem.value("uri", std::string{});
+                        const auto match = std::find_if(typeItems.begin(), typeItems.end(), [&](const nlohmann::json& item)
+                        {
+                            return item.is_object() && item.value("name", std::string{}) == expectedName &&
+                                item.value("uri", std::string{}) == expectedUri;
+                        });
+                        if (match != typeItems.end()) selectedType = &*match;
+                    }
+                    typeHierarchyPreparedItem = *selectedType;
+                    if (!codeGraph.AddSymbol(typeHierarchyPreparedItem, &typeHierarchySymbolId,
+                        CodeGraphProvenance::ClangdTypeHierarchy))
+                    {
+                        requestHadFailure = true;
+                        status = codeGraph.GetError();
+                    }
+                    else
+                    {
+                        selectedNodeId = typeHierarchySymbolId;
+                        supertypesPending = clangdSession->RequestSupertypes(typeHierarchyPreparedItem);
+                        subtypesPending = clangdSession->RequestSubtypes(typeHierarchyPreparedItem);
+                        if (!supertypesPending)
+                        {
+                            requestHadFailure = true;
+                            (void)codeGraph.AddSupertypes(typeHierarchyPreparedItem, nlohmann::json::array(), CodeGraphCoverage::Partial);
+                        }
+                        if (!subtypesPending)
+                        {
+                            requestHadFailure = true;
+                            (void)codeGraph.AddSubtypes(typeHierarchyPreparedItem, nlohmann::json::array(), CodeGraphCoverage::Partial);
+                        }
+                        status = "Loading direct base and derived classes...";
+                    }
+                }
+            }
+            if (supertypesPending && clangdSession->AreSupertypesComplete())
+            {
+                const CodeGraphCoverage coverage = clangdSession->GetSupertypesError().empty()
+                    ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                if (coverage == CodeGraphCoverage::Partial) requestHadFailure = true;
+                if (!codeGraph.AddSupertypes(typeHierarchyPreparedItem, clangdSession->GetSupertypes(), coverage))
+                    requestHadFailure = true;
+                supertypesPending = false;
+            }
+            if (subtypesPending && clangdSession->AreSubtypesComplete())
+            {
+                const CodeGraphCoverage coverage = clangdSession->GetSubtypesError().empty()
+                    ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                if (coverage == CodeGraphCoverage::Partial) requestHadFailure = true;
+                if (!codeGraph.AddSubtypes(typeHierarchyPreparedItem, clangdSession->GetSubtypes(), coverage))
+                    requestHadFailure = true;
+                subtypesPending = false;
+            }
+            if (awaitingCalls && !incomingPending && !outgoingPending && !definitionPending &&
+                !typeHierarchyPending && !supertypesPending && !subtypesPending)
             {
                 awaitingCalls = false;
                 status = requestHadFailure
@@ -202,7 +298,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
             ImGui::TextDisabled("%zu / %zu symbols", visibleNodeIds.size(), codeGraph.GetNodes().size());
             if (codeGraph.GetNodes().empty())
             {
-                ImGui::TextDisabled("Load a symbol's call relationships to display the graph.");
+                ImGui::TextDisabled("Find a symbol or type to display compiler-aware relationships.");
             }
             else
             {
@@ -351,7 +447,19 @@ void EditorCodeRelationshipGraphPanel::Draw(
                         from->second.y);
                     const ImVec2 finish(to->second.x + (from->second.x < to->second.x ? -nodeWidth * 0.5F : nodeWidth * 0.5F),
                         to->second.y);
-                    drawList->AddLine(start, finish, IM_COL32(112, 145, 190, 220), 2.0F * zoom);
+                    if (edge.kind == CodeGraphRelationshipKind::Inheritance)
+                    {
+                        const ImVec2 delta(finish.x - start.x, finish.y - start.y);
+                        for (float t = 0.0F; t < 1.0F; t += 0.16F)
+                        {
+                            const float endT = std::min(1.0F, t + 0.08F);
+                            drawList->AddLine(
+                                ImVec2(start.x + delta.x * t, start.y + delta.y * t),
+                                ImVec2(start.x + delta.x * endT, start.y + delta.y * endT),
+                                IM_COL32(112, 145, 190, 220), 2.0F * zoom);
+                        }
+                    }
+                    else drawList->AddLine(start, finish, IM_COL32(112, 145, 190, 220), 2.0F * zoom);
                     const float direction = finish.x >= start.x ? 1.0F : -1.0F;
                     const ImVec2 tip(finish.x, finish.y);
                     drawList->AddTriangleFilled(tip,
@@ -407,7 +515,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
                     selectedNode->second.range.start.character + 1,
                     selectedNode->second.range.end.line + 1,
                     selectedNode->second.range.end.character + 1);
-                ImGui::BeginDisabled(awaitingCalls);
+                ImGui::BeginDisabled(awaitingCalls || !clangdSession->SupportsCallHierarchy());
                 if (ImGui::Button("Collapse Selected Branch"))
                     collapsedNodes.insert(selectedNodeId);
                 ImGui::SameLine();
@@ -435,6 +543,29 @@ void EditorCodeRelationshipGraphPanel::Draw(
                         }}
                     };
                     requestNodeCalls(item);
+                }
+                ImGui::EndDisabled();
+                ImGui::SameLine();
+                ImGui::BeginDisabled(awaitingCalls || !clangdSession->SupportsTypeHierarchy());
+                if (ImGui::Button("Expand Type Relationships"))
+                {
+                    const CodeGraphNode& node = selectedNode->second;
+                    typeHierarchySourceItem = {
+                        {"name", node.name}, {"kind", node.symbolKind}, {"uri", node.uri},
+                        {"range", {{"start", {{"line", node.range.start.line}, {"character", node.range.start.character}}},
+                                   {"end", {{"line", node.range.end.line}, {"character", node.range.end.character}}}}},
+                        {"selectionRange", {{"start", {{"line", node.selectionRange.start.line}, {"character", node.selectionRange.start.character}}},
+                                            {"end", {{"line", node.selectionRange.end.line}, {"character", node.selectionRange.end.character}}}}}
+                    };
+                    typeHierarchySymbolId = selectedNodeId;
+                    typeHierarchyPreparedItem = nlohmann::json();
+                    typeHierarchyPending = clangdSession->RequestTypeHierarchy(
+                        node.uri, node.selectionRange.start.line, node.selectionRange.start.character);
+                    supertypesPending = false;
+                    subtypesPending = false;
+                    requestHadFailure = !typeHierarchyPending;
+                    awaitingCalls = typeHierarchyPending;
+                    status = typeHierarchyPending ? "Preparing type hierarchy..." : clangdSession->GetTypeHierarchyError();
                 }
                 ImGui::EndDisabled();
                 ImGui::SameLine();
@@ -482,27 +613,40 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 if (selectedDefinitionCoverage == CodeGraphCoverage::Partial)
                     ImGui::TextWrapped("clangd did not provide a complete definition result for this symbol.");
             }
-            ImGui::SeparatorText("Call Edges");
-            if (codeGraph.GetEdges().empty()) ImGui::TextDisabled("No call edges returned yet.");
+            ImGui::SeparatorText("Relationships");
+            if (codeGraph.GetEdges().empty()) ImGui::TextDisabled("No call or inheritance relationships returned yet.");
             for (const auto& [id, edge] : codeGraph.GetEdges())
             {
                 const auto from = codeGraph.GetNodes().find(edge.from);
                 const auto to = codeGraph.GetNodes().find(edge.to);
                 if (from == codeGraph.GetNodes().end() || to == codeGraph.GetNodes().end()) continue;
-                ImGui::BulletText("%s -> %s  (%zu call site(s))",
-                    from->second.name.c_str(), to->second.name.c_str(), edge.callSites.size());
+                if (edge.kind == CodeGraphRelationshipKind::Inheritance)
+                    ImGui::BulletText("Inheritance: %s -> %s", from->second.name.c_str(), to->second.name.c_str());
+                else
+                    ImGui::BulletText("Call: %s -> %s  (%zu call site(s))",
+                        from->second.name.c_str(), to->second.name.c_str(), edge.callSites.size());
             }
             if (!clangdSession->GetIncomingCallsError().empty())
                 ImGui::TextWrapped("Incoming query: %s", clangdSession->GetIncomingCallsError().c_str());
             if (!clangdSession->GetOutgoingCallsError().empty())
                 ImGui::TextWrapped("Outgoing query: %s", clangdSession->GetOutgoingCallsError().c_str());
-            ImGui::TextDisabled("Coverage: incoming %s | outgoing %s | definitions %s",
+            if (!clangdSession->GetTypeHierarchyError().empty())
+                ImGui::TextWrapped("Type hierarchy query: %s", clangdSession->GetTypeHierarchyError().c_str());
+            if (!clangdSession->GetSupertypesError().empty())
+                ImGui::TextWrapped("Base-class query: %s", clangdSession->GetSupertypesError().c_str());
+            if (!clangdSession->GetSubtypesError().empty())
+                ImGui::TextWrapped("Derived-class query: %s", clangdSession->GetSubtypesError().c_str());
+            ImGui::TextDisabled("Coverage: incoming %s | outgoing %s | definitions %s | bases %s | derived %s",
                 codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Complete ? "complete" :
                 codeGraph.GetIncomingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",
                 codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Complete ? "complete" :
                 codeGraph.GetOutgoingCoverage() == CodeGraphCoverage::Partial ? "partial" : "unqueried",
                 codeGraph.GetDefinitionCoverage(selectedNodeId) == CodeGraphCoverage::Complete ? "complete" :
-                codeGraph.GetDefinitionCoverage(selectedNodeId) == CodeGraphCoverage::Partial ? "partial" : "unqueried");
+                codeGraph.GetDefinitionCoverage(selectedNodeId) == CodeGraphCoverage::Partial ? "partial" : "unqueried",
+                codeGraph.GetSupertypeCoverage(selectedNodeId) == CodeGraphCoverage::Complete ? "complete" :
+                codeGraph.GetSupertypeCoverage(selectedNodeId) == CodeGraphCoverage::Partial ? "partial" : "unqueried",
+                codeGraph.GetSubtypeCoverage(selectedNodeId) == CodeGraphCoverage::Complete ? "complete" :
+                codeGraph.GetSubtypeCoverage(selectedNodeId) == CodeGraphCoverage::Partial ? "partial" : "unqueried");
         }
     }
     ImGui::End();
