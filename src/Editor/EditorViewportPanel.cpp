@@ -1,4 +1,5 @@
 #include "Editor/EditorViewportPanel.hpp"
+#include "Editor/EditorViewportUIOverlay.hpp"
 
 #include "Engine/Physics/PhysicsComponents2D.hpp"
 #include "Engine/Scene/AnimationComponents2D.hpp"
