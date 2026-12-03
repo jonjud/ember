@@ -108,7 +108,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 if (!definitionPending)
                     (void)codeGraph.AddDefinitionLocations(item, nlohmann::json::array(), CodeGraphCoverage::Partial);
                 awaitingCalls = incomingPending || outgoingPending || definitionPending;
-                status = awaitingCalls ? "Loading call relationships..." :
+                status = awaitingCalls ? "Loading graph relationships..." :
                     clangdSession->GetCallHierarchyError();
             };
 
