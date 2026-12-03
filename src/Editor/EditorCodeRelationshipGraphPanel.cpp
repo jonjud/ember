@@ -477,7 +477,8 @@ void EditorCodeRelationshipGraphPanel::Draw(
             ImGui::TextDisabled("Definition coverage: %s",
                 selectedDefinitionCoverage == CodeGraphCoverage::Complete ? "complete" :
                 selectedDefinitionCoverage == CodeGraphCoverage::Partial ? "partial" : "unqueried");
-            if (!clangdSession->GetDefinitionError().empty())
+            if (selectedDefinitionCoverage == CodeGraphCoverage::Partial &&
+                !clangdSession->GetDefinitionError().empty())
                 ImGui::TextWrapped("Definition query: %s", clangdSession->GetDefinitionError().c_str());
             ImGui::SeparatorText("Call Edges");
             if (codeGraph.GetEdges().empty()) ImGui::TextDisabled("No call edges returned yet.");
