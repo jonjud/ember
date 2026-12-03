@@ -73,6 +73,7 @@ int main()
     }
 
     const auto sourcePath = fixtureRoot / "call_hierarchy.cpp";
+    const auto headerPath = fixtureRoot / "symbols.hpp";
     const auto databasePath = fixtureRoot / "compile_commands.json";
     {
         std::ofstream source(sourcePath, std::ios::binary);
@@ -90,7 +91,7 @@ int main()
                 })}
             }
         }).dump(2);
-        if (!source || !database)
+        if (!header || !source || !database)
         {
             std::cerr << "[FAIL] Could not write clangd fixture files.\n";
             std::filesystem::remove_all(fixtureRoot, error);
@@ -113,6 +114,38 @@ int main()
         {
             Check(session.SupportsCallHierarchy(),
                 "real clangd advertises call-hierarchy capability");
+            Check(session.SupportsDefinition(),
+                "real clangd advertises textDocument/definition capability");
+
+            const std::string headerUri = "file://" + headerPath.generic_string();
+            const std::string sourceUri = "file://" + sourcePath.generic_string();
+            const nlohmann::json declarationItem = {
+                {"uri", headerUri},
+                {"selectionRange", {{"start", {{"line", 0}, {"character", 4}}}}}
+            };
+            Check(session.RequestDefinition(declarationItem),
+                "requests the definition for a declaration in a separate header");
+            const bool definitionReady = PumpUntil(session, [&] {
+                return session.IsDefinitionComplete();
+            }, std::chrono::seconds(7));
+            bool foundDefinition = false;
+            if (definitionReady)
+            {
+                for (const auto& location : session.GetDefinitions())
+                {
+                    if (!location.is_object())
+                        continue;
+                    const auto uri = location.contains("uri") ? location.value("uri", std::string{})
+                        : location.value("targetUri", std::string{});
+                    if (uri == sourceUri)
+                    {
+                        foundDefinition = true;
+                        break;
+                    }
+                }
+            }
+            Check(definitionReady && foundDefinition,
+                "real clangd resolves the header declaration to its source definition");
 
             Check(session.RequestCallHierarchy(2, 5),
                 "requests call hierarchy at the integer caller function in the overload fixture");
