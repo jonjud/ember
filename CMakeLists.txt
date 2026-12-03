@@ -963,6 +963,8 @@ install(SCRIPT "${CMAKE_CURRENT_SOURCE_DIR}/tools/InstallDocumentation.cmake")
 install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/" DESTINATION fonts
     FILES_MATCHING PATTERN "NotoSansThai-VF.ttf" PATTERN "OFL-NotoSansThai.txt")
 install(FILES
+    "$<TARGET_FILE:SDL3::SDL3>"
+    "$<TARGET_FILE:SDL3_image::SDL3_image>"
     "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
     "${CMAKE_CURRENT_SOURCE_DIR}/THIRD_PARTY_NOTICES.md"
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts/OFL-NotoSansThai.txt"

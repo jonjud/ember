@@ -7,8 +7,8 @@ This is an internal handoff note. User-facing documentation is listed in the Doc
 - Repository: https://github.com/jonjud/ember
 - Main integration branch: develop
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: Task 3 Slice 4, PR #86 — experimental Top-down Arena sample, Lua gameplay examples, API reference and walkthrough; squash merge d30362d1d9fcbc1fa431682d227c57bb8179dd68.
-- Current work: Task 3 Slice 5 — verify the Top-down Arena project survives Windows export with its Lua sources, metadata, Scene and runtime dependencies; add automated packaging coverage and a manual standalone-runtime checklist.
+- Latest merged work: Task 3 Slice 5, PR #87 — automated Top-down Arena Windows export-package integration test and manual standalone-runtime acceptance checklist; squash merge 8ca8dcd94c7916fdd73f26714cabf9b781ccd179.
+- Current work: First Windows Editor Tester Build — package the Editor executable, SDL runtime DLLs, bundled fonts, offline documentation and legal notices into a downloadable ZIP; validate package contents in CI.
 
 ## Completed roadmap work
 
@@ -22,7 +22,7 @@ This is an internal handoff note. User-facing documentation is listed in the Doc
 - Task 12 — documentation cleanup and catalog packaging.
 - Task 13 — Editor theme palette foundations.
 
-## Current task — Task 3
+## Task 3 — Lua gameplay API and sample
 
 Approved API design: TASK3_LUA_GAMEPLAY_API_DESIGN.md.
 
@@ -30,21 +30,23 @@ Approved API design: TASK3_LUA_GAMEPLAY_API_DESIGN.md.
 - Slice 2 (PR #84): Transform parity and safe physics queries. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
 - Slice 3 (PR #85): current-Entity AudioSource play/stop/status and validated UIButton click delivery to the owning script. Merged; Windows Debug, Windows Release and Linux Clang ASan + UBSan passed.
 - Slice 4 (PR #86): experimental Top-down Arena project, six-Entity startup Scene, three Lua examples with asset metadata, Lua Gameplay API reference, guided walkthrough and Python structural validator. Merged. The sample remains experimental until manual Editor Play Mode acceptance.
-- Slice 5 (current): automated export-package test and manual Windows standalone-runtime acceptance checklist. The test uses a fixture runtime and verifies package contents; it does not claim to launch the GUI runtime.
+- Slice 5 (PR #87): automated export-package test and manual Windows standalone-runtime acceptance checklist. Merged. The automated test uses a fixture runtime and verifies package contents; it does not launch the GUI runtime.
 
 Do not expose Lua VM types, raw Entity pointers, Box2D handles or structural Entity/Component mutation through this API. Keep the public ScriptRuntime boundary language-neutral and preserve script fault isolation.
 
-## Next delivery after Task 3 — First Editor Tester Build
+## Current delivery — First Editor Tester Build
 
-The maintainer explicitly requested a downloadable Windows Editor build after Task 3 is complete. This is a required delivery item, not an optional future idea:
+The maintainer requested a downloadable Windows Editor build after Task 3. This is a required delivery item, separate from game export.
 
 - [ ] Build the EMBER Editor as a Windows .exe.
-- [ ] Stage all required DLLs, runtime libraries, assets and bundled documentation.
-- [ ] Package the Editor and dependencies into a downloadable ZIP.
-- [ ] Verify it launches on a clean Windows machine without development tools installed.
-- [ ] Provide the build to the maintainer with a short tester checklist and a way to report issues.
+- [ ] Stage SDL3 and SDL3_image DLLs beside the executable.
+- [ ] Stage the Thai font, font license, offline documentation, project license and third-party notices.
+- [ ] Validate every required package file and every documentation catalog page in CI.
+- [ ] Upload a downloadable ZIP artifact from the Windows Release workflow.
+- [ ] Verify first launch on a clean Windows machine without development tools installed.
+- [ ] Provide the build with a tester checklist and issue-reporting instructions.
 
-This is separate from the existing game-export feature, which packages a user's game project into a standalone runtime.
+See FIRST_EDITOR_TESTER_BUILD.md. CI package validation is not a substitute for clean-machine launch testing.
 
 ## Manual verification still required
 
@@ -55,7 +57,7 @@ This is separate from the existing game-export feature, which packages a user's 
 - [ ] Exporting a project and launching the export outside the Editor.
 - [ ] Editor visual behavior across DPI settings.
 - [ ] Physical audio-device behavior where applicable.
-- [ ] First Editor Tester Build clean-machine launch verification (after Task 3).
+- [ ] First Editor Tester Build clean-machine launch verification.
 
 Do not mark these complete until the maintainer confirms them.
 
