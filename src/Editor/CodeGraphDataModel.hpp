@@ -28,11 +28,12 @@ public:
  const std::map<std::string,CodeGraphDefinitionLocation>& GetDefinitions() const noexcept{return m_definitions;}
  CodeGraphCoverage GetIncomingCoverage() const noexcept{return m_incomingCoverage;}
  CodeGraphCoverage GetOutgoingCoverage() const noexcept{return m_outgoingCoverage;}
+ CodeGraphCoverage GetDefinitionCoverage() const noexcept{return m_definitionCoverage;}
  const std::string& GetError() const noexcept{return m_error;}
  bool AddSymbol(const nlohmann::json& item,std::string* nodeId=nullptr);
  bool AddIncomingCalls(const nlohmann::json& selected,const nlohmann::json& calls,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
  bool AddOutgoingCalls(const nlohmann::json& selected,const nlohmann::json& calls,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
- bool AddDefinitionLocations(const nlohmann::json& selected,const nlohmann::json& locations);
+ bool AddDefinitionLocations(const nlohmann::json& selected,const nlohmann::json& locations,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
  void Clear() noexcept;
 private:
  bool ReadSymbol(const nlohmann::json& item,CodeGraphNode& node);
@@ -40,7 +41,7 @@ private:
  std::map<std::string,CodeGraphNode> m_nodes;
  std::map<std::string,CodeGraphEdge> m_edges;
  std::map<std::string,CodeGraphDefinitionLocation> m_definitions;
- CodeGraphCoverage m_incomingCoverage=CodeGraphCoverage::Unqueried,m_outgoingCoverage=CodeGraphCoverage::Unqueried;
+ CodeGraphCoverage m_incomingCoverage=CodeGraphCoverage::Unqueried,m_outgoingCoverage=CodeGraphCoverage::Unqueried,m_definitionCoverage=CodeGraphCoverage::Unqueried;
  std::string m_error;
 };
 }
