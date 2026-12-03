@@ -99,6 +99,7 @@ int main()
     }
 
     const auto sourcePath = fixtureRoot / "call_hierarchy.cpp";
+    const auto includeSourcePath = fixtureRoot / "include_fixture.cpp";
     const auto headerPath = fixtureRoot / "symbols.hpp";
     const auto databasePath = fixtureRoot / "compile_commands.json";
     const auto nestedDirectory = fixtureRoot / "include" / "nested";
@@ -120,9 +121,7 @@ int main()
         std::ofstream source(sourcePath, std::ios::binary);
         source << "#include \"symbols.hpp\"\n"
                   "#include \"nested/first.hpp\"\n"
-                  "#include <vector>\n"
                   "#include \"missing_include.hpp\"\n"
-                  "#if EMBER_FEATURE\n#include \"conditional_enabled.hpp\"\n"
                   "#else\n#include \"conditional_disabled.hpp\"\n#endif\n"
                   "int callee(int value) { return value; }\n"
                   "double callee(double value) { return value; }\n"
@@ -132,6 +131,14 @@ int main()
                   "struct Animal { virtual ~Animal() = default; };\n"
                   "struct Dog : Animal {};\n"
                   "struct Cat : Animal {};\n";
+        std::ofstream includeSource(includeSourcePath, std::ios::binary);
+        includeSource << "#include \\"symbols.hpp\\"\\n"
+                         "#include \\"nested/first.hpp\\"\\n"
+                         "#include <vector>\\n"
+                         "#include \\"missing_include.hpp\\"\\n"
+                         "#if EMBER_FEATURE\\n#include \\"conditional_enabled.hpp\\"\\n"
+                         "#else\\n#include \\"conditional_disabled.hpp\\"\\n#endif\\n"
+                         "int includeFixture() { return 0; }\\n";
         std::filesystem::create_directories(nestedDirectory, error);
         std::filesystem::create_directories(variantADirectory, error);
         std::filesystem::create_directories(variantBDirectory, error);
@@ -162,6 +169,13 @@ int main()
             },
             {
                 {"directory", fixtureRoot.string()},
+                {"file", includeSourcePath.string()},
+                {"arguments", nlohmann::json::array({
+                    "clang++", "-std=c++20", "-DEMBER_FEATURE=1", "-Iinclude", "-c", includeSourcePath.string(), "-o", "include-fixture.o"
+                })}
+            },
+            {
+                {"directory", fixtureRoot.string()},
                 {"file", variantASourcePath.string()},
                 {"arguments", nlohmann::json::array({
                     "clang++", "-std=c++20", "-Ivariant-a", "-c", variantASourcePath.string(), "-o", "variant-a.o"
@@ -175,7 +189,7 @@ int main()
                 })}
             }
         }).dump(2);
-        if (!header || !source || !database || !nestedHeader || !leafHeader ||
+        if (!header || !source || !includeSource || !database || !nestedHeader || !leafHeader ||
             !enabledHeader || !disabledHeader || !variantAHeader || !variantBHeader ||
             !variantASource || !variantBSource)
         {
@@ -224,12 +238,12 @@ int main()
                         return true;
                 return false;
             };
-            Check(session.RequestDocumentLinks(sourcePath),
+            Check(session.RequestDocumentLinks(includeSourcePath),
                 "requests resolved document links for the opened translation unit");
             const bool sourceLinksReady = PumpUntil(session, [&] {
                 return session.AreDocumentLinksComplete();
             }, std::chrono::seconds(7));
-            Check(sourceLinksReady && session.GetDocumentLinksUri() == sourceUri,
+            Check(sourceLinksReady && session.GetDocumentLinksUri() == FileUriForTest(includeSourcePath),
                 "records completed per-document coverage for the requested source URI");
             if (sourceLinksReady) {
                 Check(hasTarget(session.GetDocumentLinks(), "/symbols.hpp") &&
