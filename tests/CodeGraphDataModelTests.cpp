@@ -26,7 +26,7 @@ int main(){
  Check(g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Partial,"tracks definition coverage for the queried symbol");
  std::string callerId;Check(g.AddSymbol(caller,&callerId)&&g.GetDefinitionCoverage(callerId)==ember::CodeGraphCoverage::Unqueried,
   "keeps unqueried definition coverage distinct for other symbols");
- Check(g.AddDefinitionLocations(selected,definitionLocations)&&g.GetDefinitions().size()==2,"deduplicates repeated definition locations");
+ Check(g.AddDefinitionLocations(selected,definitionLocations,ember::CodeGraphCoverage::Partial)&&g.GetDefinitions().size()==2,"deduplicates repeated definition locations");
  const auto definitionsBefore=g.GetDefinitions().size();
  auto malformedDefinitions=nlohmann::json::array({{{"uri","file:///bad.cpp"},{"range",R(9,3)}}});
  Check(!g.AddDefinitionLocations(selected,malformedDefinitions)&&g.GetDefinitions().size()==definitionsBefore&&
