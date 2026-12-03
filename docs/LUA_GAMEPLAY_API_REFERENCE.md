@@ -50,7 +50,7 @@ Entity facades contain stable IDs and validate the target against the active Sce
 ```lua
 local other = scene.find_entity(42)
 if other ~= nil then
-    log.info("Found " .. other:get_name())
+    log.info("Found " .. other.get_name())
 end
 ```
 

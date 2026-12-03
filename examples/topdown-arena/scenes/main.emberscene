@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "scene_name": "Top-down Arena",
+  "entities": [
+    {
+      "id": 1,
+      "parent_id": 0,
+      "name": "Player",
+      "active": true,
+      "movement": {
+        "enabled": false,
+        "speed": 240
+      },
+      "transform": {
+        "position": [
+          320,
+          240
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "render": {
+        "size": [
+          28,
+          28
+        ],
+        "tint": [
+          70,
+          180,
+          255,
+          255
+        ],
+        "visible": true,
+        "texture_asset_id": "",
+        "sorting_order": 10,
+        "flip_x": false,
+        "flip_y": false,
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "legacy_pivot": false
+      },
+      "components": []
+    },
+    {
+      "id": 2,
+      "parent_id": 0,
+      "name": "Arena North Wall",
+      "active": true,
+      "movement": {
+        "enabled": false,
+        "speed": 240
+      },
+      "transform": {
+        "position": [
+          320,
+          70
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "render": {
+        "size": [
+          500,
+          20
+        ],
+        "tint": [
+          95,
+          105,
+          125,
+          255
+        ],
+        "visible": true,
+        "texture_asset_id": "",
+        "sorting_order": 0,
+        "flip_x": false,
+        "flip_y": false,
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "legacy_pivot": false
+      },
+      "components": []
+    },
+    {
+      "id": 3,
+      "parent_id": 0,
+      "name": "Arena South Wall",
+      "active": true,
+      "movement": {
+        "enabled": false,
+        "speed": 240
+      },
+      "transform": {
+        "position": [
+          320,
+          410
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "render": {
+        "size": [
+          500,
+          20
+        ],
+        "tint": [
+          95,
+          105,
+          125,
+          255
+        ],
+        "visible": true,
+        "texture_asset_id": "",
+        "sorting_order": 0,
+        "flip_x": false,
+        "flip_y": false,
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "legacy_pivot": false
+      },
+      "components": []
+    },
+    {
+      "id": 4,
+      "parent_id": 0,
+      "name": "Arena West Wall",
+      "active": true,
+      "movement": {
+        "enabled": false,
+        "speed": 240
+      },
+      "transform": {
+        "position": [
+          70,
+          240
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "render": {
+        "size": [
+          20,
+          360
+        ],
+        "tint": [
+          95,
+          105,
+          125,
+          255
+        ],
+        "visible": true,
+        "texture_asset_id": "",
+        "sorting_order": 0,
+        "flip_x": false,
+        "flip_y": false,
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "legacy_pivot": false
+      },
+      "components": []
+    },
+    {
+      "id": 5,
+      "parent_id": 0,
+      "name": "Arena East Wall",
+      "active": true,
+      "movement": {
+        "enabled": false,
+        "speed": 240
+      },
+      "transform": {
+        "position": [
+          570,
+          240
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "render": {
+        "size": [
+          20,
+          360
+        ],
+        "tint": [
+          95,
+          105,
+          125,
+          255
+        ],
+        "visible": true,
+        "texture_asset_id": "",
+        "sorting_order": 0,
+        "flip_x": false,
+        "flip_y": false,
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "legacy_pivot": false
+      },
+      "components": []
+    },
+    {
+      "id": 6,
+      "parent_id": 0,
+      "name": "Target",
+      "active": true,
+      "movement": {
+        "enabled": false,
+        "speed": 240
+      },
+      "transform": {
+        "position": [
+          440,
+          240
+        ],
+        "scale": [
+          1,
+          1
+        ],
+        "rotation": 0
+      },
+      "render": {
+        "size": [
+          24,
+          24
+        ],
+        "tint": [
+          255,
+          120,
+          90,
+          255
+        ],
+        "visible": true,
+        "texture_asset_id": "",
+        "sorting_order": 5,
+        "flip_x": false,
+        "flip_y": false,
+        "pivot": [
+          0.5,
+          0.5
+        ],
+        "legacy_pivot": false
+      },
+      "components": []
+    }
+  ]
+}

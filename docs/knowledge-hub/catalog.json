@@ -260,7 +260,7 @@
     {
       "id": "topdown-arena-tutorial",
       "title": "Top-down Arena Sample",
-      "path": "../examples/topdown-arena/README.md",
+      "path": "TOPDOWN_ARENA.md",
       "category": "guide",
       "summary": "Build and explore a small top-down project using Lua, Input Actions, physics queries, audio and UI callbacks.",
       "locale": "en",
@@ -271,7 +271,7 @@
         "lua",
         "tutorial"
       ],
-      "section": "examples"
+      "section": "example-projects"
     }
   ]
 }
