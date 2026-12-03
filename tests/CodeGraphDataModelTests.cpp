@@ -17,8 +17,9 @@ int main(){
   {{"uri","file:///implementation.cpp"},{"range",R(10,30)}},
   {{"targetUri","file:///linked.cpp"},{"targetRange",R(12,35)},{"targetSelectionRange",R(16,30)}}
  });
- Check(g.AddDefinitionLocations(selected,definitionLocations),"imports Location and LocationLink definition results");
+ Check(g.AddDefinitionLocations(selected,definitionLocations,ember::CodeGraphCoverage::Partial),"imports Location and LocationLink definition results");
  Check(g.GetDefinitions().size()==2,"retains each definition target URI and source range");
+ Check(g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Partial,"tracks definition lookup coverage separately");
  Check(g.AddDefinitionLocations(selected,definitionLocations)&&g.GetDefinitions().size()==2,"deduplicates repeated definition locations");
  const auto definitionsBefore=g.GetDefinitions().size();
  auto malformedDefinitions=nlohmann::json::array({{{"uri","file:///bad.cpp"},{"range",R(9,3)}}});
@@ -37,6 +38,6 @@ int main(){
   "malformed batches leave graph data and coverage unchanged");
  auto bad=selected;bad["selectionRange"]=R(20,25);
  Check(!g.AddSymbol(bad)&&!g.GetError().empty(),"rejects selection ranges outside symbol range");
- g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
+ g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
  return failures==0?0:1;
 }
