@@ -91,8 +91,9 @@ Unqueried, Complete or Partial; an empty result alone does not prove indexing
 is complete.
 
 The model is independent of clangd process/session classes and Engine runtime
-APIs. It does not yet provide class, inheritance, include, ownership or graph UI
-relationships.
+APIs. It supports call edges, definition-location records and direct inheritance
+edges. Include/dependency and composition/ownership relationships remain future
+work; the graph is query-driven rather than a complete project-wide index.
 
 
 ## First dockable Graph Explorer UI
@@ -223,11 +224,10 @@ validated before any batch is committed. Repeated targets are deduplicated.
 These are compiler-backed navigation locations, not cross-revision stable
 symbol identities; the model does not fabricate a target symbol name or kind.
 
-A real-clangd fixture now declares a function in a header included by a translation
-unit and is intended to verify that a definition query from the header resolves
-into the source file; this integration result remains pending CI. The Editor Graph Explorer has not yet been updated to render or
-navigate these definition records; this slice establishes the session and data
-model boundary first.
+A real-clangd fixture declares a function in a header included by a translation
+unit and verifies that a definition query from the header resolves into the source
+file. PR #95 added the session and data-model boundary; PR #96 added definition
+display and source-file navigation in Graph Explorer.
 
 
 ## Graph Explorer definition navigation (PR #96)
@@ -245,48 +245,39 @@ PR #96 was squash-merged as
 [47104894301](https://github.com/jonjud/ember/actions/runs/47104894301)
 passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 
-## Compiler-aware inheritance relationships (PR #98 — implementation in progress)
+## Compiler-aware inheritance relationships (PR #98 — merged)
 
-The current feature branch adds optional LSP type-hierarchy support and direct
-base/derived relationships to Graph Explorer.
+The optional clangd session now supports direct type-hierarchy queries when the
+server advertises `typeHierarchyProvider`. EMBER prepares a selected type and
+requests its direct supertypes and subtypes, preserving the complete LSP
+TypeHierarchyItem (including opaque server data) for follow-up requests.
 
-Implementation scope:
-- Detect the server's `typeHierarchyProvider` capability and request
-  `textDocument/prepareTypeHierarchy`, `typeHierarchy/supertypes` and
-  `typeHierarchy/subtypes` only when supported.
-- Preserve the complete returned TypeHierarchyItem, including opaque server
-  data, when issuing follow-up requests.
-- Keep inheritance edges separate from call edges, with
-  `ClangdTypeHierarchy` provenance and independent per-symbol base/derived
-  coverage.
-- Add deterministic fake-server coverage and a real-clangd fixture with
-  Animal, Dog and Cat types.
+The Editor-side graph model stores inheritance edges as a distinct relationship
+kind with `ClangdTypeHierarchy` provenance. Base and derived query coverage is
+tracked independently per symbol, including partial/error outcomes. The
+Graph Explorer displays the direct base/derived relationships without mixing
+them with call edges or inferring relationships from names or source text.
 
-CI verification and maintainer UI verification are pending. Do not mark this
-slice complete until Windows Debug, Windows Release and Linux Clang ASan + UBSan
-pass. The first slice remains limited to direct relationships; it does not add
-bulk project indexing or stable cross-revision symbol identity.
+PR #98 was squash-merged as
+`777be5d063ccc791006a568871e1f5ff36cbe43f`. PR CI run
+[47118556044](https://github.com/jonjud/ember/actions/runs/47118556044) and
+post-merge `develop` CI run
+[47125498650](https://github.com/jonjud/ember/actions/runs/47125498650)
+passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 
-The next semantic-coverage slice should investigate optional LSP type hierarchy
-support and, only when the configured server advertises the capability, query
-supertypes/subtypes for an explicitly selected class or interface.
+The automated tests include deterministic fake-server protocol/model coverage
+and a real-clangd fixture with Animal, Dog and Cat. Maintainer visual
+verification of the Graph Explorer's inheritance presentation across themes
+and DPI settings remains outstanding. This slice only queries direct
+relationships; it does not provide bulk project indexing or stable
+cross-revision symbol identity.
 
-Constraints for that slice:
+## Next investigation: include and dependency relationships
 
-- Keep all LSP/session and graph-model code Editor-side; do not add clangd or
-  LLVM as an Engine/runtime dependency.
-- Preserve opaque LSP item data when required for follow-up hierarchy requests.
-- Represent inheritance as a distinct relationship kind with clangd provenance;
-  do not overload call edges or infer inheritance from names/text.
-- Track request completion, errors, timeout/cancellation and partial coverage
-  independently from call-hierarchy and definition queries.
-- Add deterministic fake-server tests first, then a real-clangd fixture for a
-  small base/derived class pair. If the installed clangd does not advertise or
-  implement the required requests, record the limitation and keep the feature
-  unavailable rather than fabricating results.
-- Keep the first slice limited to querying and displaying direct base/derived
-  relationships. Multi-level project indexing and stable cross-revision symbol
-  identity remain separate work.
-
-This is a proposed follow-up, not an implemented capability. Confirm the
-clangd capability and request behavior before committing to the UI shape.
+Before implementing include/dependency edges, verify which trustworthy source
+should define each relationship: compiler/build metadata, clangd/LSP capability,
+or a dedicated optional indexing step. LSP type hierarchy must not be treated
+as evidence for include relationships. Keep any new edge kind provenance-tagged,
+query/coverage-aware and isolated from Engine/runtime APIs. Composition and
+ownership relationships remain a separate follow-up and must not be guessed
+from naming conventions.
