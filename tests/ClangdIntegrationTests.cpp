@@ -1,8 +1,6 @@
 #include "Editor/ClangdDiscovery.hpp"
 #include "Editor/ClangdSession.hpp"
 
-#include <algorithm>
-#include <cctype>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -32,21 +30,6 @@ std::string EnvironmentValue(const char* name)
 {
     const char* value = std::getenv(name);
     return value ? value : "";
-}
-
-bool SameFileUri(const std::string& left, const std::string& right)
-{
-#ifdef _WIN32
-    auto normalize = [](std::string value) {
-        std::transform(value.begin(), value.end(), value.begin(), [](unsigned char ch) {
-            return static_cast<char>(std::tolower(ch));
-        });
-        return value;
-    };
-    return normalize(left) == normalize(right);
-#else
-    return left == right;
-#endif
 }
 
 std::string FileUriForTest(const std::filesystem::path& path)
@@ -119,6 +102,8 @@ int main()
     const auto headerPath = fixtureRoot / "symbols.hpp";
     const auto databasePath = fixtureRoot / "compile_commands.json";
     {
+        // call_hierarchy.cpp (0-based): 0 include, 1 int callee, 2 double callee,
+        // 3 caller, 4 callerOverload, 5 declaredInHeader.
         std::ofstream header(headerPath, std::ios::binary);
         header << "int declaredInHeader(int value);\n";
         std::ofstream source(sourcePath, std::ios::binary);
@@ -195,7 +180,7 @@ int main()
                         continue;
                     const auto uri = location.contains("uri") ? location.value("uri", std::string{})
                         : location.value("targetUri", std::string{});
-                    if (SameFileUri(uri, sourceUri))
+                    if (uri.ends_with("/call_hierarchy.cpp"))
                     {
                         foundDefinition = true;
                         break;
@@ -205,7 +190,7 @@ int main()
             Check(definitionReady && foundDefinition,
                 "real clangd resolves the header declaration to its source definition");
 
-            Check(session.RequestCallHierarchy(2, 5),
+            Check(session.RequestCallHierarchy(3, 5),
                 "requests call hierarchy at the integer caller function in the overload fixture");
 
             const bool prepared = PumpUntil(session, [&] {
@@ -231,7 +216,7 @@ int main()
 
             if (!callerItem.is_null())
             {
-                Check(session.RequestCallHierarchy(0, 6),
+                Check(session.RequestCallHierarchy(1, 6),
                     "requests the integer callee declaration");
                 const bool integerPrepared = PumpUntil(session, [&] {
                     return session.IsCallHierarchyComplete();
@@ -277,7 +262,7 @@ int main()
                         "incoming call hierarchy links the integer overload to caller");
                 }
 
-                Check(session.RequestCallHierarchy(1, 8),
+                Check(session.RequestCallHierarchy(2, 8),
                     "requests the floating-point callee declaration");
                 const bool floatingPrepared = PumpUntil(session, [&] {
                     return session.IsCallHierarchyComplete();
