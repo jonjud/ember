@@ -26,21 +26,21 @@ bool CodeGraphDataModel::ReadSymbol(const nlohmann::json& j,CodeGraphNode& n){
  if(!j.is_object()||!j.contains("name")||!j["name"].is_string()||j["name"].get<std::string>().empty()
  ||!j.contains("kind")||!j["kind"].is_number_integer()||!j.contains("uri")||!j["uri"].is_string()||j["uri"].get<std::string>().empty()
  ||!j.contains("range")||!j.contains("selectionRange")||!Range(j["range"],n.range)||!Range(j["selectionRange"],n.selectionRange)){
-  m_error="Invalid LSP CallHierarchyItem: expected name, kind, URI and valid source ranges.";return false;
+  m_error="Invalid LSP semantic item: expected name, kind, URI and valid source ranges.";return false;
  }
  auto k=j["kind"].get<long long>();if(k<1||k>26){m_error="LSP SymbolKind is outside the valid range.";return false;}
  const auto& a=n.selectionRange;const auto& b=n.range;
  if(a.start.line<b.start.line||a.end.line>b.end.line||(a.start.line==b.start.line&&a.start.character<b.start.character)||(a.end.line==b.end.line&&a.end.character>b.end.character)){
-  m_error="CallHierarchyItem selectionRange must be contained in range.";return false;
+  m_error="LSP semantic item selectionRange must be contained in range.";return false;
  }
  n.name=j["name"].get<std::string>();n.symbolKind=static_cast<int>(k);n.uri=j["uri"].get<std::string>();n.id=SymbolId(n);return true;
 }
-bool CodeGraphDataModel::AddSymbol(const nlohmann::json& j,std::string* id){
- CodeGraphNode n;if(!ReadSymbol(j,n))return false;auto key=n.id;m_nodes.insert_or_assign(key,std::move(n));if(id)*id=key;m_error.clear();return true;
+bool CodeGraphDataModel::AddSymbol(const nlohmann::json& j,std::string* id,CodeGraphProvenance provenance){
+ CodeGraphNode n;if(!ReadSymbol(j,n))return false;n.provenance=provenance;auto key=n.id;m_nodes.insert_or_assign(key,std::move(n));if(id)*id=key;m_error.clear();return true;
 }
 bool CodeGraphDataModel::AddEdge(const CodeGraphNode& from,const CodeGraphNode& to,const nlohmann::json& ranges){
  if(!CallRanges(ranges)){m_error="Call relationship contains an invalid fromRanges array or source range.";return false;}
- auto id=from.id+" -> "+to.id;auto [it,inserted]=m_edges.try_emplace(id,CodeGraphEdge{id,from.id,to.id,{}});(void)inserted;
+ auto id="call:"+from.id+" -> "+to.id;auto [it,inserted]=m_edges.try_emplace(id,CodeGraphEdge{id,from.id,to.id,{},CodeGraphProvenance::ClangdCallHierarchy,CodeGraphRelationshipKind::Call});(void)inserted;
  for(const auto& j:ranges){CodeGraphRange r;(void)Range(j,r);if(std::find(it->second.callSites.begin(),it->second.callSites.end(),r)==it->second.callSites.end())it->second.callSites.push_back(r);}
  m_error.clear();return true;
 }
@@ -69,6 +69,30 @@ bool CodeGraphDataModel::AddOutgoingCalls(const nlohmann::json& selected,const n
  m_nodes.insert_or_assign(source.id,source);
  for(const auto& entry:parsed){if(!AddEdge(source,entry.first,*entry.second))return false;m_nodes.insert_or_assign(entry.first.id,entry.first);}
  m_outgoingCoverage=coverage;m_error.clear();return true;
+}
+
+bool CodeGraphDataModel::AddInheritanceEdge(const CodeGraphNode& base,const CodeGraphNode& derived){
+ const auto id="inheritance:"+base.id+" -> "+derived.id;
+ m_edges.insert_or_assign(id,CodeGraphEdge{id,base.id,derived.id,{},CodeGraphProvenance::ClangdTypeHierarchy,CodeGraphRelationshipKind::Inheritance});
+ return true;
+}
+bool CodeGraphDataModel::AddSupertypes(const nlohmann::json& selected,const nlohmann::json& supertypes,CodeGraphCoverage coverage){
+ CodeGraphNode derived;if(!ReadSymbol(selected,derived))return false;
+ if(!supertypes.is_array()){m_error="Supertype results must be an array.";return false;}
+ std::vector<CodeGraphNode> parsed;parsed.reserve(supertypes.size());
+ for(const auto& value:supertypes){CodeGraphNode base;if(!ReadSymbol(value,base))return false;base.provenance=CodeGraphProvenance::ClangdTypeHierarchy;parsed.push_back(std::move(base));}
+ derived.provenance=CodeGraphProvenance::ClangdTypeHierarchy;m_nodes.insert_or_assign(derived.id,derived);
+ for(const auto& base:parsed){m_nodes.insert_or_assign(base.id,base);(void)AddInheritanceEdge(base,derived);}
+ m_supertypeCoverageBySymbol[derived.id]=coverage;m_error.clear();return true;
+}
+bool CodeGraphDataModel::AddSubtypes(const nlohmann::json& selected,const nlohmann::json& subtypes,CodeGraphCoverage coverage){
+ CodeGraphNode base;if(!ReadSymbol(selected,base))return false;
+ if(!subtypes.is_array()){m_error="Subtype results must be an array.";return false;}
+ std::vector<CodeGraphNode> parsed;parsed.reserve(subtypes.size());
+ for(const auto& value:subtypes){CodeGraphNode derived;if(!ReadSymbol(value,derived))return false;derived.provenance=CodeGraphProvenance::ClangdTypeHierarchy;parsed.push_back(std::move(derived));}
+ base.provenance=CodeGraphProvenance::ClangdTypeHierarchy;m_nodes.insert_or_assign(base.id,base);
+ for(const auto& derived:parsed){m_nodes.insert_or_assign(derived.id,derived);(void)AddInheritanceEdge(base,derived);}
+ m_subtypeCoverageBySymbol[base.id]=coverage;m_error.clear();return true;
 }
 bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,const nlohmann::json& locations,CodeGraphCoverage coverage){
  CodeGraphNode symbol;if(!ReadSymbol(selected,symbol))return false;
@@ -106,5 +130,5 @@ bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,c
  for(auto& location:parsed)m_definitions.insert_or_assign(location.id,std::move(location));
  m_definitionCoverage=coverage;m_definitionCoverageBySymbol[symbol.id]=coverage;m_error.clear();return true;
 }
-void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_definitionCoverageBySymbol.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
+void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_definitionCoverageBySymbol.clear();m_supertypeCoverageBySymbol.clear();m_subtypeCoverageBySymbol.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
 }

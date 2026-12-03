@@ -27,25 +27,39 @@ public:
  [[nodiscard]] const std::string& GetError()const noexcept{return m_error;}
  [[nodiscard]] bool SupportsCallHierarchy()const noexcept{return m_supportsCallHierarchy;}
  [[nodiscard]] bool SupportsDefinition()const noexcept{return m_supportsDefinition;}
+ [[nodiscard]] bool SupportsTypeHierarchy()const noexcept{return m_supportsTypeHierarchy;}
  [[nodiscard]] bool RequestCallHierarchy(int line,int character);
  [[nodiscard]] bool RequestIncomingCalls(const nlohmann::json& item);
  [[nodiscard]] bool RequestOutgoingCalls(const nlohmann::json& item);
  [[nodiscard]] bool RequestDefinition(const nlohmann::json& item);
+ [[nodiscard]] bool RequestTypeHierarchy(int line,int character);
+ [[nodiscard]] bool RequestTypeHierarchy(const std::string& uri,int line,int character);
+ [[nodiscard]] bool RequestSupertypes(const nlohmann::json& item);
+ [[nodiscard]] bool RequestSubtypes(const nlohmann::json& item);
  [[nodiscard]] bool OpenDocument(const std::filesystem::path& path);
  [[nodiscard]] bool IsCallHierarchyComplete()const noexcept{return m_callHierarchyComplete;}
  [[nodiscard]] bool AreIncomingCallsComplete()const noexcept{return m_incomingCallsComplete;}
  [[nodiscard]] bool AreOutgoingCallsComplete()const noexcept{return m_outgoingCallsComplete;}
  [[nodiscard]] bool IsDefinitionComplete()const noexcept{return m_definitionComplete;}
+ [[nodiscard]] bool IsTypeHierarchyComplete()const noexcept{return m_typeHierarchyComplete;}
+ [[nodiscard]] bool AreSupertypesComplete()const noexcept{return m_supertypesComplete;}
+ [[nodiscard]] bool AreSubtypesComplete()const noexcept{return m_subtypesComplete;}
  [[nodiscard]] const nlohmann::json& GetCallHierarchyItems()const noexcept{return m_callHierarchyItems;}
  [[nodiscard]] const nlohmann::json& GetIncomingCalls()const noexcept{return m_incomingCalls;}
  [[nodiscard]] const nlohmann::json& GetOutgoingCalls()const noexcept{return m_outgoingCalls;}
  [[nodiscard]] const nlohmann::json& GetDefinitions()const noexcept{return m_definitions;}
+ [[nodiscard]] const nlohmann::json& GetTypeHierarchyItems()const noexcept{return m_typeHierarchyItems;}
+ [[nodiscard]] const nlohmann::json& GetSupertypes()const noexcept{return m_supertypes;}
+ [[nodiscard]] const nlohmann::json& GetSubtypes()const noexcept{return m_subtypes;}
  [[nodiscard]] const std::string& GetCallHierarchyError()const noexcept{return m_callHierarchyError;}
  [[nodiscard]] const std::string& GetIncomingCallsError()const noexcept{return m_incomingCallsError;}
  [[nodiscard]] const std::string& GetOutgoingCallsError()const noexcept{return m_outgoingCallsError;}
  [[nodiscard]] const std::string& GetDefinitionError()const noexcept{return m_definitionError;}
+ [[nodiscard]] const std::string& GetTypeHierarchyError()const noexcept{return m_typeHierarchyError;}
+ [[nodiscard]] const std::string& GetSupertypesError()const noexcept{return m_supertypesError;}
+ [[nodiscard]] const std::string& GetSubtypesError()const noexcept{return m_subtypesError;}
 private:
- enum class RequestKind { PrepareCallHierarchy, IncomingCalls, OutgoingCalls, Definition };
+ enum class RequestKind { PrepareCallHierarchy, IncomingCalls, OutgoingCalls, Definition, PrepareTypeHierarchy, Supertypes, Subtypes };
  struct PendingRequest { RequestKind kind; std::chrono::steady_clock::time_point deadline; };
  static constexpr std::chrono::seconds RequestTimeout{5};
  void FailPendingRequests(const std::string& reason);
@@ -58,9 +72,12 @@ private:
  LspProcess m_process;LspMessageCodec m_codec;State m_state=State::Stopped;
  std::filesystem::path m_translationUnit;std::string m_documentUri,m_error;std::set<std::string> m_openDocuments;
  nlohmann::json m_diagnostics=nlohmann::json::array();int m_nextRequestId=1;bool m_hasDiagnostics=false;
- bool m_supportsCallHierarchy=false,m_supportsDefinition=false,m_callHierarchyComplete=false,m_incomingCallsComplete=false,m_outgoingCallsComplete=false,m_definitionComplete=false;
+ bool m_supportsCallHierarchy=false,m_supportsDefinition=false,m_supportsTypeHierarchy=false,m_callHierarchyComplete=false,m_incomingCallsComplete=false,m_outgoingCallsComplete=false,m_definitionComplete=false;
+ bool m_typeHierarchyComplete=false,m_supertypesComplete=false,m_subtypesComplete=false;
  IndexingState m_indexingState=IndexingState::Unknown; int m_indexingPercentage=0; std::string m_indexingMessage,m_indexingProgressToken;
  nlohmann::json m_callHierarchyItems=nlohmann::json::array(),m_incomingCalls=nlohmann::json::array(),m_outgoingCalls=nlohmann::json::array(),m_definitions=nlohmann::json::array();
- std::string m_callHierarchyError,m_incomingCallsError,m_outgoingCallsError,m_definitionError;std::map<int,PendingRequest> m_pendingRequests;
+ nlohmann::json m_typeHierarchyItems=nlohmann::json::array(),m_supertypes=nlohmann::json::array(),m_subtypes=nlohmann::json::array();
+ std::string m_callHierarchyError,m_incomingCallsError,m_outgoingCallsError,m_definitionError;
+ std::string m_typeHierarchyError,m_supertypesError,m_subtypesError;std::map<int,PendingRequest> m_pendingRequests;
 };
 } // namespace ember

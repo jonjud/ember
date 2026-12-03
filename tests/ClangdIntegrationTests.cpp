@@ -112,7 +112,10 @@ int main()
                   "double callee(double value) { return value; }\n"
                   "int caller() { return callee(7); }\n"
                   "double callerOverload() { return callee(7.0); }\n"
-                  "int declaredInHeader(int value) { return value; }\n";
+                  "int declaredInHeader(int value) { return value; }\n"
+                  "struct Animal { virtual ~Animal() = default; };\n"
+                  "struct Dog : Animal {};\n"
+                  "struct Cat : Animal {};\n";
         std::ofstream database(databasePath, std::ios::binary);
         database << nlohmann::json::array({
             {
@@ -148,6 +151,8 @@ int main()
                 "real clangd advertises call-hierarchy capability");
             Check(session.SupportsDefinition(),
                 "real clangd advertises textDocument/definition capability");
+            Check(session.SupportsTypeHierarchy(),
+                "real clangd advertises type-hierarchy capability");
 
             const std::string headerUri = FileUriForTest(headerPath);
             const std::string sourceUri = FileUriForTest(sourcePath);
@@ -189,6 +194,74 @@ int main()
             }
             Check(definitionReady && foundDefinition,
                 "real clangd resolves the header declaration to its source definition");
+
+            Check(session.RequestTypeHierarchy(sourceUri, 6, 7),
+                "requests type hierarchy for the Animal base class");
+            const bool animalPrepared = PumpUntil(session, [&] {
+                return session.IsTypeHierarchyComplete();
+            }, std::chrono::seconds(7));
+            nlohmann::json animalItem;
+            if (animalPrepared)
+            {
+                for (const auto& item : session.GetTypeHierarchyItems())
+                    if (item.is_object() && item.value("name", std::string{}) == "Animal")
+                    {
+                        animalItem = item;
+                        break;
+                    }
+            }
+            Check(!animalItem.is_null(), "real clangd prepares the Animal TypeHierarchyItem");
+            bool foundDog = false;
+            bool foundCat = false;
+            if (!animalItem.is_null())
+            {
+                Check(session.RequestSubtypes(animalItem), "requests direct subclasses of Animal");
+                const bool subtypesReady = PumpUntil(session, [&] {
+                    return session.AreSubtypesComplete();
+                }, std::chrono::seconds(7));
+                if (subtypesReady)
+                {
+                    for (const auto& item : session.GetSubtypes())
+                    {
+                        if (!item.is_object()) continue;
+                        foundDog = foundDog || item.value("name", std::string{}) == "Dog";
+                        foundCat = foundCat || item.value("name", std::string{}) == "Cat";
+                    }
+                }
+                Check(subtypesReady && foundDog && foundCat,
+                    "real clangd returns Dog and Cat as direct Animal subtypes");
+            }
+
+            Check(session.RequestTypeHierarchy(sourceUri, 7, 7),
+                "requests type hierarchy for the Dog derived class");
+            const bool dogPrepared = PumpUntil(session, [&] {
+                return session.IsTypeHierarchyComplete();
+            }, std::chrono::seconds(7));
+            nlohmann::json dogItem;
+            if (dogPrepared)
+            {
+                for (const auto& item : session.GetTypeHierarchyItems())
+                    if (item.is_object() && item.value("name", std::string{}) == "Dog")
+                    {
+                        dogItem = item;
+                        break;
+                    }
+            }
+            Check(!dogItem.is_null(), "real clangd prepares the Dog TypeHierarchyItem");
+            bool foundAnimalBase = false;
+            if (!dogItem.is_null())
+            {
+                Check(session.RequestSupertypes(dogItem), "requests direct base classes of Dog");
+                const bool supertypesReady = PumpUntil(session, [&] {
+                    return session.AreSupertypesComplete();
+                }, std::chrono::seconds(7));
+                if (supertypesReady)
+                    for (const auto& item : session.GetSupertypes())
+                        if (item.is_object() && item.value("name", std::string{}) == "Animal")
+                            foundAnimalBase = true;
+                Check(supertypesReady && foundAnimalBase,
+                    "real clangd returns Animal as Dog's direct supertype");
+            }
 
             Check(session.RequestCallHierarchy(3, 5),
                 "requests call hierarchy at the integer caller function in the overload fixture");
