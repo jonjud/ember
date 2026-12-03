@@ -2,6 +2,8 @@
 #include "Engine/Resources/AssetRegistry.hpp"
 #include "Engine/Platform/InputMap.hpp"
 #include "Engine/Scene/Scene.hpp"
+#include "Engine/Scene/AudioComponents2D.hpp"
+#include "Engine/UI/UIComponents2D.hpp"
 #include "Engine/Physics/PhysicsComponents2D.hpp"
 #include "Engine/Scripting/LuaScriptRuntime.hpp"
 #include "Engine/Scripting/ScriptComponent.hpp"
@@ -158,6 +160,21 @@ end
 )lua";
     }
     {
+        std::ofstream script(root / "scripts" / "audio_ui.lua");
+        script << R"lua(
+function OnCreate()
+    assert(audio.play() == false, "audio.play returns false when no runtime source is loaded")
+    assert(audio.stop() == false, "audio.stop returns false when no runtime source is loaded")
+    assert(audio.is_playing() == false, "audio.is_playing returns false when no runtime source is loaded")
+end
+
+function OnUIButtonClicked()
+    local x, y = entity.get_local_position()
+    entity.set_local_position(x + 7, y + 9)
+end
+)lua";
+    }
+    {
         std::ofstream script(root / "scripts" / "loop.lua");
         script << "function OnUpdate(deltaSeconds)\n"
                   "  local ok = pcall(function() while true do end end)\n"
@@ -225,6 +242,15 @@ end
     Check(ember::AssetMetadataStore::Save(
         root / "scripts" / "physics.lua.emberasset", physicsMetadata),
         "Physics query script metadata saved");
+
+    ember::AssetMetadata audioUiMetadata;
+    audioUiMetadata.assetId = "script-audio-ui";
+    audioUiMetadata.type = ember::AssetType::Script;
+    audioUiMetadata.scriptLanguage = "lua";
+    audioUiMetadata.source = "scripts/audio_ui.lua";
+    Check(ember::AssetMetadataStore::Save(
+        root / "scripts" / "audio_ui.lua.emberasset", audioUiMetadata),
+        "Audio/UI callback script metadata saved");
 
     ember::AssetMetadata loopMetadata;
     loopMetadata.assetId = "script-loop";
@@ -295,6 +321,13 @@ end
     auto& loopScript = loopActor.AddComponent<ember::ScriptComponent>();
     loopScript.scriptAssetId = "script-loop";
 
+    auto& uiActor = scene.CreateEntity("UI Button");
+    auto& uiAudio = uiActor.AddComponent<ember::AudioSource2D>();
+    uiAudio.audioAssetId = "missing-audio-asset";
+    auto& uiButton = uiActor.AddComponent<ember::UIButton2D>();
+    auto& uiScript = uiActor.AddComponent<ember::ScriptComponent>();
+    uiScript.scriptAssetId = "script-audio-ui";
+
     auto& xloopActor = scene.CreateEntity("XLoop");
     auto& xloopScript = xloopActor.AddComponent<ember::ScriptComponent>();
     xloopScript.scriptAssetId = "script-xloop";
@@ -337,8 +370,20 @@ end
     physicsScene.Stop();
 
     scene.Start(nullptr, &assets, &runtime);
-    Check(scene.GetScriptInstanceCount() == 5,
+    Check(scene.GetScriptInstanceCount() == 6,
         "Lua creates independent instances and rejects invalid source and mismatched languages");
+    Check(std::abs(uiActor.GetTransform().position.x) < 0.001F &&
+          std::abs(uiActor.GetTransform().position.y) < 0.001F,
+        "Audio Lua controls safely report unavailable runtime audio sources");
+    Check(scene.DispatchUIButtonClicked(uiActor.GetId()),
+        "Validated UI Button dispatch reaches the owning Lua script callback");
+    Check(std::abs(uiActor.GetTransform().position.x - 7.0F) < 0.001F &&
+          std::abs(uiActor.GetTransform().position.y - 9.0F) < 0.001F,
+        "OnUIButtonClicked can safely use the current Entity facade");
+    uiButton.interactable = false;
+    Check(!scene.DispatchUIButtonClicked(uiActor.GetId()) &&
+          std::abs(uiActor.GetTransform().position.x - 7.0F) < 0.001F,
+        "Disabled UI interaction does not dispatch Lua callbacks");
     Check(std::abs(dotActor.GetTransform().position.x - 30.0F) < 0.001F &&
           std::abs(dotActor.GetTransform().position.y - 40.0F) < 0.001F,
         "Dot-style entity APIs use world position while local access remains explicit");

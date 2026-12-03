@@ -1,6 +1,6 @@
 # Task 3 — Expanded Lua Gameplay API and Sample Project
 
-**Status:** Approved by the maintainer; implementation in progress (Slice 1 tracked in [PR #83](https://github.com/jonjud/ember/pull/83)).  
+**Status:** Approved by the maintainer; Slices 1–2 merged ([PR #83](https://github.com/jonjud/ember/pull/83), [PR #84](https://github.com/jonjud/ember/pull/84)); Slice 3 implementation in progress.  
 **Base:** `develop` at `bcb5f1d050129154022ab5e452e36a8f4fb0ac48`  
 **Related policy:** [SCRIPTING_DESIGN.md](../SCRIPTING_DESIGN.md)  
 **Existing foundation:** `ScriptRuntime`, `ScriptComponent`, `Scene` lifecycle integration and the Lua 5.5.1 backend.
@@ -154,7 +154,7 @@ audio.is_playing()
 
 Proposed behavior:
 
-- These calls operate on the current script owner's AudioSource2D only.
+- These calls operate on the current script owner's AudioSource2D only, through the owning Scene's existing audio source registry.
 - Return `true` on a successful operation and `false` when the Entity has no valid active source or the audio operation cannot be performed.
 - Do not load arbitrary file paths from Lua. Audio assets must be imported and assigned through the Editor/asset pipeline.
 - Do not expose raw AudioSoundHandle values.
@@ -162,7 +162,12 @@ Proposed behavior:
 
 ### 3.6 UI interaction
 
-Do not expose a general UI tree mutation API in this milestone. The first UI integration should be a narrow callback bridge:
+Do not expose a general UI tree mutation API in this milestone. The first UI integration is a narrow callback bridge:
+
+- A validated click on an enabled, interactable UIButton2D dispatches `OnUIButtonClicked()` to ScriptComponents on that same Entity.
+- The callback runs through the language-neutral ScriptRuntime boundary and uses the same per-instance fault isolation as lifecycle callbacks.
+- Scene stop requests are deferred until click delivery unwinds; recursive click dispatch during an update/callback is rejected.
+- No Lua API can create/reparent UI components, change layout trees, or bypass the Editor's serialized UI authoring model.
 
 ```lua
 function OnUIButtonClicked()
@@ -197,9 +202,9 @@ The sample must be verified by opening it in the Editor and pressing Play. Autom
 
 Keep each PR small and independently testable:
 
-1. **API contract + host context:** add callback-scoped time data, safe Entity façades, Scene lookup and hierarchy read access. Add unit tests for invalid/stale IDs, nil returns and deterministic hierarchy ordering.
-2. **Transform parity + physics queries:** add scale/rotation parity where semantics are correct, then raycast/AABB Lua wrappers with pixel↔meter conversion tests and malformed-input tests.
-3. **Audio + UI callback bridge:** add current-Entity AudioSource controls and validated UIButton click delivery. Add tests for missing/disabled sources, callback order and script fault isolation.
+1. **API contract + host context:** add callback-scoped time data, safe Entity façades, Scene lookup and hierarchy read access. Add unit tests for invalid/stale IDs, nil returns and deterministic hierarchy ordering. **Merged in PR #83.**
+2. **Transform parity + physics queries:** add scale/rotation parity where semantics are correct, then raycast/AABB Lua wrappers with pixel↔meter conversion tests and malformed-input tests. **Merged in PR #84.**
+3. **Audio + UI callback bridge:** add current-Entity AudioSource controls and validated UIButton click delivery. Add tests for missing/disabled sources, callback order and script fault isolation. **Current implementation slice.**
 4. **Sample project + documentation:** add the top-down sample, API reference pages and step-by-step tutorial. Validate catalog/project assets in CI and complete the manual Editor Play Mode checklist.
 5. **Export verification:** verify the sample's Lua scripts and assigned assets are present and work in the standalone exported runtime. Keep export/runtime packaging claims separate from Editor Play Mode success.
 
