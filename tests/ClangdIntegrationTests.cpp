@@ -32,6 +32,21 @@ std::string EnvironmentValue(const char* name)
     return value ? value : "";
 }
 
+bool SameFileUri(const std::string& left, const std::string& right)
+{
+#ifdef _WIN32
+    auto normalize = [](std::string value) {
+        std::transform(value.begin(), value.end(), value.begin(), [](unsigned char ch) {
+            return static_cast<char>(std::tolower(ch));
+        });
+        return value;
+    };
+    return normalize(left) == normalize(right);
+#else
+    return left == right;
+#endif
+}
+
 std::string FileUriForTest(const std::filesystem::path& path)
 {
     std::string value = std::filesystem::absolute(path).generic_string();
@@ -173,7 +188,7 @@ int main()
                         continue;
                     const auto uri = location.contains("uri") ? location.value("uri", std::string{})
                         : location.value("targetUri", std::string{});
-                    if (uri == sourceUri)
+                    if (SameFileUri(uri, sourceUri))
                     {
                         foundDefinition = true;
                         break;
