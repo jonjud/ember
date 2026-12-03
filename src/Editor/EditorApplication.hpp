@@ -195,8 +195,10 @@ private:
     bool m_graphAwaitingCalls = false;
     bool m_graphIncomingPending = false;
     bool m_graphOutgoingPending = false;
+    bool m_graphDefinitionPending = false;
     bool m_graphRequestHadFailure = false;
     std::string m_graphSelectedNodeId;
+    std::string m_graphSelectedDefinitionId;
     std::string m_graphSymbolFilter;
     std::unordered_set<std::string> m_graphCollapsedNodes;
     float m_graphZoom = 1.0F;
