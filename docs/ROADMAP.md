@@ -149,7 +149,8 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Load and validate Clang `compile_commands.json` as compiler build metadata (not semantic relationships); Windows Debug + Release CI run [46255002122](https://github.com/jonjud/ember/actions/runs/46255002122) passed.
 - [ ] Use compiler-aware indexing (Clang/AST and/or language-server data) for semantic relationships; label approximate text-derived relationships rather than presenting them as certain.
   - [x] Investigate include/dependency evidence sources and document the trade-offs; see [Include/Dependency Graph Design](dev/INCLUDE_DEPENDENCY_GRAPH_DESIGN.md).
-  - [ ] Prototype real-clangd `textDocument/documentLink` for direct include edges with per-document coverage and compile-configuration context; verify against a real-tool fixture before adding UI.
+  - [x] Prototype real-clangd `textDocument/documentLink` for direct include edges with per-document coverage and compile-configuration context; validated by PR #101 and post-merge CI run [47266855229](https://github.com/jonjud/ember/actions/runs/47266855229).
+  - [ ] Add a separate Editor-only include-edge data model with file-URI endpoints, source ranges, per-context coverage and unresolved-link diagnostics; keep it separate from symbol call/inheritance edges.
   - [x] Load compilation database, add bounded LSP framing/process adapter, discover optional clangd and configure its path in Editor Project Settings.
   - [x] Persist project-relative compile_commands.json selection and validate entries from Editor Project Settings (Windows CI passed).
   - [x] Launch clangd against the selected database, open a translation unit, capture LSP diagnostics and query prepare/incoming/outgoing call hierarchy (Windows Debug + Release CI run 46280274489 passed).
