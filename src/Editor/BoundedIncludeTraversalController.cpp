@@ -115,7 +115,9 @@ bool BoundedIncludeTraversalController::ProcessLinks(
         const std::string targetUri = target->get<std::string>();
         std::string key;
         if (!IsEligibleFileUri(targetUri, key)) { ++skipped; continue; }
-        parsed.push_back({documentUri, targetUri, link["range"]});
+        if (std::none_of(parsed.begin(), parsed.end(), [&](const IncludeTraversalEdge& edge) {
+            return edge.targetUri == targetUri && edge.range == link["range"];
+        })) parsed.push_back({documentUri, targetUri, link["range"]});
         if (std::find(m_visitedKeys.begin(), m_visitedKeys.end(), key) == m_visitedKeys.end() &&
             std::none_of(discovered.begin(), discovered.end(), [&](const PendingDocument& item) { return item.key == key; }))
             discovered.push_back({targetUri, key});
