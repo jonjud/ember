@@ -42,6 +42,7 @@ int main() {
     const auto mainUri = FileUri(root / "main.cpp");
     const auto aUri = FileUri(root / "include/a.hpp");
     const auto bUri = FileUri(root / "include/b.hpp");
+    const auto externalUri = FileUri(root.parent_path() / "outside.hpp");
     ember::BoundedIncludeTraversalController controller;
     FakeSource source;
     const auto start = ember::BoundedIncludeTraversalController::Clock::now();
@@ -50,7 +51,8 @@ int main() {
         {ember::IncludeTraversalPoll::State::Complete,
             nlohmann::json::array({{{"range", Range(1, 4)}, {"target", aUri}},
                                    {{"range", Range(1, 4)}, {"target", aUri}},
-                                   {{"range", Range(5, 8)}, {"target", bUri}}}), {}},
+                                   {{"range", Range(5, 8)}, {"target", bUri}},
+                                   {{"range", Range(9, 12)}, {"target", externalUri}}}), {}},
         {ember::IncludeTraversalPoll::State::Complete,
             nlohmann::json::array({{{"range", Range(1, 4)}, {"target", mainUri}}}), {}},
         {ember::IncludeTraversalPoll::State::Complete, nlohmann::json::array(), {}}
@@ -62,8 +64,10 @@ int main() {
         source.requested[1] == aUri && source.requested[2] == bUri, "queries documents in breadth-first order");
     Check(controller.GetEdges().size() == 3, "retains direct edges and terminates a cycle");
     Check(controller.GetDocuments().size() == 3 &&
-        controller.GetDocuments().front().links.size() == 3,
-        "retains original per-document link evidence for graph model integration");
+        controller.GetDocuments().front().links.size() == 2,
+        "retains only workspace-contained link evidence for graph model integration");
+    Check(controller.GetSkippedCount() == 1,
+        "excludes links that resolve outside the workspace");
     Check(controller.GetCompileContextId() == "ctx-a", "retains the opaque compile context");
 
     ember::BoundedIncludeTraversalController cancelled;
