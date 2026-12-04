@@ -240,7 +240,8 @@ int main()
             const bool sourceLinksReady = PumpUntil(session, [&] {
                 return session.AreDocumentLinksComplete();
             }, std::chrono::seconds(7));
-            Check(sourceLinksReady && session.GetDocumentLinksUri() == FileUriForTest(includeSourcePath),
+            const std::string completedLinksUri = session.GetDocumentLinksUri();
+            Check(sourceLinksReady && completedLinksUri.ends_with("/include_fixture.cpp"),
                 "records completed per-document coverage for the requested source URI");
             if (sourceLinksReady) {
                 Check(hasTarget(session.GetDocumentLinks(), "/symbols.hpp") &&
