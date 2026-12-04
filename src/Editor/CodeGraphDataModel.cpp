@@ -21,6 +21,14 @@ bool CallRanges(const nlohmann::json& ranges){
 std::string SymbolId(const CodeGraphNode& n){
  std::ostringstream s;s<<n.uri<<'#'<<n.selectionRange.start.line<<':'<<n.selectionRange.start.character<<'-'<<n.selectionRange.end.line<<':'<<n.selectionRange.end.character<<':'<<n.symbolKind<<':'<<n.name;return s.str();
 }
+std::string IncludeContextKey(const std::string& documentUri,const std::string& configurationId){
+ return std::to_string(documentUri.size())+":"+documentUri+configurationId;
+}
+std::string IncludeEdgeId(const std::string& context,const std::string& target,const CodeGraphRange& range){
+ std::ostringstream s;s<<"include:"<<context.size()<<':'<<context<<':'<<target.size()<<':'<<target<<':'
+  <<range.start.line<<':'<<range.start.character<<'-'<<range.end.line<<':'<<range.end.character;return s.str();
+}
+bool IsFileUri(const std::string& uri){return uri.size()>7&&uri.rfind("file://",0)==0;}
 }
 bool CodeGraphDataModel::ReadSymbol(const nlohmann::json& j,CodeGraphNode& n){
  if(!j.is_object()||!j.contains("name")||!j["name"].is_string()||j["name"].get<std::string>().empty()
@@ -130,5 +138,45 @@ bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,c
  for(auto& location:parsed)m_definitions.insert_or_assign(location.id,std::move(location));
  m_definitionCoverage=coverage;m_definitionCoverageBySymbol[symbol.id]=coverage;m_error.clear();return true;
 }
-void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_definitionCoverageBySymbol.clear();m_supertypeCoverageBySymbol.clear();m_subtypeCoverageBySymbol.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
+
+CodeGraphCoverage CodeGraphDataModel::GetIncludeCoverage(const std::string& documentUri,const std::string& configurationId) const{
+ const auto it=m_includeCoverageByContext.find(IncludeContextKey(documentUri,configurationId));
+ return it==m_includeCoverageByContext.end()?CodeGraphCoverage::Unqueried:it->second;
+}
+std::size_t CodeGraphDataModel::GetUnresolvedIncludeCount(const std::string& documentUri,const std::string& configurationId) const{
+ const auto it=m_unresolvedIncludeCountByContext.find(IncludeContextKey(documentUri,configurationId));
+ return it==m_unresolvedIncludeCountByContext.end()?0:it->second;
+}
+bool CodeGraphDataModel::AddDocumentLinks(const std::string& documentUri,const std::string& configurationId,const nlohmann::json& links,CodeGraphCoverage coverage){
+ if(!IsFileUri(documentUri)||documentUri.size()>8192||configurationId.empty()||configurationId.size()>4096){
+  m_error="Include query requires a bounded file URI and compile-context.";return false;
+ }
+ if(!links.is_array()||links.size()>65536){m_error="Document-link results must be an array within the supported item limit.";return false;}
+ if(coverage==CodeGraphCoverage::Unqueried){m_error="A completed document-link query cannot use Unqueried coverage.";return false;}
+ const auto context=IncludeContextKey(documentUri,configurationId);
+ std::map<std::string,CodeGraphIncludeEdge> parsed;std::size_t unresolved=0;
+ for(const auto& value:links){
+  CodeGraphIncludeEdge edge;edge.includingFileUri=documentUri;edge.compileContextId=configurationId;
+  if(!value.is_object()||!value.contains("range")||!Range(value["range"],edge.linkRange)){
+   m_error="Document-link result contains an invalid source range.";return false;
+  }
+  const auto target=value.find("target");
+  if(target==value.end()){++unresolved;continue;}
+  if(!target->is_string()||target->get<std::string>().empty()||target->get<std::string>().size()>8192
+   ||!IsFileUri(target->get<std::string>())){
+   m_error="Document-link target must be a bounded file URI.";return false;
+  }
+  edge.targetFileUri=target->get<std::string>();edge.id=IncludeEdgeId(context,edge.targetFileUri,edge.linkRange);
+  const auto edgeId=edge.id;
+  parsed.try_emplace(edgeId,std::move(edge));
+ }
+ for(auto it=m_includeEdges.begin();it!=m_includeEdges.end();){
+  if(it->second.includingFileUri==documentUri&&it->second.compileContextId==configurationId)it=m_includeEdges.erase(it);
+  else ++it;
+ }
+ for(auto& [id,edge]:parsed)m_includeEdges.insert_or_assign(id,std::move(edge));
+ m_includeCoverageByContext[context]=(unresolved>0||links.empty())?CodeGraphCoverage::Partial:coverage;
+ m_unresolvedIncludeCountByContext[context]=unresolved;m_error.clear();return true;
+}
+void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_includeEdges.clear();m_includeCoverageByContext.clear();m_unresolvedIncludeCountByContext.clear();m_definitionCoverageBySymbol.clear();m_supertypeCoverageBySymbol.clear();m_subtypeCoverageBySymbol.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
 }

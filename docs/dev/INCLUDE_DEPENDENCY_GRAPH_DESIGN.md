@@ -1,6 +1,6 @@
 # Include and Dependency Graph — Investigation Note
 
-**Status:** Investigation complete; bounded document-link prototype implemented and awaiting CI / real-clangd validation.  
+**Status:** Investigation and bounded document-link prototype complete; Editor-side include data model is in progress.  
 **Scope:** Editor-side Code Relationship Graph only. No Engine/runtime API or serialized project-format changes.
 
 ## Decision summary
@@ -59,7 +59,11 @@ Do not add Graph Explorer UI in this prototype. First establish the data contrac
 
 The Editor-side `ClangdSession` now negotiates `documentLinkProvider` and can request `textDocument/documentLink` for one explicitly opened file at a time. The request retains the queried document URI, response links and request error; it uses the existing bounded five-second request lifecycle and rejects malformed result shapes/ranges/targets. Concurrent document-link requests are rejected so one response cannot overwrite another document's coverage state.
 
-The real-clangd fixture now includes direct project headers, a nested header, a system header, an unresolved include, an active/inactive conditional include, and two translation units that resolve the same include spelling through different include paths. A deterministic fake-server fixture covers valid results, malformed link items and timeout handling. The implementation is intentionally query-only: it does not create graph edges, recurse through headers, alter the graph model or add UI. CI and real clangd 18.x results are pending; do not treat the prototype as accepted until those checks pass.
+The real-clangd fixture now includes direct project headers, a nested header, a system header, an unresolved include, an active/inactive conditional include, and two translation units that resolve the same include spelling through different include paths. A deterministic fake-server fixture covers valid results, malformed link items and timeout handling. The implementation is intentionally query-only: it does not create graph edges, recurse through headers, alter the graph model or add UI. PR #101 and post-merge `develop` CI run [47266855229](https://github.com/jonjud/ember/actions/runs/47266855229) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan. The Linux real-clangd fixture ran as part of CI; results validate the bounded fixture only, not project-wide completeness.
+
+## Editor include data model slice
+
+The follow-up model stores direct document-link observations separately from symbol call and inheritance edges. Each include edge retains the including-file URI, target-file URI, directive source range, clangd document-link provenance and an opaque compile-context ID supplied by the caller. Coverage and unresolved-link counts are tracked per document/context; an unresolved link or empty result forces Partial coverage and never creates a guessed target. Re-querying one context replaces only that context's previous edges. The model does not infer quoted/angled form, directive spelling, project-versus-system classification or an exact compiler-command fingerprint because the LSP document-link response does not provide those facts. This slice does not recurse or add Graph Explorer UI.
 
 ## Relationship data rules
 
@@ -70,7 +74,7 @@ A future direct-include edge should carry, at minimum:
 - directive form (`#include`, `#import`, or supported import form) and quoted/angled form where available;
 - user/project/system classification when provided;
 - provenance identifying the exact provider and version;
-- translation-unit / compile-configuration context;
+- translation-unit / compile-context;
 - per-document or per-translation-unit coverage and diagnostic state.
 
 The same file pair may differ across compile commands, macro definitions, include paths, generated files and platform configurations. Do not collapse configuration-specific observations into one unconditional edge. Unresolved directives should be diagnostics/partial coverage, not fabricated edges. System headers should be filterable in the UI but must not be silently counted as project files.
