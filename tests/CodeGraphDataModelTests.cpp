@@ -69,33 +69,35 @@ int main(){
   {{"range",R(1,18)},{"target","file:///project/include/shared.hpp"}},
   {{"range",R(30,48)},{"target","file:///project/include/platform_b.hpp"}}
  });
- Check(g.AddDocumentLinks(mainUri,configA,linksA),"imports resolved document links as include edges");
- Check(g.GetIncludeEdges().size()==2&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Complete&&\n  std::all_of(g.GetIncludeEdges().begin(),g.GetIncludeEdges().end(),[](const auto& entry){return entry.second.provenance==ember::CodeGraphProvenance::ClangdDocumentLink;}),
+ Check(g.AddDocumentLinks(mainUri,configA,linksA,ember::CodeGraphCoverage::Complete),"imports resolved document links as include edges");
+ Check(g.GetIncludeEdges().size()==2&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Complete&&
+  std::all_of(g.GetIncludeEdges().begin(),g.GetIncludeEdges().end(),[](const auto& entry){return entry.second.provenance==ember::CodeGraphProvenance::ClangdDocumentLink;}),
   "stores include edges with complete per-configuration coverage");
- Check(g.AddDocumentLinks(mainUri,configB,linksB)&&g.GetIncludeEdges().size()==4,
+ Check(g.AddDocumentLinks(mainUri,configB,linksB,ember::CodeGraphCoverage::Complete)&&g.GetIncludeEdges().size()==4,
   "keeps configuration-specific targets separate for the same source document");
  const auto partialLinks=nlohmann::json::array({
   {{"range",R(50,62)},{"target","file:///project/include/known.hpp"}},
   {{"range",R(70,82)}}
  });
- Check(g.AddDocumentLinks(mainUri,configA,partialLinks)&&g.GetIncludeEdges().size()==3&&
+ Check(g.AddDocumentLinks(mainUri,configA,partialLinks,ember::CodeGraphCoverage::Complete)&&g.GetIncludeEdges().size()==3&&
   g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Partial&&
   g.GetUnresolvedIncludeCount(mainUri,configA)==1,
   "records unresolved links as partial coverage without inventing an edge");
  const auto includeCountBefore=g.GetIncludeEdges().size();
  const auto malformedLinks=nlohmann::json::array({{{"range",R(90,80)},{"target","file:///project/include/bad.hpp"}}});
- Check(!g.AddDocumentLinks(mainUri,configA,malformedLinks)&&g.GetIncludeEdges().size()==includeCountBefore&&
+ Check(!g.AddDocumentLinks(mainUri,configA,malformedLinks,ember::CodeGraphCoverage::Complete)&&g.GetIncludeEdges().size()==includeCountBefore&&
   g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Partial&&g.GetUnresolvedIncludeCount(mainUri,configA)==1,
   "rejects malformed include batches atomically");
  const auto invalidTarget=nlohmann::json::array({{{"range",R(90,95)},{"target","https://example.com/header"}}});
- Check(!g.AddDocumentLinks(mainUri,configA,invalidTarget)&&g.GetIncludeEdges().size()==includeCountBefore,
+ Check(!g.AddDocumentLinks(mainUri,configA,invalidTarget,ember::CodeGraphCoverage::Complete)&&g.GetIncludeEdges().size()==includeCountBefore,
   "rejects non-file document-link targets");
- Check(g.AddDocumentLinks(mainUri,configA,nlohmann::json::array())&&
-  g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Complete&&
+ Check(g.AddDocumentLinks(mainUri,configA,nlohmann::json::array(),ember::CodeGraphCoverage::Complete)&&
+  g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Partial&&
   g.GetUnresolvedIncludeCount(mainUri,configA)==0,
-  "replaces a previous include result with an explicitly complete empty result");
+  "replaces a previous include result with an empty result without claiming complete coverage");
  Check(g.GetIncludeCoverage(mainUri,"not-queried")==ember::CodeGraphCoverage::Unqueried,
   "keeps include coverage independent for unqueried configurations");
- Check(!g.AddDocumentLinks("not-a-file-uri",configA,linksA)&&g.GetIncludeEdges().size()==2,\n  "rejects non-file source document URIs");\n g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetIncludeEdges().empty()&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Unqueried&&g.GetUnresolvedIncludeCount(mainUri,configA)==0&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
+ Check(!g.AddDocumentLinks("not-a-file-uri",configA,linksA,ember::CodeGraphCoverage::Complete)&&g.GetIncludeEdges().size()==2,
+  "rejects non-file source document URIs");\n g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetIncludeEdges().empty()&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Unqueried&&g.GetUnresolvedIncludeCount(mainUri,configA)==0&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
  return failures==0?0:1;
 }
