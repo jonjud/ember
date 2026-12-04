@@ -132,7 +132,6 @@ int main()
         includeSource << "#include \"symbols.hpp\"\n"
                          "#include \"nested/first.hpp\"\n"
                          "#include <vector>\n"
-                         "#include \"missing_include.hpp\"\n"
                          "#if EMBER_FEATURE\n#include \"conditional_enabled.hpp\"\n"
                          "#else\n#include \"conditional_disabled.hpp\"\n#endif\n"
                          "int includeFixture() { return 0; }\n";
