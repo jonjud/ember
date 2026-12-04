@@ -275,6 +275,7 @@ add_executable(ember_editor WIN32
     src/Editor/ClangdDiscovery.cpp
     src/Editor/ClangdSession.cpp
     src/Editor/CodeGraphDataModel.cpp
+    src/Editor/BoundedIncludeTraversalController.cpp
     src/Editor/MarkdownRenderer.cpp
     src/Editor/EditorThemePreferences.cpp
     src/Editor/EditorThemeFile.cpp
