@@ -125,7 +125,17 @@ bool ClangdSession::RequestDocumentLinks(const std::filesystem::path& path){
   m_documentLinksError=m_error;return false;
  }
  m_pendingRequests.emplace(id,PendingRequest{RequestKind::DocumentLinks,std::chrono::steady_clock::now()+DocumentLinkRequestTimeout});
+ m_documentLinksRequestId=id;
  return true;
+}
+void ClangdSession::CancelDocumentLinksRequest() noexcept{
+ if(m_documentLinksRequestId==0)return;
+ const int id=m_documentLinksRequestId;
+ (void)SendNotification("$/cancelRequest",{{"id",id}});
+ m_pendingRequests.erase(id);
+ m_documentLinksRequestId=0;
+ m_documentLinksError="Document-link request was cancelled.";
+ m_documentLinksComplete=true;
 }
 bool ClangdSession::RequestTypeHierarchy(int line,int character){return RequestTypeHierarchy(m_documentUri,line,character);}
 bool ClangdSession::RequestTypeHierarchy(const std::string& uri,int line,int character){
@@ -221,7 +231,7 @@ void ClangdSession::HandleResponse(const nlohmann::json& msg){
     m_documentLinks.push_back(link);
    }
   }
-  m_documentLinksComplete=true;break;
+  m_documentLinksComplete=true;m_documentLinksRequestId=0;break;
  }
 }
 void ClangdSession::FailPendingRequests(const std::string& reason){
@@ -235,7 +245,7 @@ void ClangdSession::FailPendingRequests(const std::string& reason){
   case RequestKind::PrepareTypeHierarchy:m_typeHierarchyError=reason;m_typeHierarchyComplete=true;break;
   case RequestKind::Supertypes:m_supertypesError=reason;m_supertypesComplete=true;break;
   case RequestKind::Subtypes:m_subtypesError=reason;m_subtypesComplete=true;break;
-  case RequestKind::DocumentLinks:m_documentLinksError=reason;m_documentLinksComplete=true;break;
+  case RequestKind::DocumentLinks:m_documentLinksError=reason;m_documentLinksComplete=true;m_documentLinksRequestId=0;break;
   }
  }
  m_pendingRequests.clear();
@@ -298,6 +308,6 @@ void ClangdSession::Stop() noexcept{
   std::string frame;(void)LspMessageCodec::Encode({{"jsonrpc","2.0"},{"id",m_nextRequestId++},{"method","shutdown"}},frame);if(!frame.empty())(void)m_process.Write(frame);
   std::string exitFrame;(void)LspMessageCodec::Encode({{"jsonrpc","2.0"},{"method","exit"},{"params",nlohmann::json::object()}},exitFrame);if(!exitFrame.empty())(void)m_process.Write(exitFrame);
  }
- m_process.Stop();m_codec.Reset();m_openDocuments.clear();m_state=State::Stopped;m_hasDiagnostics=false;m_diagnostics=nlohmann::json::array();m_pendingRequests.clear();
+ m_process.Stop();m_codec.Reset();m_openDocuments.clear();m_state=State::Stopped;m_hasDiagnostics=false;m_diagnostics=nlohmann::json::array();m_documentLinksRequestId=0;m_pendingRequests.clear();
 }
 } // namespace ember
