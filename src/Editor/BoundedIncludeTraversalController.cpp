@@ -107,11 +107,16 @@ bool BoundedIncludeTraversalController::ProcessLinks(
     if (!links.is_array()) return false;
     std::vector<IncludeTraversalEdge> parsed;
     std::vector<PendingDocument> discovered;
+    std::vector<nlohmann::json> unresolvedLinks;
     std::size_t unresolved = 0, skipped = 0;
     for (const auto& link : links) {
         if (!link.is_object() || !link.contains("range") || !ValidRange(link["range"])) return false;
         const auto target = link.find("target");
-        if (target == link.end()) { ++unresolved; continue; }
+        if (target == link.end()) {
+            ++unresolved;
+            unresolvedLinks.push_back(link);
+            continue;
+        }
         if (!target->is_string() || target->get<std::string>().empty()) { ++skipped; continue; }
         const std::string targetUri = target->get<std::string>();
         std::string key;
@@ -125,26 +130,47 @@ bool BoundedIncludeTraversalController::ProcessLinks(
     }
     auto doc = std::find_if(m_documents.begin(), m_documents.end(),
         [&](const IncludeTraversalDocument& item) { return item.uri == documentUri; });
-    if (doc != m_documents.end()) doc->links = links;
-    if (parsed.size() + m_edges.size() > m_budgets.maxEdges) {
-        const auto remaining = m_budgets.maxEdges > m_edges.size() ? m_budgets.maxEdges - m_edges.size() : 0;
-        parsed.resize(remaining);
+    const std::size_t remainingEdges = m_budgets.maxEdges > m_edges.size()
+        ? m_budgets.maxEdges - m_edges.size() : 0;
+    const bool exceededEdgeBudget = parsed.size() > remainingEdges;
+    if (exceededEdgeBudget) {
+        const std::size_t discardedEdges = parsed.size() - remainingEdges;
+        parsed.resize(remainingEdges);
+        m_skippedCount += skipped + discovered.size() + discardedEdges;
         m_edges.insert(m_edges.end(), parsed.begin(), parsed.end());
-        m_skippedCount += skipped + discovered.size();
         m_hadPartial = true;
-        return false;
+    } else {
+        m_edges.insert(m_edges.end(), parsed.begin(), parsed.end());
+        m_skippedCount += skipped;
     }
-    m_edges.insert(m_edges.end(), parsed.begin(), parsed.end());
-    m_skippedCount += skipped;
+
+    // Only retain resolved links that passed workspace containment and the edge
+    // budget. Keep unresolved links so the graph model can report their count.
+    nlohmann::json retainedLinks = nlohmann::json::array();
+    for (const auto& link : unresolvedLinks) retainedLinks.push_back(link);
+    for (const auto& edge : parsed)
+        retainedLinks.push_back({{"range", edge.range}, {"target", edge.targetUri}});
+    if (doc != m_documents.end()) {
+        doc->links = std::move(retainedLinks);
+        doc->unresolvedLinks = unresolved;
+        doc->complete = !exceededEdgeBudget && unresolved == 0 && skipped == 0;
+        if (!doc->complete) {
+            doc->error = exceededEdgeBudget
+                ? "The traversal edge budget was reached."
+                : "Some links were unresolved or outside the workspace policy.";
+            m_hadPartial = true;
+        }
+    }
+    if (exceededEdgeBudget) return false;
+
     for (auto& item : discovered) {
-        if (m_visitedKeys.size() >= m_budgets.maxDocuments) { ++m_skippedCount; m_hadPartial = true; continue; }
+        if (m_visitedKeys.size() >= m_budgets.maxDocuments) {
+            ++m_skippedCount;
+            m_hadPartial = true;
+            continue;
+        }
         m_visitedKeys.push_back(item.key);
         m_queue.push_back(std::move(item));
-    }
-    if (doc != m_documents.end()) {
-        doc->unresolvedLinks = unresolved;
-        doc->complete = unresolved == 0 && skipped == 0;
-        if (!doc->complete) { doc->error = "Some links were unresolved or outside the workspace policy."; m_hadPartial = true; }
     }
     return true;
 }
