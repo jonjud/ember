@@ -123,6 +123,9 @@ bool BoundedIncludeTraversalController::ProcessLinks(
             std::none_of(discovered.begin(), discovered.end(), [&](const PendingDocument& item) { return item.key == key; }))
             discovered.push_back({targetUri, key});
     }
+    auto doc = std::find_if(m_documents.begin(), m_documents.end(),
+        [&](const IncludeTraversalDocument& item) { return item.uri == documentUri; });
+    if (doc != m_documents.end()) doc->links = links;
     if (parsed.size() + m_edges.size() > m_budgets.maxEdges) {
         const auto remaining = m_budgets.maxEdges > m_edges.size() ? m_budgets.maxEdges - m_edges.size() : 0;
         parsed.resize(remaining);
@@ -138,10 +141,7 @@ bool BoundedIncludeTraversalController::ProcessLinks(
         m_visitedKeys.push_back(item.key);
         m_queue.push_back(std::move(item));
     }
-    auto doc = std::find_if(m_documents.begin(), m_documents.end(),
-        [&](const IncludeTraversalDocument& item) { return item.uri == documentUri; });
     if (doc != m_documents.end()) {
-        doc->links = links;
         doc->unresolvedLinks = unresolved;
         doc->complete = unresolved == 0 && skipped == 0;
         if (!doc->complete) { doc->error = "Some links were unresolved or outside the workspace policy."; m_hadPartial = true; }
