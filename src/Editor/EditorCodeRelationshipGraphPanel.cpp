@@ -371,7 +371,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
             const auto& translationUnit = clangdSession->GetTranslationUnit();
             const bool traversalRunning = includeTraversal.GetState() == IncludeTraversalState::Running;
             ImGui::TextDisabled("Bounded project traversal: workspace-only, sequential clangd requests; maximum 256 documents, 4096 links, 30 seconds.");
-            ImGui::BeginDisabled(traversalRunning || translationUnit.empty() ||
+            ImGui::BeginDisabled(traversalRunning || documentLinksPending || translationUnit.empty() ||
                 workspaceRoot.empty() || includeContextId.empty() || !clangdSession->SupportsDocumentLinks());
             if (ImGui::Button("Traverse Project Includes"))
             {
@@ -451,7 +451,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
             if (!clangdSession->GetDocumentLinksError().empty())
                 ImGui::TextWrapped("Include query: %s", clangdSession->GetDocumentLinksError().c_str());
 
-            const std::string includeDocumentUri = clangdSession->GetDocumentLinksUri();
+            const std::string includeDocumentUri = clangdSession->GetDocumentUri();
             const CodeGraphCoverage includeCoverage = includeDocumentUri.empty()
                 ? CodeGraphCoverage::Unqueried
                 : codeGraph.GetIncludeCoverage(includeDocumentUri, includeContextId);
@@ -478,6 +478,22 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 ImGui::TextDisabled("Include relationships have not been queried yet.");
             else if (visibleIncludeCount == 0)
                 ImGui::TextDisabled("No resolved include targets were returned for this context.");
+
+            if (!includeTraversal.GetDocuments().empty())
+            {
+                ImGui::SeparatorText("Project Include Traversal Results");
+                for (const auto& [edgeId, edge] : codeGraph.GetIncludeEdges())
+                {
+                    (void)edgeId;
+                    if (edge.compileContextId != includeContextId ||
+                        edge.includingFileUri == includeDocumentUri) continue;
+                    const std::string label = edge.includingFileUri + " -> " +
+                        edge.targetFileUri + "  (line " +
+                        std::to_string(edge.linkRange.start.line + 1) + ")";
+                    if (ImGui::Selectable(label.c_str()))
+                        (void)SDL_OpenURL(edge.targetFileUri.c_str());
+                }
+            }
 
             ImGui::SeparatorText("Graph Canvas");
             ImGui::SetNextItemWidth(240.0F);
