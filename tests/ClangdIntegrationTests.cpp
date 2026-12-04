@@ -119,11 +119,7 @@ int main()
         std::ofstream header(headerPath, std::ios::binary);
         header << "int declaredInHeader(int value);\n";
         std::ofstream source(sourcePath, std::ios::binary);
-        source << "#include \"symbols.hpp\"\n"
-                  "#include \"nested/first.hpp\"\n"
-                  "#include \"missing_include.hpp\"\n"
-                  "#else\n#include \"conditional_disabled.hpp\"\n#endif\n"
-                  "int callee(int value) { return value; }\n"
+        source << "int callee(int value) { return value; }\n"
                   "double callee(double value) { return value; }\n"
                   "int caller() { return callee(7); }\n"
                   "double callerOverload() { return callee(7.0); }\n"
@@ -132,13 +128,13 @@ int main()
                   "struct Dog : Animal {};\n"
                   "struct Cat : Animal {};\n";
         std::ofstream includeSource(includeSourcePath, std::ios::binary);
-        includeSource << "#include \\"symbols.hpp\\"\\n"
-                         "#include \\"nested/first.hpp\\"\\n"
-                         "#include <vector>\\n"
-                         "#include \\"missing_include.hpp\\"\\n"
-                         "#if EMBER_FEATURE\\n#include \\"conditional_enabled.hpp\\"\\n"
-                         "#else\\n#include \\"conditional_disabled.hpp\\"\\n#endif\\n"
-                         "int includeFixture() { return 0; }\\n";
+        includeSource << "#include \"symbols.hpp\"\n"
+                         "#include \"nested/first.hpp\"\n"
+                         "#include <vector>\n"
+                         "#include \"missing_include.hpp\"\n"
+                         "#if EMBER_FEATURE\n#include \"conditional_enabled.hpp\"\n"
+                         "#else\n#include \"conditional_disabled.hpp\"\n#endif\n"
+                         "int includeFixture() { return 0; }\n";
         std::filesystem::create_directories(nestedDirectory, error);
         std::filesystem::create_directories(variantADirectory, error);
         std::filesystem::create_directories(variantBDirectory, error);
