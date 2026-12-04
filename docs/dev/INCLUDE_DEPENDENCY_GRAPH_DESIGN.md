@@ -1,6 +1,6 @@
 # Include and Dependency Graph — Investigation Note
 
-**Status:** Investigation complete; implementation not yet approved or started.  
+**Status:** Investigation complete; bounded document-link prototype implemented and awaiting CI / real-clangd validation.  
 **Scope:** Editor-side Code Relationship Graph only. No Engine/runtime API or serialized project-format changes.
 
 ## Decision summary
@@ -54,6 +54,12 @@ Create a small, isolated PR that:
 6. Keeps traversal optional, cancellable and bounded. Start with direct links for one opened document; only add recursive project-header traversal after the real-tool fixture proves its behavior.
 
 Do not add Graph Explorer UI in this prototype. First establish the data contract and real-tool evidence.
+
+## Prototype implementation
+
+The Editor-side `ClangdSession` now negotiates `documentLinkProvider` and can request `textDocument/documentLink` for one explicitly opened file at a time. The request retains the queried document URI, response links and request error; it uses the existing bounded five-second request lifecycle and rejects malformed result shapes/ranges/targets. Concurrent document-link requests are rejected so one response cannot overwrite another document's coverage state.
+
+The real-clangd fixture now includes direct project headers, a nested header, a system header, an unresolved include, an active/inactive conditional include, and two translation units that resolve the same include spelling through different include paths. A deterministic fake-server fixture covers valid results, malformed link items and timeout handling. The implementation is intentionally query-only: it does not create graph edges, recurse through headers, alter the graph model or add UI. CI and real clangd 18.x results are pending; do not treat the prototype as accepted until those checks pass.
 
 ## Relationship data rules
 

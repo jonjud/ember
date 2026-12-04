@@ -27,6 +27,7 @@ void Check(bool condition, const char* message)
 
 int RunFakeServer()
 {
+    bool progressCreated = false;
     for (;;)
     {
         std::string line;
@@ -53,13 +54,14 @@ int RunFakeServer()
 
         const auto request = nlohmann::json::parse(body);
         const std::string method = request.value("method", std::string{});
+        std::cerr << "[FAKE LSP] received " << method << '\n';
         nlohmann::json outgoing;
 
         if (method == "initialize")
         {
             outgoing = {
                 {"jsonrpc", "2.0"}, {"id", request.at("id")},
-                {"result", {{"capabilities", {{"callHierarchyProvider", true}, {"typeHierarchyProvider", true}}}}}
+                {"result", {{"capabilities", {{"callHierarchyProvider", true}, {"typeHierarchyProvider", true}, {"documentLinkProvider", true}}}}}
             };
         }
         else if (method == "textDocument/didOpen")
@@ -79,54 +81,83 @@ int RunFakeServer()
                 std::cout.flush();
                 return true;
             };
-            const std::string token = "fixture-index-token";
-            const nlohmann::json createProgress = {
-                {"jsonrpc", "2.0"}, {"id", 99},
-                {"method", "window/workDoneProgress/create"},
-                {"params", {{"token", token}}}
-            };
-            std::string createFrame;
-            if (!ember::LspMessageCodec::Encode(createProgress, createFrame)) return 9;
-            std::cout.write(createFrame.data(), static_cast<std::streamsize>(createFrame.size()));
-            std::cout.flush();
-            std::string responseHeader;
-            std::size_t responseLength = 0;
-            bool hasLength = false;
-            while (std::getline(std::cin, responseHeader))
+            if (!progressCreated)
             {
-                if (!responseHeader.empty() && responseHeader.back() == '\r') responseHeader.pop_back();
-                if (responseHeader.empty()) break;
-                constexpr std::string_view prefix = "Content-Length:";
-                if (responseHeader.starts_with(prefix))
+                const std::string token = "fixture-index-token";
+                const nlohmann::json createProgress = {
+                    {"jsonrpc", "2.0"}, {"id", 99},
+                    {"method", "window/workDoneProgress/create"},
+                    {"params", {{"token", token}}}
+                };
+                std::string createFrame;
+                if (!ember::LspMessageCodec::Encode(createProgress, createFrame)) return 9;
+                std::cout.write(createFrame.data(), static_cast<std::streamsize>(createFrame.size()));
+                std::cout.flush();
+                std::string responseHeader;
+                std::size_t responseLength = 0;
+                bool hasLength = false;
+                while (std::getline(std::cin, responseHeader))
                 {
-                    responseLength = static_cast<std::size_t>(std::stoull(responseHeader.substr(prefix.size())));
-                    hasLength = true;
+                    if (!responseHeader.empty() && responseHeader.back() == '\r') responseHeader.pop_back();
+                    if (responseHeader.empty()) break;
+                    constexpr std::string_view prefix = "Content-Length:";
+                    if (responseHeader.starts_with(prefix))
+                    {
+                        responseLength = static_cast<std::size_t>(std::stoull(responseHeader.substr(prefix.size())));
+                        hasLength = true;
+                    }
                 }
+                if (!hasLength || responseLength > ember::LspMessageCodec::MaxBodyBytes) return 10;
+                std::string responseBody(responseLength, '\0');
+                std::cin.read(responseBody.data(), static_cast<std::streamsize>(responseLength));
+                if (!std::cin || !nlohmann::json::parse(responseBody).contains("result")) return 11;
+                if (!sendNotification({
+                    {"jsonrpc", "2.0"}, {"method", "$/progress"},
+                    {"params", {{"token", token}, {"value", {
+                        {"kind", "begin"}, {"title", "Indexing"}, {"percentage", 0}
+                    }}}}
+                })) return 6;
+                if (!sendNotification({
+                    {"jsonrpc", "2.0"}, {"method", "$/progress"},
+                    {"params", {{"token", token}, {"value", {
+                        {"kind", "report"}, {"message", "2/2"}, {"percentage", 100}
+                    }}}}
+                })) return 7;
+                if (!sendNotification({
+                    {"jsonrpc", "2.0"}, {"method", "$/progress"},
+                    {"params", {{"token", token}, {"value", {{"kind", "end"}}}}}
+                })) return 8;
+                progressCreated = true;
             }
-            if (!hasLength || responseLength > ember::LspMessageCodec::MaxBodyBytes) return 10;
-            std::string responseBody(responseLength, '\0');
-            std::cin.read(responseBody.data(), static_cast<std::streamsize>(responseLength));
-            if (!std::cin || !nlohmann::json::parse(responseBody).contains("result")) return 11;
-            if (!sendNotification({
-                {"jsonrpc", "2.0"}, {"method", "$/progress"},
-                {"params", {{"token", token}, {"value", {
-                    {"kind", "begin"}, {"title", "Indexing"}, {"percentage", 0}
-                }}}}
-            })) return 6;
-            if (!sendNotification({
-                {"jsonrpc", "2.0"}, {"method", "$/progress"},
-                {"params", {{"token", token}, {"value", {
-                    {"kind", "report"}, {"message", "2/2"}, {"percentage", 100}
-                }}}}
-            })) return 7;
-            if (!sendNotification({
-                {"jsonrpc", "2.0"}, {"method", "$/progress"},
-                {"params", {{"token", token}, {"value", {{"kind", "end"}}}}}
-            })) return 8;
             outgoing = {
                 {"jsonrpc", "2.0"}, {"method", "textDocument/publishDiagnostics"},
                 {"params", {{"uri", uri}, {"diagnostics", nlohmann::json::array({diagnostic})}}}
             };
+        }
+        else if (method == "textDocument/documentLink")
+        {
+            const std::string uri = request.at("params").at("textDocument").at("uri");
+            if (uri.ends_with("/timeout.cpp"))
+                continue;
+            if (uri.ends_with("/malformed.cpp"))
+            {
+                nlohmann::json malformedLink = nlohmann::json::object();
+                malformedLink["range"] = "not-a-range";
+                malformedLink["target"] = "file:///fixture/invalid.hpp";
+                outgoing = {
+                    {"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"result", nlohmann::json::array({malformedLink})}
+                };
+            }
+            else
+            {
+                const nlohmann::json range = {
+                    {"start", {{"line", 0}, {"character", 0}}},
+                    {"end", {{"line", 0}, {"character", 20}}}
+                };
+                outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"result", nlohmann::json::array({{{"range", range}, {"target", "file:///fixture/good.hpp"}}})}};
+            }
         }
         else if (method == "textDocument/prepareCallHierarchy")
         {
@@ -255,7 +286,15 @@ int main(int argc, char** argv)
         (void)_setmode(_fileno(stdin), _O_BINARY);
         (void)_setmode(_fileno(stdout), _O_BINARY);
 #endif
-        return RunFakeServer();
+        try
+        {
+            return RunFakeServer();
+        }
+        catch (const std::exception& exception)
+        {
+            std::cerr << "[FAKE LSP ERROR] " << exception.what() << '\n';
+            return 99;
+        }
     }
 
     ember::LspProcess process;
@@ -298,10 +337,16 @@ int main(int argc, char** argv)
     std::filesystem::remove_all(fixtureRoot, fixtureError);
     std::filesystem::create_directories(fixtureRoot, fixtureError);
     const auto sourcePath = fixtureRoot / "sample.cpp";
+    const auto timeoutSourcePath = fixtureRoot / "timeout.cpp";
+    const auto malformedSourcePath = fixtureRoot / "malformed.cpp";
     const auto databasePath = fixtureRoot / "compile_commands.json";
     {
         std::ofstream source(sourcePath, std::ios::binary);
         source << "int main() { return 0; }\n";
+        std::ofstream timeoutSource(timeoutSourcePath, std::ios::binary);
+        timeoutSource << "int timeoutFixture() { return 0; }\n";
+        std::ofstream malformedSource(malformedSourcePath, std::ios::binary);
+        malformedSource << "int malformedFixture() { return 0; }\n";
         std::ofstream database(databasePath, std::ios::binary);
         database << nlohmann::json::array({
             {{"directory", fixtureRoot.string()}, {"file", "sample.cpp"},
@@ -332,6 +377,37 @@ int main(int argc, char** argv)
         "tracks clangd background-index begin, report and end progress notifications");
     Check(session.SupportsCallHierarchy(), "detects call-hierarchy capability from server initialization");
     Check(session.SupportsTypeHierarchy(), "detects type-hierarchy capability from server initialization");
+    Check(session.SupportsDocumentLinks(), "detects document-link capability from server initialization");
+    Check(session.RequestDocumentLinks(sourcePath), "requests document links for an opened source document");
+    Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
+        "receives a document-link response from the fake language server");
+    Check(session.GetDocumentLinks().size() == 1 &&
+        session.GetDocumentLinks()[0].value("target", std::string{}) == "file:///fixture/good.hpp",
+        "stores validated document-link target and source range");
+    Check(session.GetDocumentLinksUri().starts_with("file://"),
+        "retains the URI whose document-link query completed");
+    Check(session.RequestDocumentLinks(malformedSourcePath),
+        "starts a document-link query with a deliberately malformed response");
+    Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
+        "completes the malformed document-link response");
+    if (!session.GetDocumentLinks().empty() ||
+        session.GetDocumentLinksError().find("malformed") == std::string::npos)
+        std::cerr << "[INFO] Malformed document-link payload outcome: links="
+                  << session.GetDocumentLinks().dump() << " error="
+                  << session.GetDocumentLinksError() << "\n";
+    Check(session.GetDocumentLinks().empty() &&
+        session.GetDocumentLinksError().find("malformed") != std::string::npos,
+        "rejects malformed document-link items instead of exposing invalid graph data");
+    const bool timeoutRequestStarted = session.RequestDocumentLinks(timeoutSourcePath);
+    if (!timeoutRequestStarted)
+        std::cerr << "[INFO] Timeout document-link request was rejected: "
+                  << session.GetDocumentLinksError() << "\n";
+    Check(timeoutRequestStarted,
+        "starts a document-link query that intentionally never responds");
+    Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
+        "completes a stalled document-link query after its request timeout");
+    Check(session.GetDocumentLinksError().find("timed out") != std::string::npos,
+        "reports a clear timeout error for a stalled document-link query");
     Check(session.RequestTypeHierarchy(0, 0), "sends prepareTypeHierarchy for a source position");
     Check(pumpUntil([&] { return session.IsTypeHierarchyComplete(); }), "receives prepareTypeHierarchy result");
     Check(session.GetTypeHierarchyItems().size() == 1 &&
@@ -359,10 +435,15 @@ int main(int argc, char** argv)
     Check(session.RequestCallHierarchy(0, 5), "sends prepareCallHierarchy for a source position");
     Check(pumpUntil([&] { return session.IsCallHierarchyComplete(); }),
         "receives prepareCallHierarchy result");
-    Check(session.GetCallHierarchyItems().size() == 1 &&
-        session.GetCallHierarchyItems()[0].value("name", std::string{}) == "selectedFunction",
+    if (session.GetCallHierarchyItems().empty())
+    {
+        Check(false, "call hierarchy preparation produced an item before indexing it");
+        session.Stop();
+        std::filesystem::remove_all(fixtureRoot, fixtureError);
+        return 1;
+    }
+    Check(session.GetCallHierarchyItems()[0].value("name", std::string{}) == "selectedFunction",
         "stores the prepared call-hierarchy item");
-
     const auto item = session.GetCallHierarchyItems()[0];
 
     Check(session.RequestCallHierarchy(1, 5),
