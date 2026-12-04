@@ -569,7 +569,8 @@ void EditorApplication::DrawCodeRelationshipGraph()
             m_clangdSession->GetTranslationUnit().lexically_normal().generic_string();
     }
     const std::string sessionId = m_clangdSession
-        ? std::to_string(reinterpret_cast<std::uintptr_t>(m_clangdSession.get())) + "|" + includeContextId
+        ? std::to_string(reinterpret_cast<std::uintptr_t>(m_clangdSession.get())) + "|" + includeContextId + "|" +
+            (m_projectFilePath.empty() ? std::string{} : std::filesystem::absolute(m_projectFilePath).parent_path().generic_string())
         : std::string{};
     const std::filesystem::path workspaceRoot = m_projectFilePath.empty()
         ? std::filesystem::path{} : std::filesystem::absolute(m_projectFilePath).parent_path();
