@@ -21,7 +21,6 @@ bool CallRanges(const nlohmann::json& ranges){
 std::string SymbolId(const CodeGraphNode& n){
  std::ostringstream s;s<<n.uri<<'#'<<n.selectionRange.start.line<<':'<<n.selectionRange.start.character<<'-'<<n.selectionRange.end.line<<':'<<n.selectionRange.end.character<<':'<<n.symbolKind<<':'<<n.name;return s.str();
 }
- 
 std::string IncludeContextKey(const std::string& documentUri,const std::string& configurationId){
  return std::to_string(documentUri.size())+":"+documentUri+configurationId;
 }
@@ -140,11 +139,11 @@ bool CodeGraphDataModel::AddDefinitionLocations(const nlohmann::json& selected,c
  m_definitionCoverage=coverage;m_definitionCoverageBySymbol[symbol.id]=coverage;m_error.clear();return true;
 }
 
-CodeGraphCoverage CodeGraphDataModel::GetIncludeCoverage(const std::string& documentUri,const std::string& configurationId) const noexcept{
+CodeGraphCoverage CodeGraphDataModel::GetIncludeCoverage(const std::string& documentUri,const std::string& configurationId) const{
  const auto it=m_includeCoverageByContext.find(IncludeContextKey(documentUri,configurationId));
  return it==m_includeCoverageByContext.end()?CodeGraphCoverage::Unqueried:it->second;
 }
-std::size_t CodeGraphDataModel::GetUnresolvedIncludeCount(const std::string& documentUri,const std::string& configurationId) const noexcept{
+std::size_t CodeGraphDataModel::GetUnresolvedIncludeCount(const std::string& documentUri,const std::string& configurationId) const{
  const auto it=m_unresolvedIncludeCountByContext.find(IncludeContextKey(documentUri,configurationId));
  return it==m_unresolvedIncludeCountByContext.end()?0:it->second;
 }
