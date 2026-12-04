@@ -377,8 +377,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
             {
                 includeTraversalApplied = false;
                 const bool started = includeTraversal.Start(
-                    clangdSession->GetDocumentLinksUri().empty()
-                        ? std::string{} : clangdSession->GetDocumentLinksUri(),
+                    clangdSession->GetDocumentUri(),
                     workspaceRoot, includeContextId, sessionId);
                 if (!started)
                     status = includeTraversal.GetSummaryReason().empty()
