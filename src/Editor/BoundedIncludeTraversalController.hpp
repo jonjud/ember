@@ -85,6 +85,7 @@ private:
     std::vector<std::string> m_visitedKeys;
     std::size_t m_skippedCount = 0;
     bool m_inFlight = false;
+    bool m_hadPartial = false;
 };
 
 } // namespace ember
