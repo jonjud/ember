@@ -154,7 +154,7 @@ bool CodeGraphDataModel::AddDocumentLinks(const std::string& documentUri,const s
  if(!links.is_array()||links.size()>65536){m_error="Document-link results must be an array within the supported item limit.";return false;}
  if(coverage==CodeGraphCoverage::Unqueried){m_error="A completed document-link query cannot use Unqueried coverage.";return false;}
  const auto context=IncludeContextKey(documentUri,configurationId);
- std::vector<CodeGraphIncludeEdge> parsed;parsed.reserve(links.size());std::size_t unresolved=0;
+ std::map<std::string,CodeGraphIncludeEdge> parsed;std::size_t unresolved=0;
  for(const auto& value:links){
   CodeGraphIncludeEdge edge;edge.includingFileUri=documentUri;edge.compileContextId=configurationId;
   if(!value.is_object()||!value.contains("range")||!Range(value["range"],edge.linkRange)){
@@ -167,14 +167,14 @@ bool CodeGraphDataModel::AddDocumentLinks(const std::string& documentUri,const s
    m_error="Document-link target must be a bounded file URI.";return false;
   }
   edge.targetFileUri=target->get<std::string>();edge.id=IncludeEdgeId(context,edge.targetFileUri,edge.linkRange);
-  const auto duplicate=std::find_if(parsed.begin(),parsed.end(),[&](const auto& existing){return existing.id==edge.id;});
-  if(duplicate==parsed.end())parsed.push_back(std::move(edge));
+  const auto edgeId=edge.id;
+  parsed.try_emplace(edgeId,std::move(edge));
  }
  for(auto it=m_includeEdges.begin();it!=m_includeEdges.end();){
   if(it->second.includingFileUri==documentUri&&it->second.compileContextId==configurationId)it=m_includeEdges.erase(it);
   else ++it;
  }
- for(auto& edge:parsed)m_includeEdges.insert_or_assign(edge.id,std::move(edge));
+ for(auto& [id,edge]:parsed)m_includeEdges.insert_or_assign(id,std::move(edge));
  m_includeCoverageByContext[context]=(unresolved>0||links.empty())?CodeGraphCoverage::Partial:coverage;
  m_unresolvedIncludeCountByContext[context]=unresolved;m_error.clear();return true;
 }
