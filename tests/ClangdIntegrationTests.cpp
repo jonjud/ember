@@ -119,7 +119,8 @@ int main()
         std::ofstream header(headerPath, std::ios::binary);
         header << "int declaredInHeader(int value);\n";
         std::ofstream source(sourcePath, std::ios::binary);
-        source << "int callee(int value) { return value; }\n"
+        source << "#include \"symbols.hpp\"\n"
+                  "int callee(int value) { return value; }\n"
                   "double callee(double value) { return value; }\n"
                   "int caller() { return callee(7); }\n"
                   "double callerOverload() { return callee(7.0); }\n"
