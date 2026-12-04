@@ -93,6 +93,7 @@ Do not mark these complete until the maintainer confirms them.
 - Include/dependency investigation: clangd LSP document links are a bounded per-document evidence source, not a documented bulk include-graph API. Clang `PPCallbacks::InclusionDirective` remains stronger but requires an optional Clang/LLVM-linked helper; depfiles and P1689 remain distinct relationship types. See `INCLUDE_DEPENDENCY_GRAPH_DESIGN.md`.
 - PR #101 implemented and validated document-link requests against real clangd fixtures, including configuration-dependent resolution. Post-merge `develop` CI run [47266855229](https://github.com/jonjud/ember/actions/runs/47266855229) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 - PR #102 adds the first separate include-edge model: file URI endpoints, source range, clangd provenance, opaque compile-context identity, per-context coverage and unresolved-link counts. It does not infer system/project classification or add traversal/UI.
+- PR #103 integrates the include model into Graph Explorer as a separate relationship section. It queries the active translation unit only, displays resolved targets with source lines, and reports context coverage/unresolved links. Context identity combines the configured compilation-database path and active translation-unit path; it is not an exact compiler-command fingerprint. No recursive traversal is added.
 
 ## Known gaps
 
