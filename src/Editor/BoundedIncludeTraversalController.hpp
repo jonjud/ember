@@ -63,7 +63,7 @@ public:
     [[nodiscard]] const std::vector<IncludeTraversalEdge>& GetEdges() const noexcept { return m_edges; }
     [[nodiscard]] const std::vector<IncludeTraversalDocument>& GetDocuments() const noexcept { return m_documents; }
     [[nodiscard]] std::size_t GetVisitedCount() const noexcept { return m_documents.size(); }
-    [[nodiscard]] std::size_t GetQueuedCount() const noexcept { return m_queue.size(); }
+    [[nodiscard]] std::size_t GetQueuedCount() const noexcept { return m_queue.size() - m_queueHead; }
     [[nodiscard]] std::size_t GetSkippedCount() const noexcept { return m_skippedCount; }
     [[nodiscard]] bool HasInFlightRequest() const noexcept { return m_inFlight; }
 
