@@ -11,6 +11,7 @@ std::string PathUtf8(const std::filesystem::path& p){const auto v=p.u8string();r
 std::string FileUri(const std::filesystem::path& p){
  std::string v=PathUtf8(std::filesystem::absolute(p).lexically_normal());
 #ifdef _WIN32
+ std::replace(v.begin(),v.end(),'\\\\','/');
  if(!v.empty()&&v.front()!='/')v.insert(v.begin(),'/');
 #endif
  constexpr char h[]="0123456789ABCDEF";std::string out="file://";
