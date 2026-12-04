@@ -161,7 +161,7 @@ bool CodeGraphDataModel::AddDocumentLinks(const std::string& documentUri,const s
    m_error="Document-link result contains an invalid source range.";return false;
   }
   const auto target=value.find("target");
-  if(target==value.end()||target->is_null()){++unresolved;continue;}
+  if(target==value.end()){++unresolved;continue;}
   if(!target->is_string()||target->get<std::string>().empty()||target->get<std::string>().size()>8192
    ||!IsFileUri(target->get<std::string>())){
    m_error="Document-link target must be a bounded file URI.";return false;
