@@ -109,13 +109,13 @@ bool ClangdSession::RequestDefinition(const nlohmann::json& item){
 }
 
 bool ClangdSession::RequestDocumentLinks(const std::filesystem::path& path){
- m_documentLinks=nlohmann::json::array();m_documentLinksComplete=false;m_documentLinksError.clear();m_documentLinksUri.clear();
- if(m_state!=State::Ready||!m_supportsDocumentLinks){m_documentLinksError="clangd document links are not available in the current session.";return false;}
- if(path.empty()){m_documentLinksError="Document-link query requires a file path.";return false;}
  if(std::any_of(m_pendingRequests.begin(),m_pendingRequests.end(),[](const auto& entry){return entry.second.kind==RequestKind::DocumentLinks;})){
   m_documentLinksError="A document-link request is already pending.";
   return false;
  }
+ m_documentLinks=nlohmann::json::array();m_documentLinksComplete=false;m_documentLinksError.clear();m_documentLinksUri.clear();
+ if(m_state!=State::Ready||!m_supportsDocumentLinks){m_documentLinksError="clangd document links are not available in the current session.";return false;}
+ if(path.empty()){m_documentLinksError="Document-link query requires a file path.";return false;}
  const auto absolutePath=std::filesystem::absolute(path).lexically_normal();
  if(!OpenDocumentInternal(absolutePath)){m_documentLinksError=m_error;return false;}
  m_documentLinksUri=FileUri(absolutePath);
