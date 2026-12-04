@@ -144,27 +144,49 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Refresh the Play Mode guide to match named Input Actions, WASD/arrow-key movement, Lua lifecycle/input APIs and current runtime limitations.
 - [x] Add a beginner 2D project walkthrough covering Blank 2D / 2D Starter creation, Editor panels, first Play Mode run and troubleshooting.
 
-### Code Intelligence and Relationship Graph
-- [ ] Complete the Code Relationship Graph inspired by knowledge-graph tools: navigate Classes, inheritance, includes/dependencies, composition/ownership and function call relationships. The current query-driven prototype supports calls, definitions, direct inheritance and direct includes; project-wide indexing, composition/ownership and maintainer visual verification remain open.
-- [x] Load and validate Clang `compile_commands.json` as compiler build metadata (not semantic relationships); Windows Debug + Release CI run [46255002122](https://github.com/jonjud/ember/actions/runs/46255002122) passed.
-- [ ] Use compiler-aware indexing (Clang/AST and/or language-server data) for semantic relationships; label approximate text-derived relationships rather than presenting them as certain.
-  - [x] Investigate include/dependency evidence sources and document the trade-offs; see [Include/Dependency Graph Design](dev/INCLUDE_DEPENDENCY_GRAPH_DESIGN.md).
-  - [x] Prototype real-clangd `textDocument/documentLink` for direct include edges with per-document coverage and compile-configuration context; validated by PR #101 and post-merge CI run [47266855229](https://github.com/jonjud/ember/actions/runs/47266855229).
-  - [x] Add a separate Editor-only include-edge data model with file-URI endpoints, source ranges, per-context coverage and unresolved-link diagnostics; keep it separate from symbol call/inheritance edges (PR #102, merged).
-  - [x] Load compilation database, add bounded LSP framing/process adapter, discover optional clangd and configure its path in Editor Project Settings.
-  - [x] Persist project-relative compile_commands.json selection and validate entries from Editor Project Settings (Windows CI passed).
-  - [x] Launch clangd against the selected database, open a translation unit, capture LSP diagnostics and query prepare/incoming/outgoing call hierarchy (Windows Debug + Release CI run 46280274489 passed).
-  - [x] Build a provenance-aware graph data model with stable symbol IDs, source ranges, directed call edges, deduplication and explicit query coverage; reject malformed call batches atomically (Windows CI run 46282245409 passed).
-  - [x] Validate real clangd incoming-call hierarchy against two overloaded fixture functions on Linux CI; verify expected callers and distinct overload selection ranges (PR #93; post-merge CI run [47059425805](https://github.com/jonjud/ember/actions/runs/47059425805)). Outgoing-call LSP support is not available in the tested clangd 18.1.3 build and remains covered by deterministic tests.
-- [x] Integrate direct include relationships into Graph Explorer as a separate view for the active translation unit, with per-context coverage and unresolved-link reporting (PR #103; post-merge CI run [47299385864](https://github.com/jonjud/ember/actions/runs/47299385864)). No recursive traversal or project-wide completeness claim.
-- [x] First graph canvas: render selected symbol, incoming/outgoing call nodes and directed edges; click nodes to inspect and open their source location (Windows CI run 46285782852 passed).
-- [x] Add Graph Canvas pan/zoom: mouse-wheel zoom anchored at cursor, middle-mouse drag to pan, zoom buttons and Reset View.
-- [x] Add multi-level graph expansion: query incoming/outgoing calls for the selected node and merge results without clearing existing nodes; lay out connected nodes by graph depth.
-- [x] Add graph collapse controls and symbol filtering (Windows Debug + Release CI run 46291486740 passed).
-- [x] Isolate incoming/outgoing call-hierarchy query errors and preserve successful sibling results (Windows Debug + Release CI run 46292884852 passed).
-- [x] Add five-second request timeout, LSP cancellation notification and pending-request completion on unexpected clangd process exit (Windows Debug + Release CI run 46294619072 passed).
-- [x] Complete pending requests on LSP transport read/framing failures; fake-server regression test verifies malformed-frame error propagation (Windows CI validation pending).
-- [x] Keep optional clangd indexing non-blocking and cancellable; expose LSP work-done progress when supported, with explicit Unknown state when the server provides no progress stream.
+### Code Intelligence — Context-Aware Developer Assistance
+
+EMBER Code Intelligence follows the vision in [CODE_INTELLIGENCE_VISION.md](dev/CODE_INTELLIGENCE_VISION.md).
+
+The goal is not an autonomous developer or a heavyweight static-analysis suite. The goal is an Editor that understands enough of the current code and project context to offer unusually relevant, timely help — the kind of assistance that makes a developer wonder, "How did it know I needed that?"
+
+**Delivery progression:** Quiet Intelligence (A) first → Active Intelligence (B) later → Adaptive Intelligence (C) only after the earlier stages prove useful. Each stage is optional, low-noise and evidence-based.
+
+#### Existing foundation
+- [x] Load and validate Clang `compile_commands.json` as build metadata, without treating it as semantic relationships.
+- [x] Optional clangd/LSP integration, diagnostics, call hierarchy, definition navigation and direct inheritance queries.
+- [x] Provenance-aware call, definition, inheritance and include relationship models with explicit query coverage.
+- [x] Graph Explorer with navigation, expansion, filtering and direct include view.
+- [x] Bounded project include traversal controller, independent of ImGui and the clangd process, with cancellation, session binding, workspace containment and resource budgets (PR #106; post-merge `develop` CI run [47391849836](https://github.com/jonjud/ember/actions/runs/47391849836) passed all three jobs).
+
+#### Stage A — Quiet Intelligence (first user-facing target)
+- [ ] Use the active file, caret position, selected symbol and current project state to identify relevant context.
+- [ ] Offer nearby symbols, related files and source navigation when they are directly relevant.
+- [ ] Surface focused code actions and diagnostics at the point of need.
+- [ ] Provide concise explanations generated from compiler/language-service facts and deterministic templates.
+- [ ] Keep suggestions quiet: no unsolicited popups, no constant notifications and no automatic project-wide scans.
+- [ ] Make every suggestion dismissible and traceable to its evidence.
+
+#### Stage B — Active Intelligence (opt-in progression)
+- [ ] Offer proactive but bounded suggestions when a clear work pattern or code context supports them.
+- [ ] Suggest likely next steps, related files or checks without taking control away from the developer.
+- [ ] Add configurable frequency, scope and quiet-hours/disable controls.
+- [ ] Measure usefulness through explicit accept/dismiss feedback, not hidden behavioral profiling.
+
+#### Stage C — Adaptive Intelligence (later, optional)
+- [ ] Allow users to opt in to local, transparent preference learning from accepted/dismissed suggestions.
+- [ ] Adapt ranking and presentation to user preferences without changing code or project state automatically.
+- [ ] Provide inspectable, resettable preference data and a fully useful non-adaptive mode.
+
+#### Design constraints and non-goals
+- No LLM, cloud AI service or network dependency for Code Intelligence.
+- No autonomous code edits; any future transformation must be an explicit user action with a reviewable diff.
+- Do not build a general-purpose static-analysis platform, whole-program data-flow engine or autonomous agent as a prerequisite.
+- Prefer existing compiler/clangd facts, the current Editor context and small deterministic rules.
+- Keep clangd optional; gracefully degrade when it is unavailable.
+- Keep indexing incremental, bounded and cancellable. Do not scan the whole project merely because a project was opened.
+- Keep Code Intelligence Editor-side and modular; it must not add dependencies to the Engine runtime.
+- Label uncertain or incomplete information honestly. Never invent relationships from filenames or text.
 
 ### EMBER Art Studio (planned)
 
