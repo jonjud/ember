@@ -914,6 +914,14 @@ set_tests_properties(ember_clangd_integration_tests PROPERTIES
     )
     target_include_directories(ember_code_graph_data_model_tests PRIVATE src)
     target_link_libraries(ember_code_graph_data_model_tests PRIVATE nlohmann_json::nlohmann_json)
+
+    ember_add_test(
+        NAME ember_bounded_include_traversal_tests
+        SOURCES tests/BoundedIncludeTraversalTests.cpp
+        src/Editor/BoundedIncludeTraversalController.cpp
+    )
+    target_include_directories(ember_bounded_include_traversal_tests PRIVATE src)
+    target_link_libraries(ember_bounded_include_traversal_tests PRIVATE nlohmann_json::nlohmann_json)
 endif()
 
 
