@@ -25,8 +25,8 @@ std::string IncludeContextKey(const std::string& documentUri,const std::string& 
  return std::to_string(documentUri.size())+":"+documentUri+configurationId;
 }
 std::string IncludeEdgeId(const std::string& context,const std::string& target,const CodeGraphRange& range){
- std::ostringstream s;s<<"include:"<<context<<'#'<<range.start.line<<':'<<range.start.character
-  <<'-'<<range.end.line<<':'<<range.end.character<<" -> "<<target;return s.str();
+ std::ostringstream s;s<<"include:"<<context.size()<<':'<<context<<':'<<target.size()<<':'<<target<<':'
+  <<range.start.line<<':'<<range.start.character<<'-'<<range.end.line<<':'<<range.end.character;return s.str();
 }
 bool IsFileUri(const std::string& uri){return uri.size()>7&&uri.rfind("file://",0)==0;}
 }
