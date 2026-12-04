@@ -241,6 +241,9 @@ int main()
                 return session.AreDocumentLinksComplete();
             }, std::chrono::seconds(7));
             const std::string completedLinksUri = session.GetDocumentLinksUri();
+            if (!sourceLinksReady || !completedLinksUri.ends_with("/include_fixture.cpp"))
+                std::cerr << "[INFO] Document-link coverage URI: " << completedLinksUri
+                          << " (complete=" << (sourceLinksReady ? "true" : "false") << ")\\n";
             Check(sourceLinksReady && completedLinksUri.ends_with("/include_fixture.cpp"),
                 "records completed per-document coverage for the requested source URI");
             if (sourceLinksReady) {
