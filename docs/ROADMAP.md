@@ -145,17 +145,18 @@ EMBER documentation is a product feature, not an afterthought. The goal is for u
 - [x] Add a beginner 2D project walkthrough covering Blank 2D / 2D Starter creation, Editor panels, first Play Mode run and troubleshooting.
 
 ### Code Intelligence and Relationship Graph
-- [ ] Add a Code Relationship Graph inspired by knowledge-graph tools: navigate Classes, inheritance, includes/dependencies, composition/ownership and function call relationships.
+- [ ] Complete the Code Relationship Graph inspired by knowledge-graph tools: navigate Classes, inheritance, includes/dependencies, composition/ownership and function call relationships. The current query-driven prototype supports calls, definitions, direct inheritance and direct includes; project-wide indexing, composition/ownership and maintainer visual verification remain open.
 - [x] Load and validate Clang `compile_commands.json` as compiler build metadata (not semantic relationships); Windows Debug + Release CI run [46255002122](https://github.com/jonjud/ember/actions/runs/46255002122) passed.
 - [ ] Use compiler-aware indexing (Clang/AST and/or language-server data) for semantic relationships; label approximate text-derived relationships rather than presenting them as certain.
   - [x] Investigate include/dependency evidence sources and document the trade-offs; see [Include/Dependency Graph Design](dev/INCLUDE_DEPENDENCY_GRAPH_DESIGN.md).
   - [x] Prototype real-clangd `textDocument/documentLink` for direct include edges with per-document coverage and compile-configuration context; validated by PR #101 and post-merge CI run [47266855229](https://github.com/jonjud/ember/actions/runs/47266855229).
-  - [ ] Add a separate Editor-only include-edge data model with file-URI endpoints, source ranges, per-context coverage and unresolved-link diagnostics; keep it separate from symbol call/inheritance edges.
+  - [x] Add a separate Editor-only include-edge data model with file-URI endpoints, source ranges, per-context coverage and unresolved-link diagnostics; keep it separate from symbol call/inheritance edges (PR #102, merged).
   - [x] Load compilation database, add bounded LSP framing/process adapter, discover optional clangd and configure its path in Editor Project Settings.
   - [x] Persist project-relative compile_commands.json selection and validate entries from Editor Project Settings (Windows CI passed).
   - [x] Launch clangd against the selected database, open a translation unit, capture LSP diagnostics and query prepare/incoming/outgoing call hierarchy (Windows Debug + Release CI run 46280274489 passed).
   - [x] Build a provenance-aware graph data model with stable symbol IDs, source ranges, directed call edges, deduplication and explicit query coverage; reject malformed call batches atomically (Windows CI run 46282245409 passed).
   - [x] Validate real clangd incoming-call hierarchy against two overloaded fixture functions on Linux CI; verify expected callers and distinct overload selection ranges (PR #93; post-merge CI run [47059425805](https://github.com/jonjud/ember/actions/runs/47059425805)). Outgoing-call LSP support is not available in the tested clangd 18.1.3 build and remains covered by deterministic tests.
+- [x] Integrate direct include relationships into Graph Explorer as a separate view for the active translation unit, with per-context coverage and unresolved-link reporting (PR #103; post-merge CI run [47299385864](https://github.com/jonjud/ember/actions/runs/47299385864)). No recursive traversal or project-wide completeness claim.
 - [x] First graph canvas: render selected symbol, incoming/outgoing call nodes and directed edges; click nodes to inspect and open their source location (Windows CI run 46285782852 passed).
 - [x] Add Graph Canvas pan/zoom: mouse-wheel zoom anchored at cursor, middle-mouse drag to pan, zoom buttons and Reset View.
 - [x] Add multi-level graph expansion: query incoming/outgoing calls for the selected node and merge results without clearing existing nodes; lay out connected nodes by graph depth.
