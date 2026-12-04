@@ -49,6 +49,7 @@ int main() {
     source.responses = {
         {ember::IncludeTraversalPoll::State::Complete,
             nlohmann::json::array({{{"range", Range(1, 4)}, {"target", aUri}},
+                                   {{"range", Range(1, 4)}, {"target", aUri}},
                                    {{"range", Range(5, 8)}, {"target", bUri}}}), {}},
         {ember::IncludeTraversalPoll::State::Complete,
             nlohmann::json::array({{{"range", Range(1, 4)}, {"target", mainUri}}}), {}},
