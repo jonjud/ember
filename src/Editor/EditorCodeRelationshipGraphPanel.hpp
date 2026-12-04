@@ -16,6 +16,7 @@ public:
         int& queryLine, int& queryCharacter, int& selectedSymbol,
         bool& awaitingCalls, bool& incomingPending, bool& outgoingPending, bool& definitionPending,
         bool& typeHierarchyPending, bool& supertypesPending, bool& subtypesPending,
+        bool& documentLinksPending, const std::string& includeContextId,
         bool& requestHadFailure, std::string& selectedNodeId, std::string& selectedDefinitionId,
         std::string& typeHierarchySymbolId, nlohmann::json& typeHierarchySourceItem,
         nlohmann::json& typeHierarchyPreparedItem,

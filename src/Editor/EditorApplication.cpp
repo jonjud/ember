@@ -562,12 +562,18 @@ void EditorApplication::Render()
 
 void EditorApplication::DrawCodeRelationshipGraph()
 {
+    std::string includeContextId;
+    if (m_clangdSession)
+    {
+        includeContextId = m_compilationDatabasePath + "|" +
+            m_clangdSession->GetTranslationUnit().lexically_normal().generic_string();
+    }
     EditorCodeRelationshipGraphPanel::Draw(
         m_showCodeRelationshipGraph, m_clangdSession.get(),
         m_graphQueryLine, m_graphQueryCharacter, m_graphSelectedSymbol,
         m_graphAwaitingCalls, m_graphIncomingPending, m_graphOutgoingPending,
         m_graphDefinitionPending, m_graphTypeHierarchyPending, m_graphSupertypesPending,
-        m_graphSubtypesPending, m_graphRequestHadFailure, m_graphSelectedNodeId,
+        m_graphSubtypesPending, m_graphDocumentLinksPending, includeContextId, m_graphRequestHadFailure, m_graphSelectedNodeId,
         m_graphSelectedDefinitionId, m_graphTypeHierarchySymbolId, m_graphTypeHierarchySourceItem,
         m_graphTypeHierarchyPreparedItem, m_graphSymbolFilter,
         m_graphCollapsedNodes, m_graphZoom, m_graphPanX, m_graphPanY,

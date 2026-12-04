@@ -199,6 +199,7 @@ private:
     bool m_graphTypeHierarchyPending = false;
     bool m_graphSupertypesPending = false;
     bool m_graphSubtypesPending = false;
+    bool m_graphDocumentLinksPending = false;
     bool m_graphRequestHadFailure = false;
     std::string m_graphSelectedNodeId;
     std::string m_graphSelectedDefinitionId;

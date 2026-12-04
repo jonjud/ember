@@ -40,6 +40,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
     int& queryLine, int& queryCharacter, int& selectedSymbol,
     bool& awaitingCalls, bool& incomingPending, bool& outgoingPending, bool& definitionPending,
     bool& typeHierarchyPending, bool& supertypesPending, bool& subtypesPending,
+    bool& documentLinksPending, const std::string& includeContextId,
     bool& requestHadFailure, std::string& selectedNodeId, std::string& selectedDefinitionId,
     std::string& typeHierarchySymbolId, nlohmann::json& typeHierarchySourceItem,
     nlohmann::json& typeHierarchyPreparedItem,
@@ -54,13 +55,14 @@ void EditorCodeRelationshipGraphPanel::Draw(
         {
             ImGui::TextDisabled("Start clangd in Project Settings and wait until it is ready.");
         }
-        else if (!clangdSession->SupportsCallHierarchy() && !clangdSession->SupportsTypeHierarchy())
+        else if (!clangdSession->SupportsCallHierarchy() && !clangdSession->SupportsTypeHierarchy() &&
+            !clangdSession->SupportsDocumentLinks())
         {
-            ImGui::TextDisabled("The configured language server does not support call or type hierarchy.");
+            ImGui::TextDisabled("The configured language server does not support call hierarchy, type hierarchy or document links.");
         }
         else
         {
-            ImGui::TextWrapped("Query a source position for compiler-aware call or direct class inheritance relationships. Results are query-driven, not a complete project-wide graph.");
+            ImGui::TextWrapped("Query compiler-aware calls, inheritance and direct include relationships. Results are bounded to the requested symbols and translation units, not a complete project-wide graph.");
             ImGui::SetNextItemWidth(110.0F);
             ImGui::InputInt("Line (0-based)", &queryLine);
             ImGui::SameLine();
@@ -269,6 +271,17 @@ void EditorCodeRelationshipGraphPanel::Draw(
                     requestHadFailure = true;
                 subtypesPending = false;
             }
+            if (documentLinksPending && clangdSession->AreDocumentLinksComplete())
+            {
+                const CodeGraphCoverage coverage = clangdSession->GetDocumentLinksError().empty()
+                    ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                if (coverage == CodeGraphCoverage::Partial) requestHadFailure = true;
+                if (!codeGraph.AddDocumentLinks(
+                    clangdSession->GetDocumentLinksUri(), includeContextId,
+                    clangdSession->GetDocumentLinks(), coverage))
+                    requestHadFailure = true;
+                documentLinksPending = false;
+            }
             if (awaitingCalls && !incomingPending && !outgoingPending && !definitionPending &&
                 !typeHierarchyPending && !supertypesPending && !subtypesPending)
             {
@@ -280,6 +293,57 @@ void EditorCodeRelationshipGraphPanel::Draw(
             }
 
             if (!status.empty()) ImGui::TextWrapped("%s", status.c_str());
+
+            ImGui::SeparatorText("Include Relationships");
+            const auto& translationUnit = clangdSession->GetTranslationUnit();
+            ImGui::TextWrapped("Active translation unit: %s", translationUnit.string().c_str());
+            ImGui::TextDisabled("Compile context is scoped to the configured compilation database and this translation unit.");
+            ImGui::BeginDisabled(!clangdSession->SupportsDocumentLinks() || documentLinksPending ||
+                translationUnit.empty() || includeContextId.empty());
+            if (ImGui::Button("Query Includes for Active Translation Unit"))
+            {
+                documentLinksPending = clangdSession->RequestDocumentLinks(translationUnit);
+                if (!documentLinksPending)
+                    status = clangdSession->GetDocumentLinksError();
+                else
+                    status = "Querying direct include relationships...";
+            }
+            ImGui::EndDisabled();
+            if (documentLinksPending)
+                ImGui::TextDisabled("Loading direct include relationships...");
+            if (!clangdSession->SupportsDocumentLinks())
+                ImGui::TextDisabled("The configured language server does not support document links.");
+            if (!clangdSession->GetDocumentLinksError().empty())
+                ImGui::TextWrapped("Include query: %s", clangdSession->GetDocumentLinksError().c_str());
+
+            const std::string includeDocumentUri = clangdSession->GetDocumentLinksUri();
+            const CodeGraphCoverage includeCoverage = includeDocumentUri.empty()
+                ? CodeGraphCoverage::Unqueried
+                : codeGraph.GetIncludeCoverage(includeDocumentUri, includeContextId);
+            const std::size_t unresolvedIncludes = includeDocumentUri.empty()
+                ? 0 : codeGraph.GetUnresolvedIncludeCount(includeDocumentUri, includeContextId);
+            const char* includeCoverageText =
+                includeCoverage == CodeGraphCoverage::Complete ? "complete" :
+                includeCoverage == CodeGraphCoverage::Partial ? "partial" : "unqueried";
+            ImGui::TextDisabled("Include coverage: %s | unresolved links: %zu",
+                includeCoverageText, unresolvedIncludes);
+            std::size_t visibleIncludeCount = 0;
+            for (const auto& [edgeId, edge] : codeGraph.GetIncludeEdges())
+            {
+                (void)edgeId;
+                if (edge.includingFileUri != includeDocumentUri ||
+                    edge.compileContextId != includeContextId) continue;
+                ++visibleIncludeCount;
+                const std::string label = edge.targetFileUri + "  (line " +
+                    std::to_string(edge.linkRange.start.line + 1) + ")";
+                if (ImGui::Selectable(label.c_str()))
+                    (void)SDL_OpenURL(edge.targetFileUri.c_str());
+            }
+            if (visibleIncludeCount == 0 && includeCoverage == CodeGraphCoverage::Unqueried)
+                ImGui::TextDisabled("Include relationships have not been queried yet.");
+            else if (visibleIncludeCount == 0)
+                ImGui::TextDisabled("No resolved include targets were returned for this context.");
+
             ImGui::SeparatorText("Graph Canvas");
             ImGui::SetNextItemWidth(240.0F);
             InputTextWithHint("##GraphSymbolFilter", "Filter symbols by name...", symbolFilter);
@@ -620,7 +684,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 if (selectedDefinitionCoverage == CodeGraphCoverage::Partial)
                     ImGui::TextWrapped("clangd did not provide a complete definition result for this symbol.");
             }
-            ImGui::SeparatorText("Relationships");
+            ImGui::SeparatorText("Call and Inheritance Relationships");
             if (codeGraph.GetEdges().empty()) ImGui::TextDisabled("No call or inheritance relationships returned yet.");
             for (const auto& [id, edge] : codeGraph.GetEdges())
             {
