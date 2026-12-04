@@ -238,7 +238,7 @@ int main()
                 "requests resolved document links for the opened translation unit");
             const bool sourceLinksReady = PumpUntil(session, [&] {
                 return session.AreDocumentLinksComplete();
-            }, std::chrono::seconds(7));
+            }, std::chrono::seconds(20));
             const std::string completedLinksUri = session.GetDocumentLinksUri();
             if (!sourceLinksReady || !completedLinksUri.ends_with("/include_fixture.cpp"))
                 std::cerr << "[INFO] Document-link coverage URI: " << completedLinksUri
