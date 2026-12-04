@@ -53,6 +53,7 @@ int RunFakeServer()
 
         const auto request = nlohmann::json::parse(body);
         const std::string method = request.value("method", std::string{});
+        std::cerr << "[FAKE LSP] received " << method << '\\n';
         nlohmann::json outgoing;
 
         if (method == "initialize")
