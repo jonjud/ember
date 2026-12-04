@@ -23,13 +23,13 @@ std::string SymbolId(const CodeGraphNode& n){
 }
  
 std::string IncludeContextKey(const std::string& documentUri,const std::string& configurationId){
- return documentUri+"\n"+configurationId;
+ return std::to_string(documentUri.size())+":"+documentUri+configurationId;
 }
 std::string IncludeEdgeId(const std::string& context,const std::string& target,const CodeGraphRange& range){
  std::ostringstream s;s<<"include:"<<context<<'#'<<range.start.line<<':'<<range.start.character
   <<'-'<<range.end.line<<':'<<range.end.character<<" -> "<<target;return s.str();
 }
-bool IsFileUri(const std::string& uri){return uri.rfind("file://",0)==0;}
+bool IsFileUri(const std::string& uri){return uri.size()>7&&uri.rfind("file://",0)==0;}
 }
 bool CodeGraphDataModel::ReadSymbol(const nlohmann::json& j,CodeGraphNode& n){
  if(!j.is_object()||!j.contains("name")||!j["name"].is_string()||j["name"].get<std::string>().empty()
@@ -152,7 +152,8 @@ bool CodeGraphDataModel::AddDocumentLinks(const std::string& documentUri,const s
  if(!IsFileUri(documentUri)||documentUri.size()>8192||configurationId.empty()||configurationId.size()>4096){
   m_error="Include query requires a bounded file URI and compile-configuration context.";return false;
  }
- if(!links.is_array()){m_error="Document-link results must be an array.";return false;}
+ if(!links.is_array()||links.size()>65536){m_error="Document-link results must be an array within the supported item limit.";return false;}
+ if(coverage==CodeGraphCoverage::Unqueried){m_error="A completed document-link query cannot use Unqueried coverage.";return false;}
  const auto context=IncludeContextKey(documentUri,configurationId);
  std::vector<CodeGraphIncludeEdge> parsed;parsed.reserve(links.size());std::size_t unresolved=0;
  for(const auto& value:links){
@@ -175,7 +176,7 @@ bool CodeGraphDataModel::AddDocumentLinks(const std::string& documentUri,const s
   else ++it;
  }
  for(auto& edge:parsed)m_includeEdges.insert_or_assign(edge.id,std::move(edge));
- m_includeCoverageByContext[context]=(unresolved>0&&coverage==CodeGraphCoverage::Complete)?CodeGraphCoverage::Partial:coverage;
+ m_includeCoverageByContext[context]=unresolved>0?CodeGraphCoverage::Partial:coverage;
  m_unresolvedIncludeCountByContext[context]=unresolved;m_error.clear();return true;
 }
 void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_includeEdges.clear();m_includeCoverageByContext.clear();m_unresolvedIncludeCountByContext.clear();m_definitionCoverageBySymbol.clear();m_supertypeCoverageBySymbol.clear();m_subtypeCoverageBySymbol.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
