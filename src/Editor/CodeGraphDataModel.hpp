@@ -11,8 +11,8 @@ enum class CodeGraphProvenance { ClangdCallHierarchy, ClangdDefinition, ClangdTy
 enum class CodeGraphRelationshipKind { Call, Inheritance };
 enum class CodeGraphCoverage { Unqueried, Complete, Partial };
 struct CodeGraphIncludeEdge {
- std::string id,includingFileUri,targetFileUri,compileConfigurationId;
- CodeGraphRange directiveRange;
+ std::string id,includingFileUri,targetFileUri,compileContextId;
+ CodeGraphRange linkRange;
  CodeGraphProvenance provenance=CodeGraphProvenance::ClangdDocumentLink;
 };
 struct CodeGraphNode {
@@ -35,8 +35,8 @@ public:
  const std::map<std::string,CodeGraphEdge>& GetEdges() const noexcept{return m_edges;}
  const std::map<std::string,CodeGraphDefinitionLocation>& GetDefinitions() const noexcept{return m_definitions;}
  const std::map<std::string,CodeGraphIncludeEdge>& GetIncludeEdges() const noexcept{return m_includeEdges;}
- CodeGraphCoverage GetIncludeCoverage(const std::string& documentUri,const std::string& compileConfigurationId) const;
- std::size_t GetUnresolvedIncludeCount(const std::string& documentUri,const std::string& compileConfigurationId) const;
+ CodeGraphCoverage GetIncludeCoverage(const std::string& documentUri,const std::string& compileContextId) const;
+ std::size_t GetUnresolvedIncludeCount(const std::string& documentUri,const std::string& compileContextId) const;
  CodeGraphCoverage GetSupertypeCoverage(const std::string& id) const noexcept{const auto it=m_supertypeCoverageBySymbol.find(id);return it==m_supertypeCoverageBySymbol.end()?CodeGraphCoverage::Unqueried:it->second;}
  CodeGraphCoverage GetSubtypeCoverage(const std::string& id) const noexcept{const auto it=m_subtypeCoverageBySymbol.find(id);return it==m_subtypeCoverageBySymbol.end()?CodeGraphCoverage::Unqueried:it->second;}
  CodeGraphCoverage GetIncomingCoverage() const noexcept{return m_incomingCoverage;}
@@ -50,7 +50,7 @@ public:
  bool AddDefinitionLocations(const nlohmann::json& selected,const nlohmann::json& locations,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
  bool AddSupertypes(const nlohmann::json& selected,const nlohmann::json& supertypes,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
  bool AddSubtypes(const nlohmann::json& selected,const nlohmann::json& subtypes,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
- bool AddDocumentLinks(const std::string& documentUri,const std::string& compileConfigurationId,const nlohmann::json& links,CodeGraphCoverage coverage);
+ bool AddDocumentLinks(const std::string& documentUri,const std::string& compileContextId,const nlohmann::json& links,CodeGraphCoverage coverage);
  void Clear() noexcept;
 private:
  bool ReadSymbol(const nlohmann::json& item,CodeGraphNode& node);
