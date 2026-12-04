@@ -141,6 +141,7 @@ bool BoundedIncludeTraversalController::ProcessLinks(
     auto doc = std::find_if(m_documents.begin(), m_documents.end(),
         [&](const IncludeTraversalDocument& item) { return item.uri == documentUri; });
     if (doc != m_documents.end()) {
+        doc->links = links;
         doc->unresolvedLinks = unresolved;
         doc->complete = unresolved == 0 && skipped == 0;
         if (!doc->complete) { doc->error = "Some links were unresolved or outside the workspace policy."; m_hadPartial = true; }
