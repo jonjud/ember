@@ -3,6 +3,13 @@
 #include <iostream>
 
 namespace {
+std::string FileUri(const std::filesystem::path& path) {
+    auto value = path.generic_string();
+#ifdef _WIN32
+    if (value.size() >= 2 && value[1] == ':') value.insert(value.begin(), '/');
+#endif
+    return "file://" + value;
+}
 int failures = 0;
 void Check(bool value, const char* label) {
     if (value) std::cout << "[PASS] " << label << '\n';
@@ -32,9 +39,9 @@ public:
 int main() {
     const auto root = std::filesystem::temp_directory_path() / "ember-include-traversal-tests";
     std::error_code ec; std::filesystem::create_directories(root / "include", ec);
-    const auto mainUri = "file://" + (root / "main.cpp").generic_string();
-    const auto aUri = "file://" + (root / "include/a.hpp").generic_string();
-    const auto bUri = "file://" + (root / "include/b.hpp").generic_string();
+    const auto mainUri = FileUri(root / "main.cpp");
+    const auto aUri = FileUri(root / "include/a.hpp");
+    const auto bUri = FileUri(root / "include/b.hpp");
     ember::BoundedIncludeTraversalController controller;
     FakeSource source;
     const auto start = ember::BoundedIncludeTraversalController::Clock::now();
