@@ -124,7 +124,7 @@ bool ClangdSession::RequestDocumentLinks(const std::filesystem::path& path){
  if(!Send({{"jsonrpc","2.0"},{"id",id},{"method","textDocument/documentLink"},{"params",{{"textDocument",{{"uri",m_documentLinksUri}}}}}})){
   m_documentLinksError=m_error;return false;
  }
- m_pendingRequests.emplace(id,PendingRequest{RequestKind::DocumentLinks,std::chrono::steady_clock::now()+RequestTimeout});
+ m_pendingRequests.emplace(id,PendingRequest{RequestKind::DocumentLinks,std::chrono::steady_clock::now()+DocumentLinkRequestTimeout});
  return true;
 }
 bool ClangdSession::RequestTypeHierarchy(int line,int character){return RequestTypeHierarchy(m_documentUri,line,character);}
@@ -277,7 +277,8 @@ bool ClangdSession::Pump(){
   const int requestId=it->first;
   const RequestKind kind=it->second.kind;
   it=m_pendingRequests.erase(it);
-  const std::string reason="clangd request timed out after 5 seconds.";
+  const auto timeout = kind == RequestKind::DocumentLinks ? DocumentLinkRequestTimeout : RequestTimeout;
+  const std::string reason="clangd request timed out after "+std::to_string(timeout.count())+" seconds.";
   (void)SendNotification("$/cancelRequest",{{"id",requestId}});
   switch(kind){
   case RequestKind::PrepareCallHierarchy:m_callHierarchyError=reason;m_callHierarchyComplete=true;break;
