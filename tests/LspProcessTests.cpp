@@ -135,8 +135,13 @@ int RunFakeServer()
                 continue;
             if (uri.ends_with("/malformed.cpp"))
             {
-                outgoing = {{"jsonrpc", "2.0"}, {"id", request.at("id")},
-                    {"result", nlohmann::json::array({{{"range", "not-a-range"}, {"target", 42}}})}};
+                nlohmann::json malformedLink = nlohmann::json::object();
+                malformedLink["range"] = "not-a-range";
+                malformedLink["target"] = "file:///fixture/invalid.hpp";
+                outgoing = {
+                    {"jsonrpc", "2.0"}, {"id", request.at("id")},
+                    {"result", nlohmann::json::array({malformedLink})}
+                };
             }
             else
             {
@@ -275,7 +280,15 @@ int main(int argc, char** argv)
         (void)_setmode(_fileno(stdin), _O_BINARY);
         (void)_setmode(_fileno(stdout), _O_BINARY);
 #endif
-        return RunFakeServer();
+        try
+        {
+            return RunFakeServer();
+        }
+        catch (const std::exception& exception)
+        {
+            std::cerr << "[FAKE LSP ERROR] " << exception.what() << '\\n';
+            return 99;
+        }
     }
 
     ember::LspProcess process;
