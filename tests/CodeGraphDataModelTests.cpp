@@ -70,6 +70,10 @@ int main(){
   {{"range",R(30,48)},{"target","file:///project/include/platform_b.hpp"}}
  });
  Check(g.AddDocumentLinks(mainUri,configA,linksA,ember::CodeGraphCoverage::Complete),"imports resolved document links as include edges");
+ const auto matchingInclude=std::find_if(g.GetIncludeEdges().begin(),g.GetIncludeEdges().end(),[&](const auto& entry){return entry.second.compileContextId==configA&&entry.second.targetFileUri=="file:///project/include/shared.hpp";});
+ Check(matchingInclude!=g.GetIncludeEdges().end()&&matchingInclude->second.includingFileUri==mainUri&&
+  matchingInclude->second.linkRange.start.character==1&&matchingInclude->second.linkRange.end.character==18,
+  "retains include endpoints, source range and opaque compile context");
  Check(g.GetIncludeEdges().size()==2&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Complete&&
   std::all_of(g.GetIncludeEdges().begin(),g.GetIncludeEdges().end(),[](const auto& entry){return entry.second.provenance==ember::CodeGraphProvenance::ClangdDocumentLink;}),
   "stores include edges with complete per-configuration coverage");
