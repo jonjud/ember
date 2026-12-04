@@ -885,7 +885,9 @@ ember_add_test(
     )
     target_include_directories(ember_lsp_process_tests PRIVATE src)
     target_link_libraries(ember_lsp_process_tests PRIVATE nlohmann_json::nlohmann_json)
-set_tests_properties(ember_lsp_process_tests PROPERTIES TIMEOUT 20)
+# The process test exercises the dedicated 15-second document-link timeout plus
+# several independent LSP lifecycle scenarios; leave room for slower CI runners.
+set_tests_properties(ember_lsp_process_tests PROPERTIES TIMEOUT 60)
 
     # Exercise the real external clangd when available; absence is an explicit
     # CTest skip and never becomes an Engine build/runtime dependency.
