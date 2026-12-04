@@ -89,7 +89,7 @@ bool BoundedIncludeTraversalController::Start(const std::string& startUri,
     m_sessionId = sessionId;
     m_startedAt = now;
     m_queue.clear(); m_queueHead = 0; m_edges.clear(); m_documents.clear();
-    m_visitedKeys.clear(); m_skippedCount = 0; m_inFlight = false; m_summaryReason.clear();
+    m_visitedKeys.clear(); m_skippedCount = 0; m_inFlight = false; m_hadPartial = false; m_summaryReason.clear();
     std::string key;
     if (!IsEligibleFileUri(startUri, key)) {
         Finish(IncludeTraversalState::Failed, "The starting document must be a file inside the project workspace.");
@@ -125,12 +125,13 @@ bool BoundedIncludeTraversalController::ProcessLinks(
         parsed.resize(remaining);
         m_edges.insert(m_edges.end(), parsed.begin(), parsed.end());
         m_skippedCount += skipped + discovered.size();
+        m_hadPartial = true;
         return false;
     }
     m_edges.insert(m_edges.end(), parsed.begin(), parsed.end());
     m_skippedCount += skipped;
     for (auto& item : discovered) {
-        if (m_visitedKeys.size() >= m_budgets.maxDocuments) { ++m_skippedCount; continue; }
+        if (m_visitedKeys.size() >= m_budgets.maxDocuments) { ++m_skippedCount; m_hadPartial = true; continue; }
         m_visitedKeys.push_back(item.key);
         m_queue.push_back(std::move(item));
     }
@@ -139,9 +140,9 @@ bool BoundedIncludeTraversalController::ProcessLinks(
     if (doc != m_documents.end()) {
         doc->unresolvedLinks = unresolved;
         doc->complete = unresolved == 0 && skipped == 0;
-        if (!doc->complete) doc->error = "Some links were unresolved or outside the workspace policy.";
+        if (!doc->complete) { doc->error = "Some links were unresolved or outside the workspace policy."; m_hadPartial = true; }
     }
-    return unresolved == 0 && skipped == 0;
+    return true;
 }
 
 void BoundedIncludeTraversalController::Finish(IncludeTraversalState state, std::string reason) {
@@ -171,16 +172,14 @@ void BoundedIncludeTraversalController::Update(IIncludeTraversalDocumentLinkSour
         const std::string currentUri = m_documents.empty() ? std::string{} : m_documents.back().uri;
         if (result.state == IncludeTraversalPoll::State::Failed) {
             if (!m_documents.empty()) m_documents.back().error = result.error;
-            Finish(IncludeTraversalState::Partial, result.error.empty() ? "A document-link request failed." : result.error);
-            return;
-        }
-        if (!ProcessLinks(currentUri, result.links)) {
-            Finish(IncludeTraversalState::Partial, "A document-link response was partial, malformed, or exceeded a resource budget.");
+            m_hadPartial = true;
+        } else if (!ProcessLinks(currentUri, result.links)) {
+            Finish(IncludeTraversalState::Partial, "A document-link response was malformed or exceeded a resource budget.");
             return;
         }
     }
     if (m_queueHead >= m_queue.size()) {
-        const bool complete = std::all_of(m_documents.begin(), m_documents.end(),
+        const bool complete = !m_hadPartial && std::all_of(m_documents.begin(), m_documents.end(),
             [](const IncludeTraversalDocument& doc) { return doc.complete; });
         Finish(complete ? IncludeTraversalState::Complete : IncludeTraversalState::Partial,
             complete ? "Reachable includes were queried within the declared policy and budgets." :
