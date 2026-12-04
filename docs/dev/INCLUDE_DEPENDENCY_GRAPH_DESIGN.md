@@ -63,7 +63,7 @@ The real-clangd fixture now includes direct project headers, a nested header, a 
 
 ## Editor include data model slice
 
-The follow-up model stores direct document-link observations separately from symbol call and inheritance edges. Each include edge retains the including-file URI, target-file URI, directive source range, clangd document-link provenance and an opaque compile-configuration context ID supplied by the caller. Coverage and unresolved-link counts are tracked per document/context; an unresolved link forces Partial coverage and never creates a guessed target. Re-querying one context replaces only that context's previous edges. The model does not infer quoted/angled form, directive spelling, project-versus-system classification or an exact compiler-command fingerprint because the LSP document-link response does not provide those facts. This slice does not recurse or add Graph Explorer UI.
+The follow-up model stores direct document-link observations separately from symbol call and inheritance edges. Each include edge retains the including-file URI, target-file URI, directive source range, clangd document-link provenance and an opaque compile-configuration context ID supplied by the caller. Coverage and unresolved-link counts are tracked per document/context; an unresolved link or empty result forces Partial coverage and never creates a guessed target. Re-querying one context replaces only that context's previous edges. The model does not infer quoted/angled form, directive spelling, project-versus-system classification or an exact compiler-command fingerprint because the LSP document-link response does not provide those facts. This slice does not recurse or add Graph Explorer UI.
 
 ## Relationship data rules
 
