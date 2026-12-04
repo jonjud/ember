@@ -91,6 +91,9 @@ int main(){
  const auto invalidTarget=nlohmann::json::array({{{"range",R(90,95)},{"target","https://example.com/header"}}});
  Check(!g.AddDocumentLinks(mainUri,configA,invalidTarget,ember::CodeGraphCoverage::Complete)&&g.GetIncludeEdges().size()==includeCountBefore,
   "rejects non-file document-link targets");
+ const auto nullTarget=nlohmann::json::array({{{"range",R(90,95)},{"target",nullptr}}});
+ Check(!g.AddDocumentLinks(mainUri,configA,nullTarget,ember::CodeGraphCoverage::Complete)&&g.GetIncludeEdges().size()==includeCountBefore,
+  "rejects explicit null targets as malformed");
  Check(g.AddDocumentLinks(mainUri,configA,nlohmann::json::array(),ember::CodeGraphCoverage::Complete)&&
   g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Partial&&
   g.GetUnresolvedIncludeCount(mainUri,configA)==0,
