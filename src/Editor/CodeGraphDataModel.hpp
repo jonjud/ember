@@ -50,7 +50,7 @@ public:
  bool AddDefinitionLocations(const nlohmann::json& selected,const nlohmann::json& locations,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
  bool AddSupertypes(const nlohmann::json& selected,const nlohmann::json& supertypes,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
  bool AddSubtypes(const nlohmann::json& selected,const nlohmann::json& subtypes,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
- bool AddDocumentLinks(const std::string& documentUri,const std::string& compileConfigurationId,const nlohmann::json& links,CodeGraphCoverage coverage=CodeGraphCoverage::Complete);
+ bool AddDocumentLinks(const std::string& documentUri,const std::string& compileConfigurationId,const nlohmann::json& links,CodeGraphCoverage coverage);
  void Clear() noexcept;
 private:
  bool ReadSymbol(const nlohmann::json& item,CodeGraphNode& node);
