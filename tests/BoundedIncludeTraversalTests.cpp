@@ -61,6 +61,9 @@ int main() {
     Check(source.requested.size() == 3 && source.requested[0] == mainUri &&
         source.requested[1] == aUri && source.requested[2] == bUri, "queries documents in breadth-first order");
     Check(controller.GetEdges().size() == 3, "retains direct edges and terminates a cycle");
+    Check(controller.GetDocuments().size() == 3 &&
+        controller.GetDocuments().front().links.size() == 3,
+        "retains original per-document link evidence for graph model integration");
     Check(controller.GetCompileContextId() == "ctx-a", "retains the opaque compile context");
 
     ember::BoundedIncludeTraversalController cancelled;
