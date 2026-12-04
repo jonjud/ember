@@ -27,6 +27,7 @@ struct IncludeTraversalDocument {
     bool complete = false;
     std::size_t unresolvedLinks = 0;
     std::string error;
+    nlohmann::json links = nlohmann::json::array();
 };
 
 struct IncludeTraversalPoll {
