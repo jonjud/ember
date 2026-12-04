@@ -33,7 +33,8 @@ bool DecodeFileUri(const std::string& uri, std::filesystem::path& path) {
         ((decoded[1] >= 'A' && decoded[1] <= 'Z') || (decoded[1] >= 'a' && decoded[1] <= 'z')) &&
         decoded[2] == ':') decoded.erase(decoded.begin());
 #endif
-    path = std::filesystem::u8path(decoded);
+    const auto* utf8Data = reinterpret_cast<const char8_t*>(decoded.data());
+    path = std::filesystem::path(std::u8string(utf8Data, decoded.size()));
     return path.is_absolute();
 }
 
