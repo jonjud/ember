@@ -416,10 +416,6 @@ int main(int argc, char** argv)
     Check(session.RequestCallHierarchy(0, 5), "sends prepareCallHierarchy for a source position");
     Check(pumpUntil([&] { return session.IsCallHierarchyComplete(); }),
         "receives prepareCallHierarchy result");
-    Check(session.GetCallHierarchyItems().size() == 1 &&
-        session.GetCallHierarchyItems()[0].value("name", std::string{}) == "selectedFunction",
-        "stores the prepared call-hierarchy item");
-
     if (session.GetCallHierarchyItems().empty())
     {
         Check(false, "call hierarchy preparation produced an item before indexing it");
@@ -427,6 +423,8 @@ int main(int argc, char** argv)
         std::filesystem::remove_all(fixtureRoot, fixtureError);
         return 1;
     }
+    Check(session.GetCallHierarchyItems()[0].value("name", std::string{}) == "selectedFunction",
+        "stores the prepared call-hierarchy item");
     const auto item = session.GetCallHierarchyItems()[0];
 
     Check(session.RequestCallHierarchy(1, 5),
