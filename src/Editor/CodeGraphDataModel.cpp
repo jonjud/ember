@@ -176,7 +176,7 @@ bool CodeGraphDataModel::AddDocumentLinks(const std::string& documentUri,const s
   else ++it;
  }
  for(auto& edge:parsed)m_includeEdges.insert_or_assign(edge.id,std::move(edge));
- m_includeCoverageByContext[context]=unresolved>0?CodeGraphCoverage::Partial:coverage;
+ m_includeCoverageByContext[context]=(unresolved>0||links.empty())?CodeGraphCoverage::Partial:coverage;
  m_unresolvedIncludeCountByContext[context]=unresolved;m_error.clear();return true;
 }
 void CodeGraphDataModel::Clear() noexcept{m_nodes.clear();m_edges.clear();m_definitions.clear();m_includeEdges.clear();m_includeCoverageByContext.clear();m_unresolvedIncludeCountByContext.clear();m_definitionCoverageBySymbol.clear();m_supertypeCoverageBySymbol.clear();m_subtypeCoverageBySymbol.clear();m_incomingCoverage=CodeGraphCoverage::Unqueried;m_outgoingCoverage=CodeGraphCoverage::Unqueried;m_definitionCoverage=CodeGraphCoverage::Unqueried;m_error.clear();}
