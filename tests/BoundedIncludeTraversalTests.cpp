@@ -1,0 +1,75 @@
+#include "Editor/BoundedIncludeTraversalController.hpp"
+#include <filesystem>
+#include <iostream>
+
+namespace {
+int failures = 0;
+void Check(bool value, const char* label) {
+    if (value) std::cout << "[PASS] " << label << '\n';
+    else { std::cerr << "[FAIL] " << label << '\n'; ++failures; }
+}
+nlohmann::json Range(int start, int end) {
+    return {{"start", {{"line", 0}, {"character", start}}},
+            {"end", {{"line", 0}, {"character", end}}}};
+}
+class FakeSource final : public ember::IIncludeTraversalDocumentLinkSource {
+public:
+    bool BeginDocumentLinkRequest(const std::string& uri) override {
+        requested.push_back(uri); pending = true; return true;
+    }
+    ember::IncludeTraversalPoll PollDocumentLinkRequest() override {
+        if (!pending) return {ember::IncludeTraversalPoll::State::Failed, {}, "no pending request"};
+        pending = false;
+        auto result = responses.front(); responses.erase(responses.begin()); return result;
+    }
+    void CancelDocumentLinkRequest() noexcept override { pending = false; cancelled = true; }
+    std::vector<ember::IncludeTraversalPoll> responses;
+    std::vector<std::string> requested;
+    bool pending = false, cancelled = false;
+};
+}
+
+int main() {
+    const auto root = std::filesystem::temp_directory_path() / "ember-include-traversal-tests";
+    std::error_code ec; std::filesystem::create_directories(root / "include", ec);
+    const auto mainUri = "file://" + (root / "main.cpp").generic_string();
+    const auto aUri = "file://" + (root / "include/a.hpp").generic_string();
+    const auto bUri = "file://" + (root / "include/b.hpp").generic_string();
+    ember::BoundedIncludeTraversalController controller;
+    FakeSource source;
+    const auto start = ember::BoundedIncludeTraversalController::Clock::now();
+    Check(controller.Start(mainUri, root, "ctx-a", "session-1", start), "starts from a file inside workspace");
+    source.responses = {
+        {ember::IncludeTraversalPoll::State::Complete,
+            nlohmann::json::array({{{"range", Range(1, 4)}, {"target", aUri}},
+                                   {{"range", Range(5, 8)}, {"target", bUri}}}), {}},
+        {ember::IncludeTraversalPoll::State::Complete,
+            nlohmann::json::array({{{"range", Range(1, 4)}, {"target", mainUri}}}), {}},
+        {ember::IncludeTraversalPoll::State::Complete, nlohmann::json::array(), {}}
+    };
+    for (int i = 0; i < 12 && controller.GetState() == ember::IncludeTraversalState::Running; ++i)
+        controller.Update(source, "session-1", start + std::chrono::milliseconds(i));
+    Check(controller.GetState() == ember::IncludeTraversalState::Complete, "completes a bounded breadth-first traversal");
+    Check(source.requested.size() == 3 && source.requested[0] == mainUri &&
+        source.requested[1] == aUri && source.requested[2] == bUri, "queries documents in breadth-first order");
+    Check(controller.GetEdges().size() == 3, "retains direct edges and terminates a cycle");
+    Check(controller.GetCompileContextId() == "ctx-a", "retains the opaque compile context");
+
+    ember::BoundedIncludeTraversalController cancelled;
+    FakeSource cancelSource;
+    Check(cancelled.Start(mainUri, root, "ctx-a", "session-1", start), "starts a second traversal");
+    cancelled.Update(cancelSource, "session-1", start);
+    cancelled.Cancel(cancelSource);
+    Check(cancelled.GetState() == ember::IncludeTraversalState::Partial && cancelSource.cancelled,
+        "cancels an in-flight request and reports partial coverage");
+
+    ember::BoundedIncludeTraversalController stale;
+    FakeSource staleSource;
+    Check(stale.Start(mainUri, root, "ctx-a", "session-1", start), "starts a session-bound traversal");
+    stale.Update(staleSource, "session-2", start);
+    Check(stale.GetState() == ember::IncludeTraversalState::Partial && staleSource.cancelled,
+        "rejects a replaced clangd session");
+
+    std::filesystem::remove_all(root, ec);
+    return failures == 0 ? 0 : 1;
+}
