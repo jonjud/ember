@@ -24,6 +24,7 @@ public:
  [[nodiscard]] const std::string& GetIndexingMessage()const noexcept{return m_indexingMessage;}
  [[nodiscard]] const nlohmann::json& GetDiagnostics()const noexcept{return m_diagnostics;}
  [[nodiscard]] const std::filesystem::path& GetTranslationUnit()const noexcept{return m_translationUnit;}
+ [[nodiscard]] const std::string& GetDocumentUri()const noexcept{return m_documentUri;}
  [[nodiscard]] const std::string& GetError()const noexcept{return m_error;}
  [[nodiscard]] bool SupportsCallHierarchy()const noexcept{return m_supportsCallHierarchy;}
  [[nodiscard]] bool SupportsDefinition()const noexcept{return m_supportsDefinition;}
