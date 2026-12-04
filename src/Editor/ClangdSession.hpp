@@ -85,6 +85,6 @@ private:
  nlohmann::json m_callHierarchyItems=nlohmann::json::array(),m_incomingCalls=nlohmann::json::array(),m_outgoingCalls=nlohmann::json::array(),m_definitions=nlohmann::json::array();
  nlohmann::json m_typeHierarchyItems=nlohmann::json::array(),m_supertypes=nlohmann::json::array(),m_subtypes=nlohmann::json::array(),m_documentLinks=nlohmann::json::array();
  std::string m_callHierarchyError,m_incomingCallsError,m_outgoingCallsError,m_definitionError;
- std::string m_typeHierarchyError,m_supertypesError,m_subtypesError,m_documentLinksError,m_documentLinksUri;std::map<int,PendingRequest> m_pendingRequests;
+ std::string m_typeHierarchyError,m_supertypesError,m_subtypesError,m_documentLinksError,m_documentLinksUri;int m_documentLinksRequestId=0;std::map<int,PendingRequest> m_pendingRequests;
 };
 } // namespace ember
