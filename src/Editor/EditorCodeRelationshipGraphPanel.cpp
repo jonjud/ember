@@ -83,6 +83,9 @@ public:
     }
     IncludeTraversalPoll PollDocumentLinkRequest() override
     {
+        if (m_session.GetState() != ClangdSession::State::Ready &&
+            !m_session.AreDocumentLinksComplete())
+            return {IncludeTraversalPoll::State::Failed, {}, "The clangd session stopped during traversal."};
         if (!m_session.AreDocumentLinksComplete()) return {};
         IncludeTraversalPoll result;
         result.state = m_session.GetDocumentLinksError().empty()
@@ -115,13 +118,12 @@ void EditorCodeRelationshipGraphPanel::Draw(
     std::unordered_set<std::string>& collapsedNodes, float& zoom, float& panX, float& panY,
     std::string& status, nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph)
 {
-    if (!showGraph) return;
-    if (clangdSession && clangdSession->GetState() == ClangdSession::State::Ready &&
-        includeTraversal.GetState() == IncludeTraversalState::Running)
+    if (clangdSession && includeTraversal.GetState() == IncludeTraversalState::Running)
     {
         ClangdIncludeTraversalSource source(*clangdSession);
         includeTraversal.Update(source, sessionId);
     }
+    if (!showGraph) return;
     if (ImGui::Begin("Code Relationship Graph", &showGraph))
     {
         if (!clangdSession || clangdSession->GetState() != ClangdSession::State::Ready)
@@ -375,10 +377,10 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 workspaceRoot.empty() || includeContextId.empty() || !clangdSession->SupportsDocumentLinks());
             if (ImGui::Button("Traverse Project Includes"))
             {
-                includeTraversalApplied = false;
                 const bool started = includeTraversal.Start(
                     clangdSession->GetDocumentUri(),
                     workspaceRoot, includeContextId, sessionId);
+                includeTraversalApplied = !started;
                 if (!started)
                     status = includeTraversal.GetSummaryReason().empty()
                         ? "Could not start project include traversal." : includeTraversal.GetSummaryReason();
