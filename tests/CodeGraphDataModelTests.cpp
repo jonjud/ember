@@ -101,6 +101,7 @@ int main(){
  Check(g.GetIncludeCoverage(mainUri,"not-queried")==ember::CodeGraphCoverage::Unqueried,
   "keeps include coverage independent for unqueried configurations");
  Check(!g.AddDocumentLinks("not-a-file-uri",configA,linksA,ember::CodeGraphCoverage::Complete)&&g.GetIncludeEdges().size()==2,
-  "rejects non-file source document URIs");\n g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetIncludeEdges().empty()&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Unqueried&&g.GetUnresolvedIncludeCount(mainUri,configA)==0&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
+  "rejects non-file source document URIs");
+ g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetIncludeEdges().empty()&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Unqueried&&g.GetUnresolvedIncludeCount(mainUri,configA)==0&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
  return failures==0?0:1;
 }
