@@ -68,6 +68,7 @@ private:
  enum class RequestKind { PrepareCallHierarchy, IncomingCalls, OutgoingCalls, Definition, PrepareTypeHierarchy, Supertypes, Subtypes, DocumentLinks };
  struct PendingRequest { RequestKind kind; std::chrono::steady_clock::time_point deadline; };
  static constexpr std::chrono::seconds RequestTimeout{5};
+ static constexpr std::chrono::seconds DocumentLinkRequestTimeout{15};
  void FailPendingRequests(const std::string& reason);
  [[nodiscard]] bool Send(const nlohmann::json& message);
  [[nodiscard]] bool SendNotification(const std::string& method,nlohmann::json params);

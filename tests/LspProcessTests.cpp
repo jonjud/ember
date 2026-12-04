@@ -404,7 +404,15 @@ int main(int argc, char** argv)
                   << session.GetDocumentLinksError() << "\n";
     Check(timeoutRequestStarted,
         "starts a document-link query that intentionally never responds");
-    Check(pumpUntil([&] { return session.AreDocumentLinksComplete(); }),
+    const auto documentLinkTimeoutDeadline = std::chrono::steady_clock::now() +
+        std::chrono::seconds(18);
+    while (!session.AreDocumentLinksComplete() &&
+        std::chrono::steady_clock::now() < documentLinkTimeoutDeadline)
+    {
+        if (!session.Pump()) break;
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    Check(session.AreDocumentLinksComplete(),
         "completes a stalled document-link query after its request timeout");
     Check(session.GetDocumentLinksError().find("timed out") != std::string::npos,
         "reports a clear timeout error for a stalled document-link query");
