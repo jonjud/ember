@@ -63,7 +63,8 @@ int main(){
  const std::string mainUri="file:///project/main.cpp",configA="file:///project/main.cpp#config-a",configB="file:///project/main.cpp#config-b";
  const auto linksA=nlohmann::json::array({
   {{"range",R(1,18)},{"target","file:///project/include/shared.hpp"}},
-  {{"range",R(30,48)},{"target","file:///project/include/platform_a.hpp"}}
+  {{"range",R(30,48)},{"target","file:///project/include/platform_a.hpp"}},
+  {{"range",R(1,18)},{"target","file:///project/include/shared.hpp"}}
  });
  const auto linksB=nlohmann::json::array({
   {{"range",R(1,18)},{"target","file:///project/include/shared.hpp"}},
