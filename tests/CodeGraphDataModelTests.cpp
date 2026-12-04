@@ -70,7 +70,7 @@ int main(){
   {{"range",R(30,48)},{"target","file:///project/include/platform_b.hpp"}}
  });
  Check(g.AddDocumentLinks(mainUri,configA,linksA),"imports resolved document links as include edges");
- Check(g.GetIncludeEdges().size()==2&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Complete,
+ Check(g.GetIncludeEdges().size()==2&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Complete&&\n  std::all_of(g.GetIncludeEdges().begin(),g.GetIncludeEdges().end(),[](const auto& entry){return entry.second.provenance==ember::CodeGraphProvenance::ClangdDocumentLink;}),
   "stores include edges with complete per-configuration coverage");
  Check(g.AddDocumentLinks(mainUri,configB,linksB)&&g.GetIncludeEdges().size()==4,
   "keeps configuration-specific targets separate for the same source document");
@@ -96,6 +96,6 @@ int main(){
   "replaces a previous include result with an explicitly complete empty result");
  Check(g.GetIncludeCoverage(mainUri,"not-queried")==ember::CodeGraphCoverage::Unqueried,
   "keeps include coverage independent for unqueried configurations");
- g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetIncludeEdges().empty()&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Unqueried&&g.GetUnresolvedIncludeCount(mainUri,configA)==0&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
+ Check(!g.AddDocumentLinks("not-a-file-uri",configA,linksA)&&g.GetIncludeEdges().size()==includeCountBefore,\n  "rejects non-file source document URIs");\n g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetIncludeEdges().empty()&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Unqueried&&g.GetUnresolvedIncludeCount(mainUri,configA)==0&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
  return failures==0?0:1;
 }
