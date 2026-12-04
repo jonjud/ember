@@ -35,8 +35,8 @@ public:
  const std::map<std::string,CodeGraphEdge>& GetEdges() const noexcept{return m_edges;}
  const std::map<std::string,CodeGraphDefinitionLocation>& GetDefinitions() const noexcept{return m_definitions;}
  const std::map<std::string,CodeGraphIncludeEdge>& GetIncludeEdges() const noexcept{return m_includeEdges;}
- CodeGraphCoverage GetIncludeCoverage(const std::string& documentUri,const std::string& compileConfigurationId) const noexcept;
- std::size_t GetUnresolvedIncludeCount(const std::string& documentUri,const std::string& compileConfigurationId) const noexcept;
+ CodeGraphCoverage GetIncludeCoverage(const std::string& documentUri,const std::string& compileConfigurationId) const;
+ std::size_t GetUnresolvedIncludeCount(const std::string& documentUri,const std::string& compileConfigurationId) const;
  CodeGraphCoverage GetSupertypeCoverage(const std::string& id) const noexcept{const auto it=m_supertypeCoverageBySymbol.find(id);return it==m_supertypeCoverageBySymbol.end()?CodeGraphCoverage::Unqueried:it->second;}
  CodeGraphCoverage GetSubtypeCoverage(const std::string& id) const noexcept{const auto it=m_subtypeCoverageBySymbol.find(id);return it==m_subtypeCoverageBySymbol.end()?CodeGraphCoverage::Unqueried:it->second;}
  CodeGraphCoverage GetIncomingCoverage() const noexcept{return m_incomingCoverage;}
