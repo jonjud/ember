@@ -21,10 +21,9 @@ bool CallRanges(const nlohmann::json& ranges){
 std::string SymbolId(const CodeGraphNode& n){
  std::ostringstream s;s<<n.uri<<'#'<<n.selectionRange.start.line<<':'<<n.selectionRange.start.character<<'-'<<n.selectionRange.end.line<<':'<<n.selectionRange.end.character<<':'<<n.symbolKind<<':'<<n.name;return s.str();
 }
-}
-
+ 
 std::string IncludeContextKey(const std::string& documentUri,const std::string& configurationId){
- return documentUri+"\\n"+configurationId;
+ return documentUri+"\n"+configurationId;
 }
 std::string IncludeEdgeId(const std::string& context,const std::string& target,const CodeGraphRange& range){
  std::ostringstream s;s<<"include:"<<context<<'#'<<range.start.line<<':'<<range.start.character
