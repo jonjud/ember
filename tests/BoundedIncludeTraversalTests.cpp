@@ -74,6 +74,8 @@ int main() {
     ember::BoundedIncludeTraversalController stale;
     FakeSource staleSource;
     Check(stale.Start(mainUri, root, "ctx-a", "session-1", start), "starts a session-bound traversal");
+    stale.Update(staleSource, "session-1", start);
+    Check(stale.HasInFlightRequest(), "starts a document-link request before session replacement");
     stale.Update(staleSource, "session-2", start);
     Check(stale.GetState() == ember::IncludeTraversalState::Partial && staleSource.cancelled,
         "rejects a replaced clangd session");
