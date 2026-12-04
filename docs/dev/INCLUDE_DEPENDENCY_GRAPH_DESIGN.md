@@ -63,7 +63,7 @@ The real-clangd fixture now includes direct project headers, a nested header, a 
 
 ## Editor include data model slice
 
-The follow-up model stores direct document-link observations separately from symbol call and inheritance edges. Each include edge retains the including-file URI, target-file URI, directive source range, clangd document-link provenance and an opaque compile-configuration context ID supplied by the caller. Coverage and unresolved-link counts are tracked per document/context; an unresolved link or empty result forces Partial coverage and never creates a guessed target. Re-querying one context replaces only that context's previous edges. The model does not infer quoted/angled form, directive spelling, project-versus-system classification or an exact compiler-command fingerprint because the LSP document-link response does not provide those facts. This slice does not recurse or add Graph Explorer UI.
+The follow-up model stores direct document-link observations separately from symbol call and inheritance edges. Each include edge retains the including-file URI, target-file URI, directive source range, clangd document-link provenance and an opaque compile-context ID supplied by the caller. Coverage and unresolved-link counts are tracked per document/context; an unresolved link or empty result forces Partial coverage and never creates a guessed target. Re-querying one context replaces only that context's previous edges. The model does not infer quoted/angled form, directive spelling, project-versus-system classification or an exact compiler-command fingerprint because the LSP document-link response does not provide those facts. This slice does not recurse or add Graph Explorer UI.
 
 ## Relationship data rules
 
@@ -74,7 +74,7 @@ A future direct-include edge should carry, at minimum:
 - directive form (`#include`, `#import`, or supported import form) and quoted/angled form where available;
 - user/project/system classification when provided;
 - provenance identifying the exact provider and version;
-- translation-unit / compile-configuration context;
+- translation-unit / compile-context;
 - per-document or per-translation-unit coverage and diagnostic state.
 
 The same file pair may differ across compile commands, macro definitions, include paths, generated files and platform configurations. Do not collapse configuration-specific observations into one unconditional edge. Unresolved directives should be diagnostics/partial coverage, not fabricated edges. System headers should be filterable in the UI but must not be silently counted as project files.
