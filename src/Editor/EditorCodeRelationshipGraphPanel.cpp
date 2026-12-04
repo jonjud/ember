@@ -58,7 +58,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
         else if (!clangdSession->SupportsCallHierarchy() && !clangdSession->SupportsTypeHierarchy() &&
             !clangdSession->SupportsDocumentLinks())
         {
-            ImGui::TextDisabled("The configured language server does not support call or type hierarchy.");
+            ImGui::TextDisabled("The configured language server does not support call hierarchy, type hierarchy or document links.");
         }
         else
         {
