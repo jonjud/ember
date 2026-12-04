@@ -59,6 +59,43 @@ int main(){
   "malformed batches leave graph data and coverage unchanged");
  auto bad=selected;bad["selectionRange"]=R(20,25);
  Check(!g.AddSymbol(bad)&&!g.GetError().empty(),"rejects selection ranges outside symbol range");
- g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
+
+ const std::string mainUri="file:///project/main.cpp",configA="file:///project/main.cpp#config-a",configB="file:///project/main.cpp#config-b";
+ const auto linksA=nlohmann::json::array({
+  {{"range",R(1,18)},{"target","file:///project/include/shared.hpp"}},
+  {{"range",R(30,48)},{"target","file:///project/include/platform_a.hpp"}}
+ });
+ const auto linksB=nlohmann::json::array({
+  {{"range",R(1,18)},{"target","file:///project/include/shared.hpp"}},
+  {{"range",R(30,48)},{"target","file:///project/include/platform_b.hpp"}}
+ });
+ Check(g.AddDocumentLinks(mainUri,configA,linksA),"imports resolved document links as include edges");
+ Check(g.GetIncludeEdges().size()==2&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Complete,
+  "stores include edges with complete per-configuration coverage");
+ Check(g.AddDocumentLinks(mainUri,configB,linksB)&&g.GetIncludeEdges().size()==4,
+  "keeps configuration-specific targets separate for the same source document");
+ const auto partialLinks=nlohmann::json::array({
+  {{"range",R(50,62)},{"target","file:///project/include/known.hpp"}},
+  {{"range",R(70,82)}}
+ });
+ Check(g.AddDocumentLinks(mainUri,configA,partialLinks)&&g.GetIncludeEdges().size()==3&&
+  g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Partial&&
+  g.GetUnresolvedIncludeCount(mainUri,configA)==1,
+  "records unresolved links as partial coverage without inventing an edge");
+ const auto includeCountBefore=g.GetIncludeEdges().size();
+ const auto malformedLinks=nlohmann::json::array({{{"range",R(90,80)},{"target","file:///project/include/bad.hpp"}}});
+ Check(!g.AddDocumentLinks(mainUri,configA,malformedLinks)&&g.GetIncludeEdges().size()==includeCountBefore&&
+  g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Partial&&g.GetUnresolvedIncludeCount(mainUri,configA)==1,
+  "rejects malformed include batches atomically");
+ const auto invalidTarget=nlohmann::json::array({{{"range",R(90,95)},{"target","https://example.com/header"}}});
+ Check(!g.AddDocumentLinks(mainUri,configA,invalidTarget)&&g.GetIncludeEdges().size()==includeCountBefore,
+  "rejects non-file document-link targets");
+ Check(g.AddDocumentLinks(mainUri,configA,nlohmann::json::array())&&
+  g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Complete&&
+  g.GetUnresolvedIncludeCount(mainUri,configA)==0,
+  "replaces a previous include result with an explicitly complete empty result");
+ Check(g.GetIncludeCoverage(mainUri,"not-queried")==ember::CodeGraphCoverage::Unqueried,
+  "keeps include coverage independent for unqueried configurations");
+ g.Clear();Check(g.GetNodes().empty()&&g.GetEdges().empty()&&g.GetDefinitions().empty()&&g.GetIncludeEdges().empty()&&g.GetIncludeCoverage(mainUri,configA)==ember::CodeGraphCoverage::Unqueried&&g.GetUnresolvedIncludeCount(mainUri,configA)==0&&g.GetDefinitionCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetDefinitionCoverage(id)==ember::CodeGraphCoverage::Unqueried&&g.GetIncomingCoverage()==ember::CodeGraphCoverage::Unqueried&&g.GetSupertypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried&&g.GetSubtypeCoverage(animalId)==ember::CodeGraphCoverage::Unqueried,"clears data and resets coverage");
  return failures==0?0:1;
 }
