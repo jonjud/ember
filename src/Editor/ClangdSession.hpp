@@ -31,6 +31,7 @@ public:
  [[nodiscard]] bool SupportsTypeHierarchy()const noexcept{return m_supportsTypeHierarchy;}
  [[nodiscard]] bool SupportsDocumentLinks()const noexcept{return m_supportsDocumentLinks;}
  [[nodiscard]] bool RequestDocumentLinks(const std::filesystem::path& path);
+ void CancelDocumentLinksRequest() noexcept;
  [[nodiscard]] bool RequestCallHierarchy(int line,int character);
  [[nodiscard]] bool RequestIncomingCalls(const nlohmann::json& item);
  [[nodiscard]] bool RequestOutgoingCalls(const nlohmann::json& item);
