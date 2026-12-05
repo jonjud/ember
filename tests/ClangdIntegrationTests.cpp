@@ -36,6 +36,53 @@ std::string EnvironmentValue(const char* name)
     return value ? value : "";
 }
 
+bool FilePathFromUriForTest(const std::string& uri, std::filesystem::path& path)
+{
+    if (uri.rfind("file://", 0) != 0)
+        return false;
+
+    std::string encoded = uri.substr(7);
+    if (encoded.rfind("localhost/", 0) == 0)
+        encoded.erase(0, 9);
+    if (encoded.empty() || encoded.front() != '/')
+        return false;
+
+    std::string decoded;
+    decoded.reserve(encoded.size());
+    const auto hexValue = [](char value) -> int {
+        if (value >= '0' && value <= '9') return value - '0';
+        if (value >= 'a' && value <= 'f') return value - 'a' + 10;
+        if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+        return -1;
+    };
+    for (std::size_t index = 0; index < encoded.size(); ++index)
+    {
+        if (encoded[index] != '%')
+        {
+            decoded.push_back(encoded[index]);
+            continue;
+        }
+        if (index + 2 >= encoded.size())
+            return false;
+        const int high = hexValue(encoded[index + 1]);
+        const int low = hexValue(encoded[index + 2]);
+        if (high < 0 || low < 0)
+            return false;
+        decoded.push_back(static_cast<char>((high << 4) | low));
+        index += 2;
+    }
+
+#ifdef _WIN32
+    if (decoded.size() >= 3 && decoded[0] == '/' &&
+        ((decoded[1] >= 'A' && decoded[1] <= 'Z') ||
+         (decoded[1] >= 'a' && decoded[1] <= 'z')) && decoded[2] == ':')
+        decoded.erase(decoded.begin());
+#endif
+
+    path = std::filesystem::path(decoded);
+    return path.is_absolute();
+}
+
 std::string FileUriForTest(const std::filesystem::path& path)
 {
     std::string value = std::filesystem::absolute(path).generic_string();
@@ -85,11 +132,30 @@ public:
 
     bool BeginDocumentLinkRequest(const std::string& documentUri) override
     {
-        const auto found = m_documents.find(documentUri);
-        if (found == m_documents.end())
+        auto found = m_documents.find(documentUri);
+        if (found != m_documents.end())
+        {
+            m_pending = m_session.RequestDocumentLinks(found->second);
+            return m_pending;
+        }
+
+        // clangd may canonicalize a Windows short (8.3) path such as
+        // RUNNER~1 to its long form (runneradmin). URI string equality is
+        // therefore insufficient even though both paths identify the same file.
+        std::filesystem::path requestedPath;
+        if (!FilePathFromUriForTest(documentUri, requestedPath))
             return false;
-        m_pending = m_session.RequestDocumentLinks(found->second);
-        return m_pending;
+        for (const auto& [knownUri, knownPath] : m_documents)
+        {
+            (void)knownUri;
+            std::error_code error;
+            if (std::filesystem::equivalent(requestedPath, knownPath, error) && !error)
+            {
+                m_pending = m_session.RequestDocumentLinks(knownPath);
+                return m_pending;
+            }
+        }
+        return false;
     }
 
     ember::IncludeTraversalPoll PollDocumentLinkRequest() override
