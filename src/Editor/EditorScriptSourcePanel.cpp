@@ -5,6 +5,7 @@
 
 #include <cstdio>
 #include <string>
+#include <utility>
 
 namespace ember
 {
@@ -59,7 +60,18 @@ void EditorScriptSourcePanel::Draw(EditorContext& context,
     const std::function<void()>& validateSource,
     const std::function<void()>& reloadSource)
 {
-    if (!isOpen) return;
+    if (!isOpen)
+    {
+        m_lastDocumentPath.clear();
+        return;
+    }
+    const std::string currentDocumentPath = sourcePath.generic_string();
+    if (currentDocumentPath != m_lastDocumentPath)
+    {
+        m_lastDocumentPath = currentDocumentPath;
+        m_caretLine = 0;
+        m_caretColumn = 0;
+    }
     bool keepOpen = true;
     if (ImGui::Begin("Script Source Editor", &keepOpen))
     {
