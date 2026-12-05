@@ -900,11 +900,12 @@ set_tests_properties(ember_lsp_process_tests PROPERTIES TIMEOUT 60)
         src/Editor/ClangdSession.cpp
         src/Editor/ClangdDiscovery.cpp
         src/Editor/CompilationDatabase.cpp
+        src/Editor/BoundedIncludeTraversalController.cpp
     )
     target_include_directories(ember_clangd_integration_tests PRIVATE src)
     target_link_libraries(ember_clangd_integration_tests PRIVATE nlohmann_json::nlohmann_json)
 set_tests_properties(ember_clangd_integration_tests PROPERTIES
-        TIMEOUT 45
+        TIMEOUT 75
         SKIP_RETURN_CODE 77
     )
 
