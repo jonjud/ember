@@ -2,6 +2,7 @@
 #include "Editor/ClangdDiscovery.hpp"
 #include "Editor/ClangdSession.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -9,6 +10,7 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <utility>
 #include <unordered_map>
 
 namespace
