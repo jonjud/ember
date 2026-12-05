@@ -153,11 +153,14 @@ bool BoundedIncludeTraversalController::ProcessLinks(
     if (doc != m_documents.end()) {
         doc->links = std::move(retainedLinks);
         doc->unresolvedLinks = unresolved;
-        doc->complete = !exceededEdgeBudget && unresolved == 0 && skipped == 0;
+        // Out-of-workspace links are intentionally excluded by policy. They
+        // contribute to the skipped count, but do not make in-workspace
+        // traversal coverage incomplete.
+        doc->complete = !exceededEdgeBudget && unresolved == 0;
         if (!doc->complete) {
             doc->error = exceededEdgeBudget
                 ? "The traversal edge budget was reached."
-                : "Some links were unresolved or outside the workspace policy.";
+                : "Some links were unresolved.";
             m_hadPartial = true;
         }
     }
