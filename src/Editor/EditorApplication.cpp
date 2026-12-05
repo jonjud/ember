@@ -568,12 +568,20 @@ void EditorApplication::DrawCodeRelationshipGraph()
         includeContextId = m_compilationDatabasePath + "|" +
             m_clangdSession->GetTranslationUnit().lexically_normal().generic_string();
     }
+    const std::string sessionId = m_clangdSession
+        ? std::to_string(reinterpret_cast<std::uintptr_t>(m_clangdSession.get())) + "|" + includeContextId + "|" +
+            (m_projectFilePath.empty() ? std::string{} : std::filesystem::absolute(m_projectFilePath).parent_path().generic_string())
+        : std::string{};
+    const std::filesystem::path workspaceRoot = m_projectFilePath.empty()
+        ? std::filesystem::path{} : std::filesystem::absolute(m_projectFilePath).parent_path();
     EditorCodeRelationshipGraphPanel::Draw(
         m_showCodeRelationshipGraph, m_clangdSession.get(),
         m_graphQueryLine, m_graphQueryCharacter, m_graphSelectedSymbol,
         m_graphAwaitingCalls, m_graphIncomingPending, m_graphOutgoingPending,
         m_graphDefinitionPending, m_graphTypeHierarchyPending, m_graphSupertypesPending,
-        m_graphSubtypesPending, m_graphDocumentLinksPending, includeContextId, m_graphRequestHadFailure, m_graphSelectedNodeId,
+        m_graphSubtypesPending, m_graphDocumentLinksPending, includeContextId,
+        m_includeTraversal, m_includeTraversalApplied, workspaceRoot, sessionId,
+        m_graphRequestHadFailure, m_graphSelectedNodeId,
         m_graphSelectedDefinitionId, m_graphTypeHierarchySymbolId, m_graphTypeHierarchySourceItem,
         m_graphTypeHierarchyPreparedItem, m_graphSymbolFilter,
         m_graphCollapsedNodes, m_graphZoom, m_graphPanX, m_graphPanY,

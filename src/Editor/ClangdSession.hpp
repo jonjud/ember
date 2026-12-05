@@ -24,12 +24,14 @@ public:
  [[nodiscard]] const std::string& GetIndexingMessage()const noexcept{return m_indexingMessage;}
  [[nodiscard]] const nlohmann::json& GetDiagnostics()const noexcept{return m_diagnostics;}
  [[nodiscard]] const std::filesystem::path& GetTranslationUnit()const noexcept{return m_translationUnit;}
+ [[nodiscard]] const std::string& GetDocumentUri()const noexcept{return m_documentUri;}
  [[nodiscard]] const std::string& GetError()const noexcept{return m_error;}
  [[nodiscard]] bool SupportsCallHierarchy()const noexcept{return m_supportsCallHierarchy;}
  [[nodiscard]] bool SupportsDefinition()const noexcept{return m_supportsDefinition;}
  [[nodiscard]] bool SupportsTypeHierarchy()const noexcept{return m_supportsTypeHierarchy;}
  [[nodiscard]] bool SupportsDocumentLinks()const noexcept{return m_supportsDocumentLinks;}
  [[nodiscard]] bool RequestDocumentLinks(const std::filesystem::path& path);
+ void CancelDocumentLinksRequest() noexcept;
  [[nodiscard]] bool RequestCallHierarchy(int line,int character);
  [[nodiscard]] bool RequestIncomingCalls(const nlohmann::json& item);
  [[nodiscard]] bool RequestOutgoingCalls(const nlohmann::json& item);
@@ -85,6 +87,6 @@ private:
  nlohmann::json m_callHierarchyItems=nlohmann::json::array(),m_incomingCalls=nlohmann::json::array(),m_outgoingCalls=nlohmann::json::array(),m_definitions=nlohmann::json::array();
  nlohmann::json m_typeHierarchyItems=nlohmann::json::array(),m_supertypes=nlohmann::json::array(),m_subtypes=nlohmann::json::array(),m_documentLinks=nlohmann::json::array();
  std::string m_callHierarchyError,m_incomingCallsError,m_outgoingCallsError,m_definitionError;
- std::string m_typeHierarchyError,m_supertypesError,m_subtypesError,m_documentLinksError,m_documentLinksUri;std::map<int,PendingRequest> m_pendingRequests;
+ std::string m_typeHierarchyError,m_supertypesError,m_subtypesError,m_documentLinksError,m_documentLinksUri;int m_documentLinksRequestId=0;std::map<int,PendingRequest> m_pendingRequests;
 };
 } // namespace ember

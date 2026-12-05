@@ -1,4 +1,5 @@
 #include "Editor/EditorCodeRelationshipGraphPanel.hpp"
+#include "Editor/BoundedIncludeTraversalController.hpp"
 
 #include <imgui.h>
 #include <imgui_internal.h>
@@ -7,6 +8,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <filesystem>
 #include <map>
 #include <string>
 #include <unordered_set>
@@ -33,6 +35,72 @@ void InputTextWithHint(const char* label, const char* hint, std::string& value)
     ImGui::InputTextWithHint(label, hint, value.data(), value.capacity() + 1,
         ImGuiInputTextFlags_CallbackResize, ResizeStringInputCallback, &value);
 }
+
+bool DecodeFileUriPath(const std::string& uri, std::filesystem::path& path)
+{
+    if (uri.rfind("file://", 0) != 0 || uri.size() <= 7 ||
+        uri.find_first_of("?#") != std::string::npos) return false;
+    std::string encoded = uri.substr(7);
+    if (encoded.rfind("localhost/", 0) == 0) encoded.erase(0, 9);
+    if (encoded.empty() || encoded.front() != '/') return false;
+    std::string decoded;
+    decoded.reserve(encoded.size());
+    const auto hex = [](char c) -> int
+    {
+        if (c >= '0' && c <= '9') return c - '0';
+        if (c >= 'a' && c <= 'f') return c - 'a' + 10;
+        if (c >= 'A' && c <= 'F') return c - 'A' + 10;
+        return -1;
+    };
+    for (std::size_t i = 0; i < encoded.size(); ++i)
+    {
+        if (encoded[i] != '%') { decoded.push_back(encoded[i]); continue; }
+        if (i + 2 >= encoded.size()) return false;
+        const int high = hex(encoded[i + 1]), low = hex(encoded[i + 2]);
+        if (high < 0 || low < 0) return false;
+        decoded.push_back(static_cast<char>((high << 4) | low));
+        i += 2;
+    }
+#ifdef _WIN32
+    if (decoded.size() >= 3 && decoded[0] == '/' &&
+        ((decoded[1] >= 'A' && decoded[1] <= 'Z') ||
+         (decoded[1] >= 'a' && decoded[1] <= 'z')) && decoded[2] == ':')
+        decoded.erase(decoded.begin());
+#endif
+    const auto* data = reinterpret_cast<const char8_t*>(decoded.data());
+    path = std::filesystem::path(std::u8string(data, decoded.size()));
+    return path.is_absolute();
+}
+
+class ClangdIncludeTraversalSource final : public IIncludeTraversalDocumentLinkSource
+{
+public:
+    explicit ClangdIncludeTraversalSource(ClangdSession& session) : m_session(session) {}
+    bool BeginDocumentLinkRequest(const std::string& documentUri) override
+    {
+        std::filesystem::path path;
+        return DecodeFileUriPath(documentUri, path) && m_session.RequestDocumentLinks(path);
+    }
+    IncludeTraversalPoll PollDocumentLinkRequest() override
+    {
+        if (m_session.GetState() != ClangdSession::State::Ready &&
+            !m_session.AreDocumentLinksComplete())
+            return {IncludeTraversalPoll::State::Failed, {}, "The clangd session stopped during traversal."};
+        if (!m_session.AreDocumentLinksComplete()) return {};
+        IncludeTraversalPoll result;
+        result.state = m_session.GetDocumentLinksError().empty()
+            ? IncludeTraversalPoll::State::Complete : IncludeTraversalPoll::State::Failed;
+        result.links = m_session.GetDocumentLinks();
+        result.error = m_session.GetDocumentLinksError();
+        return result;
+    }
+    void CancelDocumentLinkRequest() noexcept override
+    {
+        m_session.CancelDocumentLinksRequest();
+    }
+private:
+    ClangdSession& m_session;
+};
 } // namespace
 
 void EditorCodeRelationshipGraphPanel::Draw(
@@ -41,6 +109,8 @@ void EditorCodeRelationshipGraphPanel::Draw(
     bool& awaitingCalls, bool& incomingPending, bool& outgoingPending, bool& definitionPending,
     bool& typeHierarchyPending, bool& supertypesPending, bool& subtypesPending,
     bool& documentLinksPending, const std::string& includeContextId,
+    BoundedIncludeTraversalController& includeTraversal, bool& includeTraversalApplied,
+    const std::filesystem::path& workspaceRoot, const std::string& sessionId,
     bool& requestHadFailure, std::string& selectedNodeId, std::string& selectedDefinitionId,
     std::string& typeHierarchySymbolId, nlohmann::json& typeHierarchySourceItem,
     nlohmann::json& typeHierarchyPreparedItem,
@@ -48,6 +118,11 @@ void EditorCodeRelationshipGraphPanel::Draw(
     std::unordered_set<std::string>& collapsedNodes, float& zoom, float& panX, float& panY,
     std::string& status, nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph)
 {
+    if (clangdSession && includeTraversal.GetState() == IncludeTraversalState::Running)
+    {
+        ClangdIncludeTraversalSource source(*clangdSession);
+        includeTraversal.Update(source, sessionId);
+    }
     if (!showGraph) return;
     if (ImGui::Begin("Code Relationship Graph", &showGraph))
     {
@@ -296,9 +371,71 @@ void EditorCodeRelationshipGraphPanel::Draw(
 
             ImGui::SeparatorText("Include Relationships");
             const auto& translationUnit = clangdSession->GetTranslationUnit();
+            const bool traversalRunning = includeTraversal.GetState() == IncludeTraversalState::Running;
+            ImGui::TextDisabled("Bounded project traversal: workspace-only, sequential clangd requests; maximum 256 documents, 4096 links, 30 seconds.");
+            ImGui::BeginDisabled(traversalRunning || documentLinksPending || translationUnit.empty() ||
+                workspaceRoot.empty() || includeContextId.empty() || !clangdSession->SupportsDocumentLinks());
+            if (ImGui::Button("Traverse Project Includes"))
+            {
+                const bool started = includeTraversal.Start(
+                    clangdSession->GetDocumentUri(),
+                    workspaceRoot, includeContextId, sessionId);
+                includeTraversalApplied = !started;
+                if (!started)
+                    status = includeTraversal.GetSummaryReason().empty()
+                        ? "Could not start project include traversal." : includeTraversal.GetSummaryReason();
+                else
+                    status = "Traversing reachable project includes...";
+            }
+            ImGui::EndDisabled();
+            ImGui::SameLine();
+            ImGui::BeginDisabled(!traversalRunning);
+            if (ImGui::Button("Cancel Traversal"))
+            {
+                ClangdIncludeTraversalSource source(*clangdSession);
+                includeTraversal.Cancel(source);
+                includeTraversalApplied = false;
+            }
+            ImGui::EndDisabled();
+            const auto traversalStateText = [&]()
+            {
+                switch (includeTraversal.GetState())
+                {
+                case IncludeTraversalState::Running: return "running";
+                case IncludeTraversalState::Cancelling: return "cancelling";
+                case IncludeTraversalState::Complete: return "complete";
+                case IncludeTraversalState::Partial: return "partial";
+                case IncludeTraversalState::Failed: return "failed";
+                default: return "idle";
+                }
+            };
+            if (includeTraversal.GetState() != IncludeTraversalState::Idle)
+            {
+                ImGui::TextDisabled("Traversal: %s | documents: %zu | queued: %zu | links: %zu | skipped: %zu",
+                    traversalStateText(), includeTraversal.GetVisitedCount(), includeTraversal.GetQueuedCount(),
+                    includeTraversal.GetEdges().size(), includeTraversal.GetSkippedCount());
+                if (!includeTraversal.GetSummaryReason().empty())
+                    ImGui::TextWrapped("%s", includeTraversal.GetSummaryReason().c_str());
+            }
+            if (includeTraversal.GetState() == IncludeTraversalState::Complete ||
+                includeTraversal.GetState() == IncludeTraversalState::Partial ||
+                includeTraversal.GetState() == IncludeTraversalState::Failed)
+            {
+                if (!includeTraversalApplied)
+                {
+                    for (const auto& document : includeTraversal.GetDocuments())
+                    {
+                        const auto coverage = document.complete && includeTraversal.GetState() == IncludeTraversalState::Complete
+                            ? CodeGraphCoverage::Complete : CodeGraphCoverage::Partial;
+                        if (!codeGraph.AddDocumentLinks(document.uri, includeContextId, document.links, coverage))
+                            requestHadFailure = true;
+                    }
+                    includeTraversalApplied = true;
+                }
+            }
             ImGui::TextWrapped("Active translation unit: %s", translationUnit.string().c_str());
             ImGui::TextDisabled("Compile context is scoped to the configured compilation database and this translation unit.");
-            ImGui::BeginDisabled(!clangdSession->SupportsDocumentLinks() || documentLinksPending ||
+            ImGui::BeginDisabled(!clangdSession->SupportsDocumentLinks() || documentLinksPending || traversalRunning ||
                 translationUnit.empty() || includeContextId.empty());
             if (ImGui::Button("Query Includes for Active Translation Unit"))
             {
@@ -316,7 +453,7 @@ void EditorCodeRelationshipGraphPanel::Draw(
             if (!clangdSession->GetDocumentLinksError().empty())
                 ImGui::TextWrapped("Include query: %s", clangdSession->GetDocumentLinksError().c_str());
 
-            const std::string includeDocumentUri = clangdSession->GetDocumentLinksUri();
+            const std::string includeDocumentUri = clangdSession->GetDocumentUri();
             const CodeGraphCoverage includeCoverage = includeDocumentUri.empty()
                 ? CodeGraphCoverage::Unqueried
                 : codeGraph.GetIncludeCoverage(includeDocumentUri, includeContextId);
@@ -343,6 +480,22 @@ void EditorCodeRelationshipGraphPanel::Draw(
                 ImGui::TextDisabled("Include relationships have not been queried yet.");
             else if (visibleIncludeCount == 0)
                 ImGui::TextDisabled("No resolved include targets were returned for this context.");
+
+            if (!includeTraversal.GetDocuments().empty())
+            {
+                ImGui::SeparatorText("Project Include Traversal Results");
+                for (const auto& [edgeId, edge] : codeGraph.GetIncludeEdges())
+                {
+                    (void)edgeId;
+                    if (edge.compileContextId != includeContextId ||
+                        edge.includingFileUri == includeDocumentUri) continue;
+                    const std::string label = edge.includingFileUri + " -> " +
+                        edge.targetFileUri + "  (line " +
+                        std::to_string(edge.linkRange.start.line + 1) + ")";
+                    if (ImGui::Selectable(label.c_str()))
+                        (void)SDL_OpenURL(edge.targetFileUri.c_str());
+                }
+            }
 
             ImGui::SeparatorText("Graph Canvas");
             ImGui::SetNextItemWidth(240.0F);

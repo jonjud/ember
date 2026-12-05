@@ -48,6 +48,7 @@
 #include "Editor/CompilationDatabase.hpp"
 #include "Editor/ClangdSession.hpp"
 #include "Editor/CodeGraphDataModel.hpp"
+#include "Editor/BoundedIncludeTraversalController.hpp"
 
 #include <array>
 #include <cstddef>
@@ -200,6 +201,8 @@ private:
     bool m_graphSupertypesPending = false;
     bool m_graphSubtypesPending = false;
     bool m_graphDocumentLinksPending = false;
+    BoundedIncludeTraversalController m_includeTraversal;
+    bool m_includeTraversalApplied = false;
     bool m_graphRequestHadFailure = false;
     std::string m_graphSelectedNodeId;
     std::string m_graphSelectedDefinitionId;
