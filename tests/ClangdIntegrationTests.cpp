@@ -1,6 +1,8 @@
+#include "Editor/BoundedIncludeTraversalController.hpp"
 #include "Editor/ClangdDiscovery.hpp"
 #include "Editor/ClangdSession.hpp"
 
+#include <algorithm>
 #include <chrono>
 #include <cstdlib>
 #include <filesystem>
@@ -8,6 +10,8 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <utility>
+#include <unordered_map>
 
 namespace
 {
@@ -30,6 +34,53 @@ std::string EnvironmentValue(const char* name)
 {
     const char* value = std::getenv(name);
     return value ? value : "";
+}
+
+bool FilePathFromUriForTest(const std::string& uri, std::filesystem::path& path)
+{
+    if (uri.rfind("file://", 0) != 0)
+        return false;
+
+    std::string encoded = uri.substr(7);
+    if (encoded.rfind("localhost/", 0) == 0)
+        encoded.erase(0, 9);
+    if (encoded.empty() || encoded.front() != '/')
+        return false;
+
+    std::string decoded;
+    decoded.reserve(encoded.size());
+    const auto hexValue = [](char value) -> int {
+        if (value >= '0' && value <= '9') return value - '0';
+        if (value >= 'a' && value <= 'f') return value - 'a' + 10;
+        if (value >= 'A' && value <= 'F') return value - 'A' + 10;
+        return -1;
+    };
+    for (std::size_t index = 0; index < encoded.size(); ++index)
+    {
+        if (encoded[index] != '%')
+        {
+            decoded.push_back(encoded[index]);
+            continue;
+        }
+        if (index + 2 >= encoded.size())
+            return false;
+        const int high = hexValue(encoded[index + 1]);
+        const int low = hexValue(encoded[index + 2]);
+        if (high < 0 || low < 0)
+            return false;
+        decoded.push_back(static_cast<char>((high << 4) | low));
+        index += 2;
+    }
+
+#ifdef _WIN32
+    if (decoded.size() >= 3 && decoded[0] == '/' &&
+        ((decoded[1] >= 'A' && decoded[1] <= 'Z') ||
+         (decoded[1] >= 'a' && decoded[1] <= 'z')) && decoded[2] == ':')
+        decoded.erase(decoded.begin());
+#endif
+
+    path = std::filesystem::path(decoded);
+    return path.is_absolute();
 }
 
 std::string FileUriForTest(const std::filesystem::path& path)
@@ -71,6 +122,68 @@ bool PumpUntil(ember::ClangdSession& session, Predicate predicate,
     }
     return predicate();
 }
+
+class SessionDocumentLinkSource final : public ember::IIncludeTraversalDocumentLinkSource
+{
+public:
+    SessionDocumentLinkSource(ember::ClangdSession& session,
+        std::unordered_map<std::string, std::filesystem::path> documents)
+        : m_session(session), m_documents(std::move(documents)) {}
+
+    bool BeginDocumentLinkRequest(const std::string& documentUri) override
+    {
+        auto found = m_documents.find(documentUri);
+        if (found != m_documents.end())
+        {
+            m_pending = m_session.RequestDocumentLinks(found->second);
+            return m_pending;
+        }
+
+        // clangd may canonicalize a Windows short (8.3) path such as
+        // RUNNER~1 to its long form (runneradmin). URI string equality is
+        // therefore insufficient even though both paths identify the same file.
+        std::filesystem::path requestedPath;
+        if (!FilePathFromUriForTest(documentUri, requestedPath))
+            return false;
+        for (const auto& [knownUri, knownPath] : m_documents)
+        {
+            (void)knownUri;
+            std::error_code error;
+            if (std::filesystem::equivalent(requestedPath, knownPath, error) && !error)
+            {
+                m_pending = m_session.RequestDocumentLinks(knownPath);
+                return m_pending;
+            }
+        }
+        return false;
+    }
+
+    ember::IncludeTraversalPoll PollDocumentLinkRequest() override
+    {
+        if (!m_pending)
+            return {ember::IncludeTraversalPoll::State::Failed, {},
+                "No document-link request is pending."};
+        if (!m_session.AreDocumentLinksComplete())
+            return {};
+        m_pending = false;
+        if (!m_session.GetDocumentLinksError().empty())
+            return {ember::IncludeTraversalPoll::State::Failed, {},
+                m_session.GetDocumentLinksError()};
+        return {ember::IncludeTraversalPoll::State::Complete,
+            m_session.GetDocumentLinks(), {}};
+    }
+
+    void CancelDocumentLinkRequest() noexcept override
+    {
+        m_session.CancelDocumentLinksRequest();
+        m_pending = false;
+    }
+
+private:
+    ember::ClangdSession& m_session;
+    std::unordered_map<std::string, std::filesystem::path> m_documents;
+    bool m_pending = false;
+};
 } // namespace
 
 int main()
@@ -513,6 +626,49 @@ int main()
                         "incoming call hierarchy links the floating-point overload to callerOverload");
                 }
             }
+            // Exercise the actual bounded BFS controller against the real clangd
+            // document-link endpoint, rather than querying each nested file by hand.
+            const std::string traversalSessionId = "real-clangd-include-fixture";
+            SessionDocumentLinkSource traversalSource(session, {
+                {FileUriForTest(includeSourcePath), includeSourcePath},
+                {FileUriForTest(headerPath), headerPath},
+                {FileUriForTest(nestedHeaderPath), nestedHeaderPath},
+                {FileUriForTest(leafHeaderPath), leafHeaderPath},
+                {FileUriForTest(enabledHeaderPath), enabledHeaderPath},
+                {FileUriForTest(disabledHeaderPath), disabledHeaderPath}
+            });
+            ember::BoundedIncludeTraversalController traversal;
+            Check(traversal.Start(FileUriForTest(includeSourcePath), fixtureRoot,
+                "include-fixture-context", traversalSessionId),
+                "starts bounded include traversal from a real clangd translation unit");
+            const auto traversalDeadline = std::chrono::steady_clock::now() +
+                std::chrono::seconds(20);
+            while (traversal.GetState() == ember::IncludeTraversalState::Running &&
+                std::chrono::steady_clock::now() < traversalDeadline)
+            {
+                if (!session.Pump())
+                    break;
+                traversal.Update(traversalSource, traversalSessionId);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            Check(traversal.GetState() == ember::IncludeTraversalState::Complete,
+                "real clangd nested include traversal completes with honest in-workspace coverage");
+            const auto& traversalEdges = traversal.GetEdges();
+            const bool foundRootToNested = std::any_of(traversalEdges.begin(),
+                traversalEdges.end(), [](const ember::IncludeTraversalEdge& edge) {
+                    return edge.includingUri.ends_with("/include_fixture.cpp") &&
+                        edge.targetUri.ends_with("/nested/first.hpp");
+                });
+            const bool foundNestedToLeaf = std::any_of(traversalEdges.begin(),
+                traversalEdges.end(), [](const ember::IncludeTraversalEdge& edge) {
+                    return edge.includingUri.ends_with("/nested/first.hpp") &&
+                        edge.targetUri.ends_with("/leaf.hpp");
+                });
+            Check(foundRootToNested && foundNestedToLeaf,
+                "real clangd BFS retains both translation-unit and nested-header include edges");
+            Check(traversal.GetVisitedCount() >= 4,
+                "real clangd BFS visits reachable project headers instead of stopping at direct includes");
+
         }
         else
         {
