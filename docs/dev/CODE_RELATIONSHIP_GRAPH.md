@@ -292,3 +292,55 @@ Clang `PPCallbacks::InclusionDirective` remains the strongest direct-include evi
 The first document-link prototype is implemented in `ClangdSession` and was merged in PR #101. Its real-clangd fixture covers nested/project/system/missing/conditional includes and two compile configurations that resolve the same include spelling differently. PR #101 and post-merge `develop` CI run [47266855229](https://github.com/jonjud/ember/actions/runs/47266855229) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
 
 The next slice adds a separate Editor-only include-edge data model. It retains including/target file URIs, directive range, clangd document-link provenance and an opaque caller-provided compile-context. Coverage and unresolved-link counts are tracked per context; unresolved targets and empty results force Partial coverage and do not create edges. Re-querying a context replaces only its own edges. This model does not infer directive spelling, quote/angle form or project/system classification. PR #103 adds a bounded Graph Explorer section that queries the active translation unit and displays resolved include targets separately from call/inheritance edges, along with per-context coverage and unresolved-link counts. The UI context key combines the configured compilation-database path with the active translation-unit path; it is opaque and is not claimed to be an exact compiler-command fingerprint. No recursive traversal or project-wide completeness claim is added.
+
+
+## Integrated bounded include traversal and graph status (PRs #108–#109)
+
+The bounded project include traversal is now integrated into Graph Explorer.
+The panel exposes an explicit **Traverse Project Includes** action and
+**Cancel Traversal**, and reports the traversal state, visited/queued document
+counts, observed links, policy skips and a human-readable partial/failure
+reason. Results are added to the existing include-edge model with per-document
+coverage. The scan remains opt-in and bounded to the workspace and the
+configured compile context; it is not a complete project dependency index.
+
+PR #108 integrated the controller and UI. PR #109 added a real-clangd nested
+project integration fixture that exercises traversal and verifies that
+translation-unit and nested-header include edges are retained. The Windows
+short-path/canonical-path mismatch in the fixture is handled by resolving
+decoded file URIs against equivalent filesystem paths. PR #109 was squash
+merged as
+`c610f51a5d725abda29beb0bd5cf0bf7d8fa2f94`; post-merge `develop` CI run
+[47524470246](https://github.com/jonjud/ember/actions/runs/47524470246)
+passed Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+
+### Relationship scope decisions
+
+**Composition and ownership — deferred.** The standard LSP capabilities used
+by this graph provide calls, definitions, type hierarchy and document links;
+they do not provide a portable, authoritative C++ ownership/composition
+relationship. A member field or pointer/reference alone cannot prove whether
+it owns, borrows, shares or merely observes another object. Inferring that
+from names, field types or syntax would create misleading edges. Revisit only
+when a concrete navigation use case and an explicit evidence source exist
+(for example, a future optional AST-backed provider with clearly defined
+ownership semantics). Do not add heuristic ownership edges.
+
+**Cross-revision stable symbol identity — deferred.** Current node IDs are
+derived from URI, selection range, symbol kind and name. They are suitable
+for merging repeated observations within the current source snapshot, but
+they can change when code is edited or moved. LSP does not promise a
+cross-revision stable identifier, and clangd's opaque item data is not a
+portable persistence contract. The graph currently needs navigation and
+query-local merging, not durable identity across revisions. Keep identity
+snapshot/session-scoped; revisit only if a user-facing feature such as
+cross-revision graph history or persistent graph caching requires it.
+
+### Remaining acceptance check
+
+Automated coverage and CI are complete for the implemented graph slices, but
+CI cannot verify visual presentation. Maintainer verification of inheritance
+edges, include traversal status/results and canvas interaction in Dark and
+Light themes at multiple DPI scales remains open. Use
+[CODE_GRAPH_UI_VERIFICATION.md](CODE_GRAPH_UI_VERIFICATION.md); do not mark
+this visual check complete until it has been exercised in the Editor.
