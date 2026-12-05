@@ -105,7 +105,7 @@ EMBER is a 2D-first C++20 engine. Each milestone should produce a buildable, tes
 - [x] Built-in Project Templates: Blank 2D and 2D Starter, atomic creation, default movement bindings and Editor New Project workflow (Windows CI #332–#336 Success)
 - [x] Automated tests executed in CI
 - [ ] Profiler
-- [ ] Code Relationship Graph: optional clangd LSP session, per-project compilation database, diagnostics, call hierarchy, definition navigation and direct inheritance relationships are implemented in the query-driven Graph Explorer. Broader project indexing and maintainer visual verification remain; see [CODE_RELATIONSHIP_GRAPH.md](CODE_RELATIONSHIP_GRAPH.md).
+- [ ] Code Relationship Graph: implementation includes optional clangd/LSP diagnostics, call hierarchy, definition navigation, direct inheritance, configuration-aware include relationships, and bounded workspace-only include traversal with start/cancel/coverage UI. Real-clangd nested traversal integration is covered by PR #109; post-merge CI run [47524470246](https://github.com/jonjud/ember/actions/runs/47524470246) passed all three jobs. Only maintainer visual verification across Dark/Light themes and DPI scales remains before closing this milestone. Composition/ownership edges and cross-revision stable symbol identity are intentionally deferred because current evidence does not justify them. See [CODE_RELATIONSHIP_GRAPH.md](CODE_RELATIONSHIP_GRAPH.md) and [CODE_GRAPH_UI_VERIFICATION.md](CODE_GRAPH_UI_VERIFICATION.md).
 - [ ] User documentation and samples: detailed, task-oriented guides for every user-facing workflow, API references, troubleshooting, and runnable examples/projects that are validated against the Engine version
 
 ## Phase 6 — Extensibility and Studio Customization (planned)
@@ -264,3 +264,13 @@ A built-in pixel-art and sprite-animation workspace inspired by the workflow of 
 - [ ] Validate the integration test on a machine/CI runner with clangd installed; fake-server protocol tests remain the deterministic baseline when clangd is absent.
 - [x] Expand semantic graph coverage with declaration/definition navigation and direct inheritance (PRs #95–#98).
 - [ ] Investigate compiler-backed include/dependency relationships and composition/ownership; validate available clangd/LSP or build-system data before designing graph edges.
+
+
+### Code Relationship Graph — current completion boundary (2026-12-05)
+
+- [x] Integrate bounded include traversal into Graph Explorer with explicit start/cancel, progress counts, result summary and partial/failure reporting (PR #108).
+- [x] Validate nested project traversal using real clangd, including translation-unit and nested-header edges (PR #109; post-merge CI run [47524470246](https://github.com/jonjud/ember/actions/runs/47524470246), all three jobs passed).
+- [x] Decide composition/ownership relationship scope: defer until an authoritative evidence source and concrete user-facing use case exist; do not infer ownership from member names or pointer/reference syntax.
+- [x] Decide stable symbol identity scope: defer cross-revision identity; current URI/range/kind/name IDs are snapshot/session-scoped and sufficient for current navigation.
+- [ ] Maintainer visual acceptance: inheritance and include traversal UI in Dark/Light themes at multiple DPI scales; follow [CODE_GRAPH_UI_VERIFICATION.md](dev/CODE_GRAPH_UI_VERIFICATION.md).
+
