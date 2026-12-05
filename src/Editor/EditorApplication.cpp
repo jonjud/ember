@@ -31,6 +31,7 @@
 #include "Editor/ClangdSession.hpp"
 #include "Editor/CodeGraphDataModel.hpp"
 #include "Editor/EditorCodeRelationshipGraphPanel.hpp"
+#include "Editor/EditorQuietIntelligencePanel.hpp"
 
 #include "Engine/Core/FileSystem.hpp"
 #include "Engine/Scripting/LuaScriptRuntime.hpp"
@@ -586,6 +587,11 @@ void EditorApplication::DrawCodeRelationshipGraph()
         m_graphTypeHierarchyPreparedItem, m_graphSymbolFilter,
         m_graphCollapsedNodes, m_graphZoom, m_graphPanX, m_graphPanY,
         m_graphStatus, m_graphPreparedItem, m_codeGraph);
+    EditorQuietIntelligencePanel::Draw(
+        m_showCodeRelationshipGraph, m_clangdSession.get(), m_graphSelectedNodeId,
+        m_graphPreparedItem, m_codeGraph, m_graphIncomingPending,
+        m_graphOutgoingPending, m_graphDefinitionPending, m_graphAwaitingCalls,
+        m_quietIntelligenceDismissedIds);
 }
 
 void EditorApplication::DrawProjectSettings()
