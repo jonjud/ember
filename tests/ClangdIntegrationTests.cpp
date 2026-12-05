@@ -1,3 +1,4 @@
+#include "Editor/BoundedIncludeTraversalController.hpp"
 #include "Editor/ClangdDiscovery.hpp"
 #include "Editor/ClangdSession.hpp"
 
@@ -8,6 +9,7 @@
 #include <iostream>
 #include <string>
 #include <thread>
+#include <unordered_map>
 
 namespace
 {
@@ -71,6 +73,49 @@ bool PumpUntil(ember::ClangdSession& session, Predicate predicate,
     }
     return predicate();
 }
+
+class SessionDocumentLinkSource final : public ember::IIncludeTraversalDocumentLinkSource
+{
+public:
+    SessionDocumentLinkSource(ember::ClangdSession& session,
+        std::unordered_map<std::string, std::filesystem::path> documents)
+        : m_session(session), m_documents(std::move(documents)) {}
+
+    bool BeginDocumentLinkRequest(const std::string& documentUri) override
+    {
+        const auto found = m_documents.find(documentUri);
+        if (found == m_documents.end())
+            return false;
+        m_pending = m_session.RequestDocumentLinks(found->second);
+        return m_pending;
+    }
+
+    ember::IncludeTraversalPoll PollDocumentLinkRequest() override
+    {
+        if (!m_pending)
+            return {ember::IncludeTraversalPoll::State::Failed, {},
+                "No document-link request is pending."};
+        if (!m_session.AreDocumentLinksComplete())
+            return {};
+        m_pending = false;
+        if (!m_session.GetDocumentLinksError().empty())
+            return {ember::IncludeTraversalPoll::State::Failed, {},
+                m_session.GetDocumentLinksError()};
+        return {ember::IncludeTraversalPoll::State::Complete,
+            m_session.GetDocumentLinks(), {}};
+    }
+
+    void CancelDocumentLinkRequest() noexcept override
+    {
+        m_session.CancelDocumentLinksRequest();
+        m_pending = false;
+    }
+
+private:
+    ember::ClangdSession& m_session;
+    std::unordered_map<std::string, std::filesystem::path> m_documents;
+    bool m_pending = false;
+};
 } // namespace
 
 int main()
@@ -513,6 +558,49 @@ int main()
                         "incoming call hierarchy links the floating-point overload to callerOverload");
                 }
             }
+            // Exercise the actual bounded BFS controller against the real clangd
+            // document-link endpoint, rather than querying each nested file by hand.
+            const std::string traversalSessionId = "real-clangd-include-fixture";
+            SessionDocumentLinkSource traversalSource(session, {
+                {FileUriForTest(includeSourcePath), includeSourcePath},
+                {FileUriForTest(headerPath), headerPath},
+                {FileUriForTest(nestedHeaderPath), nestedHeaderPath},
+                {FileUriForTest(leafHeaderPath), leafHeaderPath},
+                {FileUriForTest(enabledHeaderPath), enabledHeaderPath},
+                {FileUriForTest(disabledHeaderPath), disabledHeaderPath}
+            });
+            ember::BoundedIncludeTraversalController traversal;
+            Check(traversal.Start(FileUriForTest(includeSourcePath), fixtureRoot,
+                "include-fixture-context", traversalSessionId),
+                "starts bounded include traversal from a real clangd translation unit");
+            const auto traversalDeadline = std::chrono::steady_clock::now() +
+                std::chrono::seconds(20);
+            while (traversal.GetState() == ember::IncludeTraversalState::Running &&
+                std::chrono::steady_clock::now() < traversalDeadline)
+            {
+                if (!session.Pump())
+                    break;
+                traversal.Update(traversalSource, traversalSessionId);
+                std::this_thread::sleep_for(std::chrono::milliseconds(10));
+            }
+            Check(traversal.GetState() == ember::IncludeTraversalState::Complete,
+                "real clangd nested include traversal completes with honest in-workspace coverage");
+            const auto& traversalEdges = traversal.GetEdges();
+            const bool foundRootToNested = std::any_of(traversalEdges.begin(),
+                traversalEdges.end(), [](const ember::IncludeTraversalEdge& edge) {
+                    return edge.includingUri.ends_with("/include_fixture.cpp") &&
+                        edge.targetUri.ends_with("/nested/first.hpp");
+                });
+            const bool foundNestedToLeaf = std::any_of(traversalEdges.begin(),
+                traversalEdges.end(), [](const ember::IncludeTraversalEdge& edge) {
+                    return edge.includingUri.ends_with("/nested/first.hpp") &&
+                        edge.targetUri.ends_with("/leaf.hpp");
+                });
+            Check(foundRootToNested && foundNestedToLeaf,
+                "real clangd BFS retains both translation-unit and nested-header include edges");
+            Check(traversal.GetVisitedCount() >= 4,
+                "real clangd BFS visits reachable project headers instead of stopping at direct includes");
+
         }
         else
         {
