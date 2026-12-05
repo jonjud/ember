@@ -100,6 +100,7 @@ Do not mark these complete until the maintainer confirms them.
 - PR #106 adds the bounded breadth-first include traversal controller behind a narrow document-link source interface. It enforces workspace-root containment, sequential requests, compile-context/session binding, cancellation and fixed document/link/time budgets.
 - PR #108 connects explicit start/cancel/progress/summary UI to Graph Explorer; PR #109 validates nested project traversal against real clangd. Post-merge `develop` CI run [47524470246](https://github.com/jonjud/ember/actions/runs/47524470246) passed all three jobs.
 - Code Intelligence direction is now Context-Aware Developer Assistance: start with Quiet Intelligence (A), progress to opt-in Active Intelligence (B), and only later consider opt-in Adaptive Intelligence (C). No LLM dependency, autonomous edits or heavyweight whole-program analysis is planned. See [CODE_INTELLIGENCE_VISION.md](CODE_INTELLIGENCE_VISION.md).
+- PR #113 adds the first active-document context slice to Script Source Editor: cursor line/column capture, a deterministic validation suggestion for dirty Lua source, explicit Validate/Dismiss actions and focused model tests. This is intentionally limited to the built-in Script editor; C++ document/caret-to-clangd integration remains future work.
 
 ## Known gaps
 
