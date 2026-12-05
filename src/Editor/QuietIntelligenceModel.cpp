@@ -79,7 +79,8 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateDocumen
         context.caretLine < 0 || context.caretColumn < 0)
         return suggestions;
 
-    const std::string id = "validate-script:" + context.documentPath;
+    const std::string id = "validate-script:" + context.documentPath + ":" +
+        std::to_string(context.caretLine) + ":" + std::to_string(context.caretColumn);
     if (WasDismissed(context.dismissedSuggestionIds, id))
         return suggestions;
 
