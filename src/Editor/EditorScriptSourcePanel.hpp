@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <functional>
 #include <string>
+#include <vector>
 
 namespace ember
 {
@@ -26,5 +27,10 @@ public:
         const std::function<void()>& saveSource,
         const std::function<void()>& validateSource,
         const std::function<void()>& reloadSource);
+
+private:
+    int m_caretLine = 0;
+    int m_caretColumn = 0;
+    std::vector<std::string> m_dismissedIntelligenceSuggestionIds;
 };
 } // namespace ember
