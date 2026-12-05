@@ -49,6 +49,7 @@
 #include "Editor/ClangdSession.hpp"
 #include "Editor/CodeGraphDataModel.hpp"
 #include "Editor/BoundedIncludeTraversalController.hpp"
+#include "Editor/EditorQuietIntelligencePanel.hpp"
 
 #include <array>
 #include <cstddef>
@@ -217,6 +218,7 @@ private:
     nlohmann::json m_graphTypeHierarchySourceItem;
     nlohmann::json m_graphTypeHierarchyPreparedItem;
     CodeGraphDataModel m_codeGraph;
+    std::vector<std::string> m_quietIntelligenceDismissedIds;
     std::string m_exportOutputDirectory;
     std::string m_newProjectName = "New Project";
     std::string m_newProjectDirectory;
