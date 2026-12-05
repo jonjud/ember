@@ -31,6 +31,7 @@ public:
 private:
     int m_caretLine = 0;
     int m_caretColumn = 0;
+    std::string m_lastDocumentPath;
     std::vector<std::string> m_dismissedIntelligenceSuggestionIds;
 };
 } // namespace ember
