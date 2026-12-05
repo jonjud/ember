@@ -275,6 +275,7 @@ add_executable(ember_editor WIN32
     src/Editor/ClangdDiscovery.cpp
     src/Editor/ClangdSession.cpp
     src/Editor/CodeGraphDataModel.cpp
+    src/Editor/QuietIntelligenceModel.cpp
     src/Editor/BoundedIncludeTraversalController.cpp
     src/Editor/MarkdownRenderer.cpp
     src/Editor/EditorThemePreferences.cpp
@@ -916,6 +917,13 @@ set_tests_properties(ember_clangd_integration_tests PROPERTIES
     )
     target_include_directories(ember_code_graph_data_model_tests PRIVATE src)
     target_link_libraries(ember_code_graph_data_model_tests PRIVATE nlohmann_json::nlohmann_json)
+
+    ember_add_test(
+        NAME ember_quiet_intelligence_model_tests
+        SOURCES tests/QuietIntelligenceModelTests.cpp
+        src/Editor/QuietIntelligenceModel.cpp
+    )
+    target_include_directories(ember_quiet_intelligence_model_tests PRIVATE src)
 
     ember_add_test(
         NAME ember_bounded_include_traversal_tests
