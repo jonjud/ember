@@ -134,6 +134,7 @@ int main()
     Check(includeSuggestions.front().evidence.includingFileUri == "file:///project/Player.cpp" &&
         includeSuggestions.front().evidence.targetFileUri == "file:///project/Player.hpp" &&
         includeSuggestions.front().evidence.compileContextId == compileContext &&
+        includeSuggestions.front().evidence.relatedFileUri == "file:///project/Player.hpp" &&
         includeSuggestions.front().evidence.sourceRange == CodeGraphRange{{2, 0}, {2, 24}},
         "preserves include endpoints, source range and compile-context evidence");
     Check(QuietIntelligenceModel::EvaluateIncludes(
