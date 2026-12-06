@@ -109,7 +109,8 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateInclude
     std::vector<QuietIntelligenceSuggestion> suggestions;
     if (maximumSuggestions == 0 || !context.languageServiceReady ||
         context.selectedSymbolId.empty() || context.selectedSymbolName.empty() ||
-        context.selectedSymbolUri.rfind("file://", 0) != 0 ||
+        (context.selectedSymbolUri.size() <= 7 ||
+         context.selectedSymbolUri.rfind("file://", 0) != 0) ||
         !IsValidRange(context.selectedSymbolRange) || compileContextId.empty())
         return suggestions;
 
@@ -140,7 +141,7 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateInclude
             id,
             QuietIntelligenceAction::OpenRelatedIncludeFile,
             "Open related include file",
-            "This file is directly connected by an already-observed include relationship. " 
+            "This file is directly connected by an already-observed include relationship. "
             "That relationship does not prove the related file defines or owns the selected symbol.",
             {
                 edge.includingFileUri,
