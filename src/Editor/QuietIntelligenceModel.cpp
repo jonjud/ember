@@ -148,7 +148,8 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateInclude
                 "clangd document-link evidence; related file: " + relatedUri,
                 edge.includingFileUri,
                 edge.targetFileUri,
-                edge.compileContextId
+                edge.compileContextId,
+                relatedUri
             }
         });
         if (suggestions.size() >= maximumSuggestions)
