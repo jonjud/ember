@@ -116,12 +116,13 @@ int main()
     // Include-aware Quiet Intelligence consumes only complete in-memory graph facts.
     CodeGraphDataModel includeGraph;
     const std::string compileContext = "compile-db|file:///project/Player.cpp";
-    const nlohmann::json includeLinks = nlohmann::json::array({
-        {
-            {"range", {{"start", {{"line", 2}, {"character", 0}}},
-                       {"end", {{"line", 2}, {"character", 24}}}},
-            {"target", "file:///project/Player.hpp"}
-        }
+    nlohmann::json includeLinks = nlohmann::json::array();
+    includeLinks.push_back({
+        {"range", {
+            {"start", {{"line", 2}, {"character", 0}}},
+            {"end", {{"line", 2}, {"character", 24}}}
+        }},
+        {"target", "file:///project/Player.hpp"}
     });
     Check(includeGraph.AddDocumentLinks(
         "file:///project/Player.cpp", compileContext, includeLinks, CodeGraphCoverage::Complete),
@@ -171,9 +172,12 @@ int main()
         "does not suggest navigation from partial include coverage");
 
     CodeGraphDataModel unresolvedIncludeGraph;
-    const nlohmann::json unresolvedLinks = nlohmann::json::array({
-        {{"range", {{"start", {{"line", 3}, {"character", 0}}},
-                    {"end", {{"line", 3}, {"character", 18}}}}}
+    nlohmann::json unresolvedLinks = nlohmann::json::array();
+    unresolvedLinks.push_back({
+        {"range", {
+            {"start", {{"line", 3}, {"character", 0}}},
+            {"end", {{"line", 3}, {"character", 18}}}
+        }}
     });
     Check(unresolvedIncludeGraph.AddDocumentLinks(
         "file:///project/Player.cpp", compileContext, unresolvedLinks, CodeGraphCoverage::Complete),
@@ -183,10 +187,13 @@ int main()
         "suppresses unresolved include relationships");
 
     CodeGraphDataModel invalidIncludeGraph;
-    const nlohmann::json invalidLinks = nlohmann::json::array({
-        {{"range", {{"start", {{"line", 4}, {"character", 9}}},
-                    {"end", {{"line", 4}, {"character", 2}}}},
-         {"target", "file:///project/Player.hpp"}}
+    nlohmann::json invalidLinks = nlohmann::json::array();
+    invalidLinks.push_back({
+        {"range", {
+            {"start", {{"line", 4}, {"character", 9}}},
+            {"end", {{"line", 4}, {"character", 2}}}
+        }},
+        {"target", "file:///project/Player.hpp"}
     });
     Check(!invalidIncludeGraph.AddDocumentLinks(
         "file:///project/Player.cpp", compileContext, invalidLinks, CodeGraphCoverage::Complete),
