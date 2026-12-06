@@ -101,4 +101,59 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateDocumen
     });
     return suggestions;
 }
+
+std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateIncludes(
+    const QuietIntelligenceContext& context, const CodeGraphDataModel& codeGraph,
+    const std::string& compileContextId, std::size_t maximumSuggestions)
+{
+    std::vector<QuietIntelligenceSuggestion> suggestions;
+    if (maximumSuggestions == 0 || !context.languageServiceReady ||
+        context.selectedSymbolId.empty() || context.selectedSymbolName.empty() ||
+        context.selectedSymbolUri.rfind("file://", 0) != 0 ||
+        !IsValidRange(context.selectedSymbolRange) || compileContextId.empty())
+        return suggestions;
+
+    for (const auto& [edgeId, edge] : codeGraph.GetIncludeEdges())
+    {
+        if (edge.compileContextId != compileContextId ||
+            edge.includingFileUri.rfind("file://", 0) != 0 ||
+            edge.targetFileUri.rfind("file://", 0) != 0 ||
+            edge.includingFileUri == edge.targetFileUri ||
+            !IsValidRange(edge.linkRange) ||
+            codeGraph.GetIncludeCoverage(edge.includingFileUri, compileContextId) !=
+                CodeGraphCoverage::Complete)
+            continue;
+
+        std::string relatedUri;
+        if (edge.includingFileUri == context.selectedSymbolUri)
+            relatedUri = edge.targetFileUri;
+        else if (edge.targetFileUri == context.selectedSymbolUri)
+            relatedUri = edge.includingFileUri;
+        else
+            continue;
+
+        const std::string id = "include-related:" + context.selectedSymbolId + ":" + edgeId;
+        if (WasDismissed(context, id))
+            continue;
+
+        suggestions.push_back({
+            id,
+            QuietIntelligenceAction::OpenRelatedIncludeFile,
+            "Open related include file",
+            "This file is directly connected by an already-observed include relationship. " 
+            "That relationship does not prove the related file defines or owns the selected symbol.",
+            {
+                edge.includingFileUri,
+                edge.linkRange,
+                "clangd document-link evidence; related file: " + relatedUri,
+                edge.includingFileUri,
+                edge.targetFileUri,
+                edge.compileContextId
+            }
+        });
+        if (suggestions.size() >= maximumSuggestions)
+            break;
+    }
+    return suggestions;
+}
 } // namespace ember
