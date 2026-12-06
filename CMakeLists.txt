@@ -926,6 +926,7 @@ set_tests_properties(ember_clangd_integration_tests PROPERTIES
         src/Editor/CodeGraphDataModel.cpp
     )
     target_include_directories(ember_quiet_intelligence_model_tests PRIVATE src)
+    target_link_libraries(ember_quiet_intelligence_model_tests PRIVATE nlohmann_json::nlohmann_json)
 
     ember_add_test(
         NAME ember_bounded_include_traversal_tests
