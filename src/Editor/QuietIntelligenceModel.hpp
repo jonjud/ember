@@ -49,6 +49,7 @@ struct QuietIntelligenceEvidence
     std::string includingFileUri;
     std::string targetFileUri;
     std::string compileContextId;
+    std::string relatedFileUri;
 };
 
 struct QuietIntelligenceSuggestion
