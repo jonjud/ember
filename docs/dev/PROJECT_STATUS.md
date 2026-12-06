@@ -7,7 +7,10 @@ This is an internal handoff note. User-facing documentation is listed in the Doc
 - Repository: https://github.com/jonjud/ember
 - Main integration branch: develop
 - Project direction: C++20 is primary for Engine, Editor and native game code; Lua 5.5.1 is an optional embedded gameplay backend. EMBER remains 2D-first.
-- Latest merged work: PR #109 — add real-clangd include traversal integration coverage, squash merge `c610f51a5d725abda29beb0bd5cf0bf7d8fa2f94`. Post-merge `develop` CI run [47524470246](https://github.com/jonjud/ember/actions/runs/47524470246) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Latest merged work: PR #114 — define the next Quiet Intelligence C++ context boundary, squash merge `acddfbb064e3ce1189182429b3b75fd41d5abefb`. Post-merge `develop` CI run [47645993643](https://github.com/jonjud/ember/actions/runs/47645993643) passed on Windows Debug, Windows Release and Linux Clang ASan + UBSan.
+- Previous merged work: PR #113 — connect Quiet Intelligence to the active Lua Script document context, squash merge `db566b914efcada8249214389e6145afd3dd90a9`; post-merge CI passed all three jobs.
+- Previous merged work: PR #112 — integrate Quiet Intelligence suggestions into the Editor, squash merge `ad0152740e70a8ca78ecb6570beb037a124493f8`; post-merge CI passed all three jobs.
+- Previous merged work: PR #111 — add the deterministic Quiet Intelligence suggestion model, squash merge `ebe81ceb0308bbd828a210343008b5e7099d166a`; post-merge CI passed all three jobs.
 - Previous merged work: PR #108 — integrate bounded project include traversal into Graph Explorer, squash merge `7d73483d8937bb51c02b84d7883f37ee39187710`; post-merge CI passed all three jobs.
 - Previous merged work: PR #103 — integrate direct include relationships into Graph Explorer, squash merge `f9eb516e12408ef48fdd8761ded076cd7ac9e867`. Post-merge `develop` CI run [47299385864](https://github.com/jonjud/ember/actions/runs/47299385864) passed on all three CI jobs.
 - Previous merged work: PR #102 — add the Editor-only, configuration-aware include-edge data model, keeping include edges separate from symbol call/inheritance edges. Squash merge `779905ae0706103e383dedf87453db87303038ac`; post-merge `develop` CI run [47291844421](https://github.com/jonjud/ember/actions/runs/47291844421) passed on all three CI jobs.
@@ -101,6 +104,7 @@ Do not mark these complete until the maintainer confirms them.
 - PR #108 connects explicit start/cancel/progress/summary UI to Graph Explorer; PR #109 validates nested project traversal against real clangd. Post-merge `develop` CI run [47524470246](https://github.com/jonjud/ember/actions/runs/47524470246) passed all three jobs.
 - Code Intelligence direction is now Context-Aware Developer Assistance: start with Quiet Intelligence (A), progress to opt-in Active Intelligence (B), and only later consider opt-in Adaptive Intelligence (C). No LLM dependency, autonomous edits or heavyweight whole-program analysis is planned. See [CODE_INTELLIGENCE_VISION.md](CODE_INTELLIGENCE_VISION.md).
 - PR #113 adds the first active-document context slice to Script Source Editor: cursor line/column capture, a deterministic validation suggestion for dirty Lua source, explicit Validate/Dismiss actions and focused model tests. This is intentionally limited to the built-in Script editor; C++ document/caret-to-clangd integration remains future work.
+- PR #115 adds one C++ related-file suggestion from complete include edges already loaded in CodeGraphDataModel and matching compile context. It preserves including/target URIs, include source range and compile-context evidence; navigation is explicit and reuses Graph Explorer's existing SDL URL-opening path. Partial/unresolved/mismatched evidence is suppressed; no LSP request or traversal is initiated.
 
 ## Known gaps
 
