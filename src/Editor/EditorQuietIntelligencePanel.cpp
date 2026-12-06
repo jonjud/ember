@@ -138,12 +138,7 @@ void EditorQuietIntelligencePanel::Draw(
             ImGui::TextDisabled("Target: %s",
                 suggestion.evidence.targetFileUri.c_str());
             if (ImGui::Button("Open Related File"))
-                (void)SDL_OpenURL(suggestion.evidence.targetFileUri.c_str() ==
-                    suggestion.evidence.includingFileUri
-                    ? suggestion.evidence.targetFileUri.c_str()
-                    : (suggestion.evidence.targetFileUri == node.uri
-                        ? suggestion.evidence.includingFileUri.c_str()
-                        : suggestion.evidence.targetFileUri.c_str()));
+                (void)SDL_OpenURL(suggestion.evidence.relatedFileUri.c_str());
             ImGui::SameLine();
             if (ImGui::SmallButton("Dismiss"))
                 dismissedSuggestionIds.push_back(suggestion.id);
