@@ -14,7 +14,8 @@ class EditorQuietIntelligencePanel
 public:
     static void Draw(
         bool visible, ClangdSession* clangdSession,
-        const std::string& selectedNodeId, nlohmann::json& preparedItem,
+        const std::string& selectedNodeId, const std::string& includeContextId,
+        nlohmann::json& preparedItem,
         CodeGraphDataModel& codeGraph,
         bool& incomingPending, bool& outgoingPending, bool& definitionPending,
         bool& awaitingCalls, std::vector<std::string>& dismissedSuggestionIds);
