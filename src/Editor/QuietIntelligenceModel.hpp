@@ -13,7 +13,8 @@ enum class QuietIntelligenceAction
     FindDefinition,
     InspectCallers,
     InspectCallees,
-    ValidateActiveScript
+    ValidateActiveScript,
+    OpenRelatedIncludeFile
 };
 
 struct QuietIntelligenceContext
@@ -45,6 +46,10 @@ struct QuietIntelligenceEvidence
     std::string sourceUri;
     CodeGraphRange sourceRange;
     std::string description;
+    std::string includingFileUri;
+    std::string targetFileUri;
+    std::string compileContextId;
+    std::string relatedFileUri;
 };
 
 struct QuietIntelligenceSuggestion
@@ -69,5 +74,11 @@ public:
     [[nodiscard]] static std::vector<QuietIntelligenceSuggestion> EvaluateDocument(
         const QuietIntelligenceDocumentContext& context,
         std::size_t maximumSuggestions = 1);
+
+    // Reuses only complete, already-loaded include edges from the matching compile
+    // context. It performs no I/O, traversal or language-server requests.
+    [[nodiscard]] static std::vector<QuietIntelligenceSuggestion> EvaluateIncludes(
+        const QuietIntelligenceContext& context, const CodeGraphDataModel& codeGraph,
+        const std::string& compileContextId, std::size_t maximumSuggestions = 1);
 };
 } // namespace ember
