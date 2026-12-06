@@ -12,7 +12,8 @@ enum class QuietIntelligenceAction
 {
     FindDefinition,
     InspectCallers,
-    InspectCallees
+    InspectCallees,
+    ValidateActiveScript
 };
 
 struct QuietIntelligenceContext
@@ -25,6 +26,17 @@ struct QuietIntelligenceContext
     CodeGraphCoverage definitionCoverage = CodeGraphCoverage::Unqueried;
     CodeGraphCoverage incomingCallsCoverage = CodeGraphCoverage::Unqueried;
     CodeGraphCoverage outgoingCallsCoverage = CodeGraphCoverage::Unqueried;
+    std::vector<std::string> dismissedSuggestionIds;
+};
+
+struct QuietIntelligenceDocumentContext
+{
+    std::string documentPath;
+    int caretLine = 0;
+    int caretColumn = 0;
+    bool isScript = false;
+    bool isDirty = false;
+    bool hasCurrentValidation = false;
     std::vector<std::string> dismissedSuggestionIds;
 };
 
@@ -51,5 +63,11 @@ public:
     // compiler-backed symbol. This function never issues language-server requests.
     [[nodiscard]] static std::vector<QuietIntelligenceSuggestion> Evaluate(
         const QuietIntelligenceContext& context, std::size_t maximumSuggestions = 3);
+
+    // Uses only the active editor's bounded document/caret/validation state.
+    // It does not require clangd and never runs validation itself.
+    [[nodiscard]] static std::vector<QuietIntelligenceSuggestion> EvaluateDocument(
+        const QuietIntelligenceDocumentContext& context,
+        std::size_t maximumSuggestions = 1);
 };
 } // namespace ember

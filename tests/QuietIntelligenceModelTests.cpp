@@ -76,5 +76,41 @@ int main()
     Check(QuietIntelligenceModel::Evaluate(alreadyQueried).empty(),
         "does not repeat suggestions after a query has completed or become partial");
 
+    QuietIntelligenceDocumentContext document;
+    document.documentPath = "assets/scripts/player.lua";
+    document.caretLine = 7;
+    document.caretColumn = 12;
+    document.isScript = true;
+    document.isDirty = true;
+    auto documentSuggestions = QuietIntelligenceModel::EvaluateDocument(document);
+    Check(documentSuggestions.size() == 1 &&
+        documentSuggestions.front().action == QuietIntelligenceAction::ValidateActiveScript,
+        "suggests validation for an edited active Script without requiring clangd");
+    Check(documentSuggestions.front().evidence.sourceUri == document.documentPath &&
+        documentSuggestions.front().evidence.sourceRange.start == CodeGraphPosition{7, 12},
+        "anchors the document suggestion to the active file and caret position");
+
+    document.hasCurrentValidation = true;
+    Check(QuietIntelligenceModel::EvaluateDocument(document).empty(),
+        "does not repeat validation after the current text has a validation result");
+    document.hasCurrentValidation = false;
+    document.isDirty = false;
+    Check(QuietIntelligenceModel::EvaluateDocument(document).empty(),
+        "does not suggest validation for an unchanged saved document");
+    document.isDirty = true;
+    document.isScript = false;
+    Check(QuietIntelligenceModel::EvaluateDocument(document).empty(),
+        "does not apply the Script validation rule to other document types");
+    document.isScript = true;
+    document.caretLine = -1;
+    Check(QuietIntelligenceModel::EvaluateDocument(document).empty(),
+        "rejects invalid caret positions");
+    document.caretLine = 7;
+    document.dismissedSuggestionIds = {
+        "validate-script:assets/scripts/player.lua:7:12"
+    };
+    Check(QuietIntelligenceModel::EvaluateDocument(document).empty(),
+        "suppresses a dismissed active-document suggestion at the same caret");
+
     return failures == 0 ? 0 : 1;
 }

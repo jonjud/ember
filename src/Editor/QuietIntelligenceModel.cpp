@@ -17,10 +17,14 @@ bool IsValidRange(const CodeGraphRange& range)
          range.end.character >= range.start.character);
 }
 
+bool WasDismissed(const std::vector<std::string>& dismissedIds, const std::string& id)
+{
+    return std::find(dismissedIds.begin(), dismissedIds.end(), id) != dismissedIds.end();
+}
+
 bool WasDismissed(const QuietIntelligenceContext& context, const std::string& id)
 {
-    return std::find(context.dismissedSuggestionIds.begin(),
-        context.dismissedSuggestionIds.end(), id) != context.dismissedSuggestionIds.end();
+    return WasDismissed(context.dismissedSuggestionIds, id);
 }
 } // namespace
 
@@ -63,6 +67,38 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::Evaluate(
         add(QuietIntelligenceAction::InspectCallees, "callees", "Inspect callees",
             "The selected symbol has not been checked for outgoing calls yet.");
 
+    return suggestions;
+}
+
+std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateDocument(
+    const QuietIntelligenceDocumentContext& context, std::size_t maximumSuggestions)
+{
+    std::vector<QuietIntelligenceSuggestion> suggestions;
+    if (maximumSuggestions == 0 || !context.isScript || !context.isDirty ||
+        context.hasCurrentValidation || context.documentPath.empty() ||
+        context.caretLine < 0 || context.caretColumn < 0)
+        return suggestions;
+
+    const std::string id = "validate-script:" + context.documentPath + ":" +
+        std::to_string(context.caretLine) + ":" + std::to_string(context.caretColumn);
+    if (WasDismissed(context.dismissedSuggestionIds, id))
+        return suggestions;
+
+    const CodeGraphRange caretRange{
+        {context.caretLine, context.caretColumn},
+        {context.caretLine, context.caretColumn}
+    };
+    suggestions.push_back({
+        id,
+        QuietIntelligenceAction::ValidateActiveScript,
+        "Validate the edited script",
+        "This script has unsaved edits and no validation result for the current text.",
+        {
+            context.documentPath,
+            caretRange,
+            "Active Script Source Editor document and current caret position."
+        }
+    });
     return suggestions;
 }
 } // namespace ember
