@@ -51,7 +51,8 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::Evaluate(
             {
                 context.selectedSymbolUri,
                 context.selectedSymbolRange,
-                "Selected symbol reported by the configured language service."
+                "Selected symbol reported by the configured language service.",
+                {}, {}, {}, {}
             }
         });
     };
@@ -96,7 +97,8 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateDocumen
         {
             context.documentPath,
             caretRange,
-            "Active Script Source Editor document and current caret position."
+            "Active Script Source Editor document and current caret position.",
+            {}, {}, {}, {}
         }
     });
     return suggestions;
