@@ -47,7 +47,7 @@ void EditorQuietIntelligencePanel::Draw(
     context.dismissedSuggestionIds = dismissedSuggestionIds;
 
     auto suggestions = QuietIntelligenceModel::Evaluate(context);
-    auto includeSuggestions = QuietIntelligenceModel::EvaluateIncludedFile(
+    auto includeSuggestions = QuietIntelligenceModel::EvaluateIncludes(
         context, codeGraph, includeContextId);
     suggestions.insert(suggestions.end(),
         includeSuggestions.begin(), includeSuggestions.end());
@@ -76,13 +76,9 @@ void EditorQuietIntelligencePanel::Draw(
                 (suggestion.action == QuietIntelligenceAction::InspectCallees && outgoingPending));
             if (ImGui::Button("Run"))
             {
-                if (suggestion.action == QuietIntelligenceAction::OpenRelatedFile)
+                if (suggestion.action == QuietIntelligenceAction::OpenRelatedIncludeFile)
                 {
-                    const std::string& relatedUri =
-                        node.uri == suggestion.evidence.sourceUri
-                            ? suggestion.evidence.targetUri
-                            : suggestion.evidence.sourceUri;
-                    (void)SDL_OpenURL(relatedUri.c_str());
+                    (void)SDL_OpenURL(suggestion.evidence.relatedFileUri.c_str());
                 }
                 else
                 {
