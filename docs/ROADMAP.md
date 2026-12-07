@@ -162,7 +162,6 @@ The goal is not an autonomous developer or a heavyweight static-analysis suite. 
 #### Stage A — Quiet Intelligence (first user-facing target)
 - [ ] Use the active file, caret position, selected symbol and current project state to identify relevant context.
 - [x] First active-document slice: capture the Script Source Editor caret and offer a dismissible, evidence-linked validation action for dirty Lua scripts; deterministic model tests cover clean, validated, unsupported and invalid-caret cases (PR #113).
-- [x] Use complete, already-loaded include edges in the active compile context to offer one dismissible related-file suggestion with both endpoints, include range and compile-context evidence; open only through an explicit user action, with no new LSP requests or traversal (PR #115).
 - [ ] Offer nearby symbols, related files and source navigation when they are directly relevant.
 - [x] First C++ related-file slice: offer one dismissible, evidence-linked include-file navigation suggestion from complete, already-loaded Include Graph data in the matching compile context; no new LSP requests or traversal (PR #115).
 - [ ] Surface focused code actions and diagnostics at the point of need.
