@@ -112,6 +112,7 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateInclude
         context.selectedSymbolUri.empty() || compileContextId.empty() ||
         !IsValidRange(context.selectedSymbolRange))
         return suggestions;
+    maximumSuggestions = 1;
 
     // The ordered graph map makes selection deterministic. Only a fully observed
     // direct include relationship in this exact compile context is eligible.
@@ -133,8 +134,6 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateInclude
         if (!selectedIsIncludingFile && !selectedIsIncludedFile)
             continue;
 
-        const std::string relatedUri = selectedIsIncludingFile
-            ? edge.targetFileUri : edge.includingFileUri;
         const std::string id = "related-file:" + context.selectedSymbolId + ":" +
             compileContextId + ":" + edgeId;
         if (WasDismissed(context, id))
@@ -153,7 +152,6 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateInclude
                 edge.compileContextId
             }
         });
-        (void)relatedUri;
         if (suggestions.size() >= maximumSuggestions)
             break;
     }
