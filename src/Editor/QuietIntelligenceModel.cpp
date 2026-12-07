@@ -102,7 +102,7 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateDocumen
     return suggestions;
 }
 
-std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateIncludedFile(
+std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateIncludes(
     const QuietIntelligenceContext& context, const CodeGraphDataModel& codeGraph,
     const std::string& compileContextId, std::size_t maximumSuggestions)
 {
@@ -112,10 +112,9 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateInclude
         context.selectedSymbolUri.empty() || compileContextId.empty() ||
         !IsValidRange(context.selectedSymbolRange))
         return suggestions;
-    maximumSuggestions = 1;
 
-    // The ordered graph map makes selection deterministic. Only a fully observed
-    // direct include relationship in this exact compile context is eligible.
+    // Include edges are kept in an ordered map, so the single result is stable.
+    // Only complete evidence in the exact active compile context is eligible.
     for (const auto& [edgeId, edge] : codeGraph.GetIncludeEdges())
     {
         if (edge.compileContextId != compileContextId ||
@@ -134,26 +133,29 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateInclude
         if (!selectedIsIncludingFile && !selectedIsIncludedFile)
             continue;
 
-        const std::string id = "related-file:" + context.selectedSymbolId + ":" +
+        const std::string relatedFileUri = selectedIsIncludingFile
+            ? edge.targetFileUri : edge.includingFileUri;
+        const std::string id = "related-include:" + context.selectedSymbolId + ":" +
             compileContextId + ":" + edgeId;
         if (WasDismissed(context, id))
             continue;
 
         suggestions.push_back({
             id,
-            QuietIntelligenceAction::OpenRelatedFile,
-            "Open a related file",
-            "This file is directly connected by an include relationship already observed in the current compile context. The relationship does not prove that the file defines or owns the selected symbol.",
+            QuietIntelligenceAction::OpenRelatedIncludeFile,
+            "Open related include file",
+            "This file is directly connected by an include relationship already observed in the current compile context. The relationship does not prove that the included file defines or owns the selected symbol.",
             {
                 edge.includingFileUri,
                 edge.linkRange,
                 "Resolved clangd document-link include edge from the current compile context.",
+                edge.includingFileUri,
                 edge.targetFileUri,
+                relatedFileUri,
                 edge.compileContextId
             }
         });
-        if (suggestions.size() >= maximumSuggestions)
-            break;
+        break;
     }
     return suggestions;
 }
