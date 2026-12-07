@@ -14,7 +14,7 @@ enum class QuietIntelligenceAction
     InspectCallers,
     InspectCallees,
     ValidateActiveScript,
-    OpenRelatedFile
+    OpenRelatedIncludeFile
 };
 
 struct QuietIntelligenceContext
@@ -46,7 +46,9 @@ struct QuietIntelligenceEvidence
     std::string sourceUri;
     CodeGraphRange sourceRange;
     std::string description;
-    std::string targetUri;
+    std::string includingFileUri;
+    std::string targetFileUri;
+    std::string relatedFileUri;
     std::string compileContextId;
 };
 
@@ -75,7 +77,7 @@ public:
 
     // Reuses only complete, already-loaded include edges from the supplied compile
     // context. It performs no traversal, I/O or language-server requests.
-    [[nodiscard]] static std::vector<QuietIntelligenceSuggestion> EvaluateIncludedFile(
+    [[nodiscard]] static std::vector<QuietIntelligenceSuggestion> EvaluateIncludes(
         const QuietIntelligenceContext& context, const CodeGraphDataModel& codeGraph,
         const std::string& compileContextId, std::size_t maximumSuggestions = 1);
 };
