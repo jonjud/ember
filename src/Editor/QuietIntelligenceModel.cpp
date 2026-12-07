@@ -51,7 +51,8 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::Evaluate(
             {
                 context.selectedSymbolUri,
                 context.selectedSymbolRange,
-                "Selected symbol reported by the configured language service."
+                "Selected symbol reported by the configured language service.",
+                {}, {}, {}, {}
             }
         });
     };
