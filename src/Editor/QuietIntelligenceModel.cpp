@@ -51,8 +51,7 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::Evaluate(
             {
                 context.selectedSymbolUri,
                 context.selectedSymbolRange,
-                "Selected symbol reported by the configured language service.",
-                {}, {}, {}, {}
+                "Selected symbol reported by the configured language service."
             }
         });
     };
@@ -97,64 +96,64 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateDocumen
         {
             context.documentPath,
             caretRange,
-            "Active Script Source Editor document and current caret position.",
-            {}, {}, {}, {}
+            "Active Script Source Editor document and current caret position."
         }
     });
     return suggestions;
 }
 
-std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateIncludes(
+std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateIncludedFile(
     const QuietIntelligenceContext& context, const CodeGraphDataModel& codeGraph,
     const std::string& compileContextId, std::size_t maximumSuggestions)
 {
     std::vector<QuietIntelligenceSuggestion> suggestions;
     if (maximumSuggestions == 0 || !context.languageServiceReady ||
         context.selectedSymbolId.empty() || context.selectedSymbolName.empty() ||
-        (context.selectedSymbolUri.size() <= 7 ||
-         context.selectedSymbolUri.rfind("file://", 0) != 0) ||
-        !IsValidRange(context.selectedSymbolRange) || compileContextId.empty())
+        context.selectedSymbolUri.empty() || compileContextId.empty() ||
+        !IsValidRange(context.selectedSymbolRange))
         return suggestions;
 
+    // The ordered graph map makes selection deterministic. Only a fully observed
+    // direct include relationship in this exact compile context is eligible.
     for (const auto& [edgeId, edge] : codeGraph.GetIncludeEdges())
     {
         if (edge.compileContextId != compileContextId ||
-            edge.includingFileUri.rfind("file://", 0) != 0 ||
-            edge.targetFileUri.rfind("file://", 0) != 0 ||
-            edge.includingFileUri == edge.targetFileUri ||
+            edge.provenance != CodeGraphProvenance::ClangdDocumentLink ||
+            edge.includingFileUri.empty() || edge.targetFileUri.empty() ||
             !IsValidRange(edge.linkRange) ||
+            edge.linkRange.start == edge.linkRange.end ||
             codeGraph.GetIncludeCoverage(edge.includingFileUri, compileContextId) !=
                 CodeGraphCoverage::Complete)
             continue;
 
-        std::string relatedUri;
-        if (edge.includingFileUri == context.selectedSymbolUri)
-            relatedUri = edge.targetFileUri;
-        else if (edge.targetFileUri == context.selectedSymbolUri)
-            relatedUri = edge.includingFileUri;
-        else
+        const bool selectedIsIncludingFile =
+            edge.includingFileUri == context.selectedSymbolUri;
+        const bool selectedIsIncludedFile =
+            edge.targetFileUri == context.selectedSymbolUri;
+        if (!selectedIsIncludingFile && !selectedIsIncludedFile)
             continue;
 
-        const std::string id = "include-related:" + context.selectedSymbolId + ":" + edgeId;
+        const std::string relatedUri = selectedIsIncludingFile
+            ? edge.targetFileUri : edge.includingFileUri;
+        const std::string id = "related-file:" + context.selectedSymbolId + ":" +
+            compileContextId + ":" + edgeId;
         if (WasDismissed(context, id))
             continue;
 
         suggestions.push_back({
             id,
-            QuietIntelligenceAction::OpenRelatedIncludeFile,
-            "Open related include file",
-            "This file is directly connected by an already-observed include relationship. "
-            "That relationship does not prove the related file defines or owns the selected symbol.",
+            QuietIntelligenceAction::OpenRelatedFile,
+            "Open a related file",
+            "This file is directly connected by an include relationship already observed in the current compile context. The relationship does not prove that the file defines or owns the selected symbol.",
             {
                 edge.includingFileUri,
                 edge.linkRange,
-                "clangd document-link evidence; related file: " + relatedUri,
-                edge.includingFileUri,
+                "Resolved clangd document-link include edge from the current compile context.",
                 edge.targetFileUri,
-                edge.compileContextId,
-                relatedUri
+                edge.compileContextId
             }
         });
+        (void)relatedUri;
         if (suggestions.size() >= maximumSuggestions)
             break;
     }
