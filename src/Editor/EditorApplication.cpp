@@ -589,7 +589,7 @@ void EditorApplication::DrawCodeRelationshipGraph()
         m_graphStatus, m_graphPreparedItem, m_codeGraph);
     EditorQuietIntelligencePanel::Draw(
         m_showCodeRelationshipGraph, m_clangdSession.get(), m_graphSelectedNodeId,
-        m_graphPreparedItem, m_codeGraph, m_graphIncomingPending,
+        includeContextId, m_graphPreparedItem, m_codeGraph, m_graphIncomingPending,
         m_graphOutgoingPending, m_graphDefinitionPending, m_graphAwaitingCalls,
         m_quietIntelligenceDismissedIds);
 }

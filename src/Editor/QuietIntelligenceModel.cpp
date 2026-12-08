@@ -51,7 +51,8 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::Evaluate(
             {
                 context.selectedSymbolUri,
                 context.selectedSymbolRange,
-                "Selected symbol reported by the configured language service."
+                "Selected symbol reported by the configured language service.",
+                {}, {}, {}, {}
             }
         });
     };
@@ -96,9 +97,68 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateDocumen
         {
             context.documentPath,
             caretRange,
-            "Active Script Source Editor document and current caret position."
+            "Active Script Source Editor document and current caret position.",
+            {}, {}, {}, {}
         }
     });
+    return suggestions;
+}
+
+std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateIncludes(
+    const QuietIntelligenceContext& context, const CodeGraphDataModel& codeGraph,
+    const std::string& compileContextId, std::size_t maximumSuggestions)
+{
+    std::vector<QuietIntelligenceSuggestion> suggestions;
+    if (maximumSuggestions == 0 || !context.languageServiceReady ||
+        context.selectedSymbolId.empty() || context.selectedSymbolName.empty() ||
+        context.selectedSymbolUri.empty() || compileContextId.empty() ||
+        !IsValidRange(context.selectedSymbolRange))
+        return suggestions;
+
+    // Include edges are kept in an ordered map, so the single result is stable.
+    // Only complete evidence in the exact active compile context is eligible.
+    for (const auto& [edgeId, edge] : codeGraph.GetIncludeEdges())
+    {
+        if (edge.compileContextId != compileContextId ||
+            edge.provenance != CodeGraphProvenance::ClangdDocumentLink ||
+            edge.includingFileUri.empty() || edge.targetFileUri.empty() ||
+            !IsValidRange(edge.linkRange) ||
+            edge.linkRange.start == edge.linkRange.end ||
+            codeGraph.GetIncludeCoverage(edge.includingFileUri, compileContextId) !=
+                CodeGraphCoverage::Complete)
+            continue;
+
+        const bool selectedIsIncludingFile =
+            edge.includingFileUri == context.selectedSymbolUri;
+        const bool selectedIsIncludedFile =
+            edge.targetFileUri == context.selectedSymbolUri;
+        if (!selectedIsIncludingFile && !selectedIsIncludedFile)
+            continue;
+
+        const std::string relatedFileUri = selectedIsIncludingFile
+            ? edge.targetFileUri : edge.includingFileUri;
+        const std::string id = "related-include:" + context.selectedSymbolId + ":" +
+            compileContextId + ":" + edgeId;
+        if (WasDismissed(context, id))
+            continue;
+
+        suggestions.push_back({
+            id,
+            QuietIntelligenceAction::OpenRelatedIncludeFile,
+            "Open related include file",
+            "This file is directly connected by an include relationship already observed in the current compile context. The relationship does not prove that the included file defines or owns the selected symbol.",
+            {
+                edge.includingFileUri,
+                edge.linkRange,
+                "Resolved clangd document-link include edge from the current compile context.",
+                edge.includingFileUri,
+                edge.targetFileUri,
+                relatedFileUri,
+                edge.compileContextId
+            }
+        });
+        break;
+    }
     return suggestions;
 }
 } // namespace ember

@@ -1,13 +1,14 @@
 #include "Editor/EditorQuietIntelligencePanel.hpp"
 
+#include <SDL3/SDL.h>
 #include <imgui.h>
 
 namespace ember
 {
 void EditorQuietIntelligencePanel::Draw(
     bool visible, ClangdSession* clangdSession,
-    const std::string& selectedNodeId, nlohmann::json& preparedItem,
-    CodeGraphDataModel& codeGraph,
+    const std::string& selectedNodeId, const std::string& includeContextId,
+    nlohmann::json& preparedItem, CodeGraphDataModel& codeGraph,
     bool& incomingPending, bool& outgoingPending, bool& definitionPending,
     bool& awaitingCalls, std::vector<std::string>& dismissedSuggestionIds)
 {
@@ -45,9 +46,14 @@ void EditorQuietIntelligencePanel::Draw(
     context.outgoingCallsCoverage = codeGraph.GetOutgoingCoverage();
     context.dismissedSuggestionIds = dismissedSuggestionIds;
 
-    const auto suggestions = QuietIntelligenceModel::Evaluate(context);
+    auto suggestions = QuietIntelligenceModel::Evaluate(context);
+    auto includeSuggestions = QuietIntelligenceModel::EvaluateIncludes(
+        context, codeGraph, includeContextId);
+    suggestions.insert(suggestions.end(),
+        includeSuggestions.begin(), includeSuggestions.end());
+
     ImGui::Text("Context: %s", node.name.c_str());
-    ImGui::TextDisabled("Suggestions use the selected symbol and current language-service coverage.");
+    ImGui::TextDisabled("Suggestions use selected-symbol facts and already-loaded graph evidence.");
     ImGui::Separator();
 
     if (suggestions.empty())
@@ -70,43 +76,52 @@ void EditorQuietIntelligencePanel::Draw(
                 (suggestion.action == QuietIntelligenceAction::InspectCallees && outgoingPending));
             if (ImGui::Button("Run"))
             {
-                preparedItem = nlohmann::json{
-                    {"name", node.name}, {"uri", node.uri},
-                    {"range", {
-                        {"start", {{"line", node.range.start.line}, {"character", node.range.start.character}}},
-                        {"end", {{"line", node.range.end.line}, {"character", node.range.end.character}}}
-                    }},
-                    {"selectionRange", {
-                        {"start", {{"line", node.selectionRange.start.line}, {"character", node.selectionRange.start.character}}},
-                        {"end", {{"line", node.selectionRange.end.line}, {"character", node.selectionRange.end.character}}}
-                    }}
-                };
-                bool requested = false;
-                switch (suggestion.action)
+                if (suggestion.action == QuietIntelligenceAction::OpenRelatedIncludeFile)
                 {
-                case QuietIntelligenceAction::FindDefinition:
-                    definitionPending = clangdSession->RequestDefinition(preparedItem);
-                    requested = definitionPending;
-                    if (!requested)
-                        (void)codeGraph.AddDefinitionLocations(preparedItem,
-                            nlohmann::json::array(), CodeGraphCoverage::Partial);
-                    break;
-                case QuietIntelligenceAction::InspectCallers:
-                    incomingPending = clangdSession->RequestIncomingCalls(preparedItem);
-                    requested = incomingPending;
-                    if (!requested)
-                        (void)codeGraph.AddIncomingCalls(preparedItem,
-                            nlohmann::json::array(), CodeGraphCoverage::Partial);
-                    break;
-                case QuietIntelligenceAction::InspectCallees:
-                    outgoingPending = clangdSession->RequestOutgoingCalls(preparedItem);
-                    requested = outgoingPending;
-                    if (!requested)
-                        (void)codeGraph.AddOutgoingCalls(preparedItem,
-                            nlohmann::json::array(), CodeGraphCoverage::Partial);
-                    break;
+                    (void)SDL_OpenURL(suggestion.evidence.relatedFileUri.c_str());
                 }
-                awaitingCalls = awaitingCalls || requested;
+                else
+                {
+                    preparedItem = nlohmann::json{
+                        {"name", node.name}, {"uri", node.uri},
+                        {"range", {
+                            {"start", {{"line", node.range.start.line}, {"character", node.range.start.character}}},
+                            {"end", {{"line", node.range.end.line}, {"character", node.range.end.character}}}
+                        }},
+                        {"selectionRange", {
+                            {"start", {{"line", node.selectionRange.start.line}, {"character", node.selectionRange.start.character}}},
+                            {"end", {{"line", node.selectionRange.end.line}, {"character", node.selectionRange.end.character}}}
+                        }}
+                    };
+                    bool requested = false;
+                    switch (suggestion.action)
+                    {
+                    case QuietIntelligenceAction::FindDefinition:
+                        definitionPending = clangdSession->RequestDefinition(preparedItem);
+                        requested = definitionPending;
+                        if (!requested)
+                            (void)codeGraph.AddDefinitionLocations(preparedItem,
+                                nlohmann::json::array(), CodeGraphCoverage::Partial);
+                        break;
+                    case QuietIntelligenceAction::InspectCallers:
+                        incomingPending = clangdSession->RequestIncomingCalls(preparedItem);
+                        requested = incomingPending;
+                        if (!requested)
+                            (void)codeGraph.AddIncomingCalls(preparedItem,
+                                nlohmann::json::array(), CodeGraphCoverage::Partial);
+                        break;
+                    case QuietIntelligenceAction::InspectCallees:
+                        outgoingPending = clangdSession->RequestOutgoingCalls(preparedItem);
+                        requested = outgoingPending;
+                        if (!requested)
+                            (void)codeGraph.AddOutgoingCalls(preparedItem,
+                                nlohmann::json::array(), CodeGraphCoverage::Partial);
+                        break;
+                    default:
+                        break;
+                    }
+                    awaitingCalls = awaitingCalls || requested;
+                }
             }
             ImGui::EndDisabled();
             ImGui::SameLine();

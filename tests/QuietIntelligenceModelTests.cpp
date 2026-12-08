@@ -112,5 +112,98 @@ int main()
     Check(QuietIntelligenceModel::EvaluateDocument(document).empty(),
         "suppresses a dismissed active-document suggestion at the same caret");
 
+
+    // Include-aware Quiet Intelligence consumes only complete in-memory graph facts.
+    CodeGraphDataModel includeGraph;
+    const std::string compileContext = "compile-db|file:///project/Player.cpp";
+    nlohmann::json includeLinks = nlohmann::json::array();
+    includeLinks.push_back({
+        {"range", {
+            {"start", {{"line", 2}, {"character", 0}}},
+            {"end", {{"line", 2}, {"character", 24}}}
+        }},
+        {"target", "file:///project/Player.hpp"}
+    });
+    Check(includeGraph.AddDocumentLinks(
+        "file:///project/Player.cpp", compileContext, includeLinks, CodeGraphCoverage::Complete),
+        "accepts the complete include evidence fixture");
+    const auto includeSuggestions = QuietIntelligenceModel::EvaluateIncludes(
+        Context(), includeGraph, compileContext);
+    Check(includeSuggestions.size() == 1 &&
+        includeSuggestions.front().action == QuietIntelligenceAction::OpenRelatedIncludeFile,
+        "offers one related-file suggestion for a directly connected include");
+    Check(includeSuggestions.front().evidence.includingFileUri == "file:///project/Player.cpp" &&
+        includeSuggestions.front().evidence.targetFileUri == "file:///project/Player.hpp" &&
+        includeSuggestions.front().evidence.compileContextId == compileContext &&
+        includeSuggestions.front().evidence.relatedFileUri == "file:///project/Player.hpp" &&
+        includeSuggestions.front().evidence.sourceRange == CodeGraphRange{{2, 0}, {2, 24}},
+        "preserves include endpoints, source range and compile-context evidence");
+    Check(QuietIntelligenceModel::EvaluateIncludes(
+        Context(), includeGraph, "another-compile-context").empty(),
+        "suppresses include suggestions from another compile context");
+
+    auto unrelatedSymbol = Context();
+    unrelatedSymbol.selectedSymbolUri = "file:///project/Unrelated.cpp";
+    Check(QuietIntelligenceModel::EvaluateIncludes(
+        unrelatedSymbol, includeGraph, compileContext).empty(),
+        "does not suggest files that are not directly connected to the selected symbol");
+
+    auto targetSymbol = Context();
+    targetSymbol.selectedSymbolUri = "file:///project/Player.hpp";
+    const auto reverseInclude = QuietIntelligenceModel::EvaluateIncludes(
+        targetSymbol, includeGraph, compileContext);
+    Check(reverseInclude.size() == 1 &&
+        reverseInclude.front().evidence.sourceUri == "file:///project/Player.cpp",
+        "recognizes a selected symbol in the target file and retains the including-file evidence");
+
+    const std::string includeSuggestionId = includeSuggestions.front().id;
+    auto dismissedIncludeContext = Context();
+    dismissedIncludeContext.dismissedSuggestionIds = {includeSuggestionId};
+    Check(QuietIntelligenceModel::EvaluateIncludes(
+        dismissedIncludeContext, includeGraph, compileContext).empty(),
+        "suppresses a dismissed related-file suggestion");
+
+    CodeGraphDataModel partialIncludeGraph;
+    Check(partialIncludeGraph.AddDocumentLinks(
+        "file:///project/Player.cpp", compileContext, includeLinks, CodeGraphCoverage::Partial),
+        "accepts partial include coverage");
+    Check(QuietIntelligenceModel::EvaluateIncludes(
+        Context(), partialIncludeGraph, compileContext).empty(),
+        "does not suggest navigation from partial include coverage");
+
+    CodeGraphDataModel unresolvedIncludeGraph;
+    nlohmann::json unresolvedLinks = nlohmann::json::array();
+    unresolvedLinks.push_back({
+        {"range", {
+            {"start", {{"line", 3}, {"character", 0}}},
+            {"end", {{"line", 3}, {"character", 18}}}
+        }}
+    });
+    Check(unresolvedIncludeGraph.AddDocumentLinks(
+        "file:///project/Player.cpp", compileContext, unresolvedLinks, CodeGraphCoverage::Complete),
+        "accepts unresolved include evidence as partial coverage");
+    Check(QuietIntelligenceModel::EvaluateIncludes(
+        Context(), unresolvedIncludeGraph, compileContext).empty(),
+        "suppresses unresolved include relationships");
+
+    CodeGraphDataModel invalidIncludeGraph;
+    nlohmann::json invalidLinks = nlohmann::json::array();
+    invalidLinks.push_back({
+        {"range", {
+            {"start", {{"line", 4}, {"character", 9}}},
+            {"end", {{"line", 4}, {"character", 2}}}
+        }},
+        {"target", "file:///project/Player.hpp"}
+    });
+    Check(!invalidIncludeGraph.AddDocumentLinks(
+        "file:///project/Player.cpp", compileContext, invalidLinks, CodeGraphCoverage::Complete),
+        "rejects invalid include source ranges before they reach Quiet Intelligence");
+    Check(QuietIntelligenceModel::EvaluateIncludes(
+        Context(), invalidIncludeGraph, compileContext).empty(),
+        "does not emit suggestions without valid include-range evidence");
+    Check(QuietIntelligenceModel::EvaluateIncludes(
+        Context(), includeGraph, compileContext, 0).empty(),
+        "respects a zero include-suggestion limit");
+
     return failures == 0 ? 0 : 1;
 }
