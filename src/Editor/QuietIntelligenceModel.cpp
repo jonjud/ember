@@ -97,7 +97,8 @@ std::vector<QuietIntelligenceSuggestion> QuietIntelligenceModel::EvaluateDocumen
         {
             context.documentPath,
             caretRange,
-            "Active Script Source Editor document and current caret position."
+            "Active Script Source Editor document and current caret position.",
+            {}, {}, {}, {}
         }
     });
     return suggestions;
